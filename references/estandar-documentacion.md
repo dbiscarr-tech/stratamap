@@ -143,6 +143,9 @@ Automática, antes de revisar el contenido (`scripts/verificar_paquete.py <paque
 5. Los enlaces entre documentos resuelven; no hay rutas fuera del repositorio (salvo el campo «Repositorio» de la ficha, que puede dar la ruta local de un sistema sin remoto) ni patrones de credenciales.
 6. Cada evidencia `archivo:línea` existe en el sistema y, si lleva un ancla `«texto»`, el texto aparece en esas líneas (P06). Los diagramas pasan `lint_diagramas.py` y `verificar_salidas.py`.
 7. Las tablas cumplen la regla 10: hasta 6 columnas y celdas de hasta 260 caracteres (P07, aviso).
+8. Los conteos del texto coinciden con el inventario: los totales del README (P08, falla) y las filas de la tabla de cada capa frente a los elementos de esa capa en `inventario.json` (P08, aviso).
+9. Si la ficha dice que es una **plataforma**, L3 tiene la sección «Cómo integrar una aplicación externa» (P09, falla).
+10. Cada elemento de tipo `contenedor` lleva en el inventario el campo `donde` (dónde corre: VM, servicio administrado, contenedor) y la tabla de contenedores de L2 muestra la columna «Dónde corre» en lugar del tipo (P10, aviso).
 
 Luego, a mano o con una pasada de verificación aparte: cada afirmación contra el sistema, con la tabla de correcciones.
 

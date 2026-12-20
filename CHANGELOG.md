@@ -2,6 +2,13 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 0.3.0 · 2026-12-19 · comprobaciones nuevas del paquete
+- `verificar_paquete.py` P08: los totales del README deben coincidir con el inventario (falla) y las filas de la tabla de cada capa con sus elementos (aviso).
+- P09: si la ficha dice que es una plataforma, L3 debe tener «Cómo integrar una aplicación externa» y L1 no se entrega sin L2 (falla).
+- P10: cada contenedor dice dónde corre (campo `donde` del inventario, columna «Dónde corre» en la tabla de contenedores de L2; aviso).
+- Estándar: comprobaciones 8 a 10 y el campo opcional `donde`; el registro de defectos 21, 23, 24 y 27 pasa de «por definir» a comprobado.
+- Pruebas nuevas para P08 y P09.
+
 ## 0.2.3 · 2026-12-19 · entrega al repositorio del sistema
 - `scripts/entregar_en_repo.py`: copia un paquete a `docs/arquitectura-por-capas/` del repositorio del sistema, lo comprueba ya instalado, agrega `PROCEDENCIA.md` y deja una rama y un commit locales. Nunca hace `push`; si la comprobación falla, deshace todo.
 - Paso 9 de `SKILL.md`: la documentación pertenece al sistema que describe; se ofrece subirla a su repositorio y no se versiona en el laboratorio.

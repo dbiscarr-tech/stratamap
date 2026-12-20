@@ -47,6 +47,19 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(PY + [str(RAIZ / "scripts/verificar_paquete.py"), str(roto)])
     caso("un estado inventado FALLA", r.returncode != 0)
 
+    # P08 and P09: counts in the text, and a platform's integration section
+    cuenta = tmp / "cuenta"; shutil.copytree(RAIZ / "ejemplos/demo-biblioteca", cuenta)
+    rd = cuenta / "README.md"; t = rd.read_text()
+    if "elementos," in t:
+        import re as _re
+        rd.write_text(_re.sub(r"\((\d+) elementos,", lambda m: f"({int(m.group(1)) + 3} elementos,", t, count=1))
+        r = correr(PY + [str(RAIZ / "scripts/verificar_paquete.py"), str(cuenta)])
+        caso("P08: un total del README que no coincide con el inventario FALLA", r.returncode != 0 and "P08" in r.stdout, r.stdout[-200:])
+    plat = tmp / "plat"; shutil.copytree(RAIZ / "ejemplos/demo-biblioteca", plat)
+    rd = plat / "README.md"; rd.write_text(rd.read_text().replace("Tipo de sistema:", "Tipo de sistema: **plataforma**. ", 1))
+    r = correr(PY + [str(RAIZ / "scripts/verificar_paquete.py"), str(plat)])
+    caso("P09: una plataforma sin la sección «Cómo integrar una aplicación externa» FALLA", r.returncode != 0 and "P09" in r.stdout, r.stdout[-200:])
+
     svgs = tmp / "svgs"; svgs.mkdir()
     (svgs / "a.svg").write_text('<svg><image xlink:href="file:///opt/drawio/icono.svg"/></svg>')
     r = correr(PY + [str(RAIZ / "scripts/verificar_salidas.py"), str(svgs)])

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a docs/arquitectura package against estandar-documentacion.md, section 6 (checks 1 to 5).
+"""Check a docs/arquitectura package against estandar-documentacion.md, section 6 (checks P01 to P10).
 
 Usage: python3 -I scripts/verificar_paquete.py <package folder> [--fuente <source repo folder>]
 With --fuente, every `file:line` evidence in inventario.json must point to an existing line of that file.
@@ -111,6 +111,33 @@ for f in [readme, *capas_md.values()]:
                     avisos += 1; print(f"WARN P07 {f.name}:{m}: celda de más de 260 caracteres; pasar el detalle a un párrafo"); break
             bloque = []
 print(f"P07: {avisos} aviso(s) de tablas")
+
+# P08: the counts stated in the text match the inventory (README totals; rows of each layer's inventory section).
+m = re.search(r"\((\d+) elementos, (\d+) relaciones\)", readme.read_text())
+if m and (int(m.group(1)), int(m.group(2))) != (len(ids), len(inv["relaciones"])):
+    fail("P08", f"README dice {m.group(1)} elementos y {m.group(2)} relaciones; el inventario tiene {len(ids)} y {len(inv['relaciones'])}")
+for capa, f in sorted(capas_md.items()):
+    t = f.read_text()
+    sec = re.search(r"^## 3\. Inventario\n(.*?)^## 4\.", t, re.M | re.S)
+    if sec:
+        filas = len(re.findall(rf"^\| {capa}-", sec.group(1), re.M))
+        reales = len([i for i in ids if i.startswith(capa + "-")])
+        if filas != reales: print(f"WARN P08 {f.name}: el inventario del documento tiene {filas} filas y el JSON {reales} elementos de {capa} (los que faltan deben aparecer en otra sección)")
+
+# P09: a platform must explain how an outside application plugs into it (what matters most to the people who will use it).
+tipo = re.search(r"^Tipo de sistema: (.+)$", readme.read_text(), re.M)
+if tipo and "plataforma" in tipo.group(1).lower():
+    if "L1" in capas_md and "L2" not in capas_md:
+        fail("P09", "es una plataforma: L1 no se entrega sin L2 (la plataforma como una sola caja no dice nada)")
+    if "L3" in capas_md and not re.search(r"^#{2,4} (?:\d+(?:\.\d+)* )?Cómo integrar una aplicación externa", capas_md["L3"].read_text(), re.M):
+        fail("P09", "es una plataforma y L3 no tiene la sección «Cómo integrar una aplicación externa»")
+
+# P10 (warning only): every container says where it runs, both in the inventory (`donde`) and in the L2 table.
+sin_donde = [e["id"] for e in inv["elementos"] if e.get("tipo") == "contenedor" and not e.get("donde")]
+if sin_donde and "L2" in capas_md:
+    print(f"WARN P10: contenedores sin «dónde corre» en el inventario: {', '.join(sin_donde)}")
+elif "L2" in capas_md and any(e.get("tipo") == "contenedor" for e in inv["elementos"]) and "Dónde corre" not in capas_md["L2"].read_text():
+    print("WARN P10: la tabla de contenedores de L2 no tiene la columna «Dónde corre»")
 
 print(f"{d.name}: {len(ids)} elementos, {len(inv['relaciones'])} relaciones, {len(capas_md)} capas")
 print("OK" if not fallos else f"{len(fallos)} comprobación(es) fallida(s)")
