@@ -1,12 +1,12 @@
 {
- "version": "0.4.3",
+ "version": "0.4.4",
  "archivos": {
-  "CHANGELOG.md": "035db3425e64359fd88ebfbb5e479e50ef51b6fae89b71e0c43e1866b9e12d4d",
+  "CHANGELOG.md": "c6e5075e2eace5584a0db8dea1768da83c39e7447ab8e1dd2375c4fa1ed5f4d5",
   "README.md": "d8de8bc1f53d65049483d44ca9ef686cb46be018b4ae68db3e5da6e656cef956",
   "SKILL.md": "e76c22cf57308362b219637dbcd541ce794989c5488179a30ec5850f47411122",
-  "VERSION": "520a19075780a38b440395e2c70e20d7cddd96b8c2e2c2403b265cbb74a1b333",
+  "VERSION": "175307e07ac7f0bdc0f3dba371ba3a202aaf3c0117368a93d2331e1bea4af4f3",
   "ci/azure-pipelines.yml": "6ef5ce69556f9b845efc8b3788ce9d31c789151432ab1b9905f37a516dbb7caf",
-  "ci/forgejo-actions.yml": "ba54e38a61ee5fbbca64f41985542ece8f8e42017c90a0492d759b2251700b33",
+  "ci/forgejo-actions.yml": "0396c0d786e0c9840193faadc0f4adec4604e490746d71096ac65bcc36eea5ae",
   "ci/github-actions.yml": "b89ab5df63afc4aed078ee827c26519ab7d0510f89a8557effc9f8b1ad3a38ae",
   "ci/pre-commit.sh": "84e2c96e07d5e7d44a04c7481f529739e78b1f62c78c2730fb449230856f635f",
   "ejemplos/demo-biblioteca/L1-funcion.md": "e2114114266f6166a3a60a20074d2181e79ad5e6fbbd3bdaf21abd9fe2263e80",

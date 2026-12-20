@@ -2,6 +2,9 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 0.4.4 · 2026-12-20 · la plantilla de Forgejo corre en todo pull request
+- `ci/forgejo-actions.yml` ya no filtra por carpeta: la evidencia apunta a archivos de código, así que la documentación se desactualiza cuando cambia el código, no solo cuando cambia ella. Un check en rojo en un PR de código significa «actualiza `docs/arquitectura-por-capas/`». Se añade `workflow_dispatch`.
+
 ## 0.4.3 · 2026-12-20 · prueba en un runner real
 - `verificar_salidas.py --sin-mermaid`: omite a propósito la comprobación de Mermaid; sin la bandera, no tener Node sigue fallando (un SKIP silencioso no debe pasar). La plantilla de Forgejo la usa. Lo encontró la primera prueba en un runner de Forgejo real: Python 3 estaba, pero el job caía por la falta de Node.
 

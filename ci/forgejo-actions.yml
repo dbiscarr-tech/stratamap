@@ -3,9 +3,11 @@
 # Only the deterministic checks run here (standard library, no Docker, no network): they fail the pull request when the
 # evidence does not match the code. Writing the layers is done by a person or an AI client, never by this job.
 name: documentacion
+# No path filter on purpose: the evidence points at code files, so the documentation goes stale when the CODE changes,
+# not only when the docs do. A red check on a code pull request means "update docs/arquitectura-por-capas/".
 on:
   pull_request:
-    paths: ["docs/arquitectura-por-capas/**", "tools/stratamap/**"]
+  workflow_dispatch:
 jobs:
   verificar:
     runs-on: <etiqueta-del-runner>
