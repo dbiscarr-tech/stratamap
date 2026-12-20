@@ -2,13 +2,15 @@
 """Check rendered outputs before delivering them: SVG icons are embedded and Mermaid parses.
 
 Usage: python3 -I scripts/verificar_salidas.py [root]   (default: salida/ and privado/)
-Exit code 1 if any check fails. Mermaid needs `npm install` once in scripts/mermaid-check/.
+Exit code 1 if any check fails. Mermaid needs `npm install` once in scripts/mermaid-check/; without it the run
+fails (a silent skip must not pass), unless --sin-mermaid says on purpose to leave the Mermaid check to another job.
 """
 import re, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-objetivos = [Path(a) for a in sys.argv[1:]] or [ROOT / "salida", ROOT / "privado"]
+SIN_MERMAID = "--sin-mermaid" in sys.argv
+objetivos = [Path(a) for a in sys.argv[1:] if not a.startswith("--")] or [ROOT / "salida", ROOT / "privado"]
 fallos = 0
 
 def rel(p):
@@ -45,8 +47,11 @@ mm = [p for p in mm if p.endswith(".mmd") or "```mermaid" in Path(p).read_text(e
 mm = [p for p in mm if "litho-piloto" not in p]  # raw output of the tool under evaluation: a measured defect, not ours
 if mm:
     chk = ROOT / "scripts" / "mermaid-check"
-    if not (chk / "node_modules").exists():
+    if SIN_MERMAID:
+        print("SKIP V02: omitido a propósito (--sin-mermaid)"); mm = []
+    elif not (chk / "node_modules").exists():
         print("SKIP V02: run `npm install` in scripts/mermaid-check/ first"); sys.exit(1)
+if mm:
     r = subprocess.run(["node", str(chk / "chk.mjs"), *mm], capture_output=True, text=True)
     print(r.stdout.strip())
     if r.returncode:

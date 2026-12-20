@@ -18,7 +18,7 @@ jobs:
         run: python3 -I $TOOLS/verificar_paquete.py $PAQUETE --fuente .
       - name: Verificar los diagramas exportados
         run: |
-          python3 -I $TOOLS/verificar_salidas.py $PAQUETE
+          python3 -I $TOOLS/verificar_salidas.py $PAQUETE --sin-mermaid   # Mermaid needs Node: drop the flag if the runner has it and run npm ci in $TOOLS/mermaid-check
           for j in $(find $PAQUETE/diagramas -name workspace.json); do python3 -I $TOOLS/lint_diagramas.py structurizr "$j"; done
       # Optional, needs Docker or Podman on the runner: re-export and require that the committed diagrams are up to date.
       # - run: for d in $PAQUETE/diagramas/*/; do python3 -I $TOOLS/exportar_structurizr.py "$d"; done && git diff --exit-code -- $PAQUETE/diagramas
