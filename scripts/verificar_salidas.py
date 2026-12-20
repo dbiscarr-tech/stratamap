@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Check rendered outputs before delivering them: SVG icons are embedded and Mermaid parses.
+
+Usage: python3 -I scripts/verificar_salidas.py [root]   (default: salida/ and privado/)
+Exit code 1 if any check fails. Mermaid needs `npm install` once in scripts/mermaid-check/.
+"""
+import re, subprocess, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+objetivos = [Path(a) for a in sys.argv[1:]] or [ROOT / "salida", ROOT / "privado"]
+fallos = 0
+
+def rel(p):
+    try:
+        return p.relative_to(ROOT)
+    except ValueError:  # installed elsewhere (for example tools/ inside a repository)
+        return p
+
+def archivos(patron):
+    for base in objetivos:
+        yield from (base.rglob(patron) if base.is_dir() else [base] if base.match(patron) else [])
+
+# V01: an SVG must not depend on files or hosts outside itself (icons that only exist in the export container).
+for svg in archivos("*.svg"):
+    t = svg.read_text(errors="ignore")
+    ext = re.findall(r'(?:xlink:)?href="((?:file:|https?:|img/)[^"]*)"', t)
+    ext = [u for u in ext if "drawio.com/doc" not in u]  # help link draw.io adds to every export
+    if ext:
+        fallos += 1
+        print(f"FAIL V01 {rel(svg)}: {len(ext)} external refs, e.g. {ext[0][:70]}")
+
+# V03 (warning only: it depends on the layout engine): shape of the rendered C4 images (style guide E7),
+# about square and not too wide, or the text is unreadable on screen.
+for svg in archivos("structurizr-*.svg"):
+    m = re.search(r"width:(\d+)px;height:(\d+)px", svg.read_text(errors="ignore")[:600])
+    if m:
+        w, h = int(m.group(1)), int(m.group(2))
+        if w > 2200 or not 0.6 <= w / h <= 2.0:
+            print(f"WARN V03 {rel(svg)}: {w}x{h} (ancho/alto {w / h:.1f}); debe tener hasta 2200 px de ancho y una proporción entre 0,6 y 2")
+
+# V02: every Mermaid block (.md fences or .mmd files) must parse.
+mm = [str(p) for pat in ("*.md", "*.mmd") for p in archivos(pat) if "node_modules" not in p.parts]
+mm = [p for p in mm if p.endswith(".mmd") or "```mermaid" in Path(p).read_text(errors="ignore")]
+mm = [p for p in mm if "litho-piloto" not in p]  # raw output of the tool under evaluation: a measured defect, not ours
+if mm:
+    chk = ROOT / "scripts" / "mermaid-check"
+    if not (chk / "node_modules").exists():
+        print("SKIP V02: run `npm install` in scripts/mermaid-check/ first"); sys.exit(1)
+    r = subprocess.run(["node", str(chk / "chk.mjs"), *mm], capture_output=True, text=True)
+    print(r.stdout.strip())
+    if r.returncode:
+        fallos += 1
+
+print("OK" if not fallos else f"{fallos} check(s) failed")
+sys.exit(1 if fallos else 0)

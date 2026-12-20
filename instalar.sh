@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Installs the documentar-heredado package. Never overwrites another version without --forzar.
+# Usage: instalar.sh [--destino DIR] [--repo DIR] [--agente LISTA] [--dry-run] [--forzar]
+#   --agente: claude (default sin --repo), codex, cursor, copilot, gemini, agents, todos; con --repo escribe sus adaptadores
+set -euo pipefail
+ORIGEN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VERSION="$(cat "$ORIGEN/VERSION")"
+DESTINO="${HOME}/.claude/skills"
+REPO=""; DRY=0; FORZAR=0; AGENTE=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --destino) DESTINO="$2"; shift 2 ;;
+    --repo) REPO="$2"; shift 2 ;;
+    --agente) AGENTE="$2"; shift 2 ;;
+    --dry-run) DRY=1; shift ;;
+    --forzar) FORZAR=1; shift ;;
+    -h|--help) sed -n 2,4p "$0"; exit 0 ;;
+    *) echo "Opción desconocida: $1" >&2; exit 2 ;;
+  esac
+done
+command -v python3 >/dev/null || { echo "Falta python3" >&2; exit 1; }
+python3 -I "$ORIGEN/scripts/doctor.py" --manifiesto "$ORIGEN" || { echo "El paquete no coincide con su MANIFEST.json: no se instala." >&2; exit 1; }
+
+if [ -n "$REPO" ]; then
+  RAIZ="$REPO/tools/documentar-heredado"; QUE="scripts plantillas ci ejemplos references VERSION CHANGELOG.md README.md"
+else
+  RAIZ="$DESTINO/documentar-heredado"; QUE="."
+  [ -z "$AGENTE" ] || [ "$AGENTE" = "claude" ] || { echo "Sin --repo solo se instala como skill de Claude (carpeta --destino); para otro agente usa --repo." >&2; exit 2; }
+fi
+if [ -f "$RAIZ/.instalado" ]; then
+  ACTUAL="$(sed -n 's/^version=//p' "$RAIZ/.instalado")"
+  if [ "$ACTUAL" != "$VERSION" ] && [ "$FORZAR" -ne 1 ]; then
+    echo "Ya hay una instalación $ACTUAL en $RAIZ; esta es la $VERSION. Usa --forzar para reemplazarla." >&2; exit 1
+  fi
+fi
+echo "Instalando documentar-heredado $VERSION en $RAIZ"
+if [ "$DRY" -eq 1 ]; then
+  [ -z "$REPO" ] || [ -z "$AGENTE" ] || python3 -I "$ORIGEN/scripts/adaptadores.py" "$REPO" "$AGENTE" --dry-run
+  echo "(dry-run: no se copió nada)"; exit 0
+fi
+mkdir -p "$RAIZ"
+if [ "$QUE" = "." ]; then
+  ( cd "$ORIGEN" && tar --exclude='node_modules' --exclude='__pycache__' -cf - . ) | ( cd "$RAIZ" && tar -xf - )
+else
+  for q in $QUE; do cp -R "$ORIGEN/$q" "$RAIZ/"; done
+  find "$RAIZ" -name node_modules -prune -o -name __pycache__ -prune -o -type f -name '*.pyc' -delete 2>/dev/null || true
+fi
+printf 'version=%s\nfecha=%s\norigen=%s\n' "$VERSION" "$(date +%Y-%m-%d)" "$ORIGEN" > "$RAIZ/.instalado"
+if [ -n "$REPO" ] && [ -n "$AGENTE" ]; then
+  python3 -I "$ORIGEN/scripts/adaptadores.py" "$REPO" "$AGENTE"
+fi
+echo "Listo. Revisa los requisitos con: python3 -I $RAIZ/scripts/doctor.py"

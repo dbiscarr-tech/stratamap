@@ -1,0 +1,16 @@
+# Historial de cambios
+
+Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
+
+## 0.2.0 · 2026-12-19 · soporte para varios agentes
+- `instalar.sh --repo <ruta> --agente claude,codex,cursor,copilot,gemini,agents|todos` escribe adaptadores delgados (`scripts/adaptadores.py`) que apuntan a un único `SKILL.md`.
+- Idempotente; los archivos compartidos (`AGENTS.md`, `GEMINI.md`) reciben un bloque marcado y los archivos del equipo sin marca no se pisan.
+- Pruebas nuevas en `prueba_paquete.py`.
+
+## 0.1.0 · 2026-12-19 · primera versión empaquetada (borrador)
+- Metodología por capas (L0 a L6), estándar de documentación, guía de estilo visual y reglas de diagramas.
+- Scripts: `exportar_structurizr.py`, `exportar_drawio.py`, `lint_diagramas.py` (14 controles de Structurizr y los de draw.io), `verificar_salidas.py` (V01 a V03), `verificar_paquete.py` (P01 a P07).
+- Plantillas: paquete `docs/arquitectura/`, `workspace.dsl` con el estilo visual, y de integración continua para GitHub Actions y Azure Pipelines.
+- Instalador (`instalar.sh`), diagnóstico (`doctor.py`) y manifiesto de integridad.
+- Probado con cinco sistemas del laboratorio (dos programados, dos productos instalados y una plataforma de varios servicios). Los cuatro primeros siguen con el estilo anterior.
+- Pendiente conocido: ver «Límites conocidos» en `SKILL.md`.

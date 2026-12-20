@@ -1,0 +1,18 @@
+{
+ "sistema": "biblioteca",
+ "commit": "a1b2c3d",
+ "revisado": "2026-12-19",
+ "elementos": [
+  {"id": "L1-lector", "tipo": "persona", "nombre": "Lector", "estado": "verificado", "evidencia": ["src/rutas.py:12 «/prestamos»"]},
+  {"id": "L1-bibliotecario", "tipo": "persona", "nombre": "Bibliotecario", "estado": "inferido", "evidencia": ["src/rutas.py:40 «/admin»"]},
+  {"id": "L1-biblioteca", "tipo": "sistema", "nombre": "Biblioteca", "estado": "verificado", "evidencia": ["src/app.py:1"]},
+  {"id": "L1-correo", "tipo": "externo", "nombre": "Servidor de correo", "estado": "verificado", "evidencia": ["src/avisos.py:8 «SMTP_HOST»"]},
+  {"id": "L1-identidad", "tipo": "externo", "nombre": "Proveedor de identidad", "estado": "por confirmar", "evidencia": ["src/login.py:5 «OIDC_URL»"]}
+ ],
+ "relaciones": [
+  {"desde": "L1-lector", "hacia": "L1-biblioteca", "que": "Busca libros y pide préstamos", "protocolo": "HTTPS", "estado": "verificado", "evidencia": ["src/rutas.py:12 «/prestamos»"]},
+  {"desde": "L1-bibliotecario", "hacia": "L1-biblioteca", "que": "Registra devoluciones", "protocolo": "HTTPS", "estado": "inferido", "evidencia": ["src/rutas.py:40 «/admin»"]},
+  {"desde": "L1-biblioteca", "hacia": "L1-correo", "que": "Avisa de devoluciones", "protocolo": "SMTP", "estado": "verificado", "evidencia": ["src/avisos.py:8 «SMTP_HOST»"]},
+  {"desde": "L1-biblioteca", "hacia": "L1-identidad", "que": "Valida el inicio de sesión", "protocolo": "OIDC", "estado": "por confirmar", "evidencia": ["src/login.py:5 «OIDC_URL»"]}
+ ]
+}

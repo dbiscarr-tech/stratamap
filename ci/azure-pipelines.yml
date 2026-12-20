@@ -1,0 +1,32 @@
+# Example for Azure Pipelines. Adjust the paths. Assumes the tools were installed in the repository with
+#   instalar.sh --repo <repo>      (they live in tools/documentar-heredado/)
+trigger: none
+pr:
+  paths:
+    include: [docs/arquitectura/**, tools/documentar-heredado/**]
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  TOOLS: tools/documentar-heredado/scripts
+  PAQUETE: docs/arquitectura
+
+steps:
+  - script: python3 -I $(TOOLS)/verificar_paquete.py $(PAQUETE) --fuente .
+    displayName: Verificar el paquete (estructura, IDs, estados, evidencia, tablas)
+
+  - script: cd $(TOOLS)/mermaid-check && npm ci
+    displayName: Instalar el comprobador de Mermaid
+
+  # Regenerates the diagrams and fails if the committed outputs differ: the SVG always matches the .dsl
+  - script: |
+      set -e
+      for d in $(PAQUETE)/diagramas/*/; do
+        [ -f "$d/workspace.dsl" ] && python3 -I $(TOOLS)/exportar_structurizr.py "$d"
+      done
+      git diff --exit-code -- $(PAQUETE)/diagramas
+    displayName: Exportar los diagramas y comprobar que están al día
+
+  - script: python3 -I $(TOOLS)/verificar_salidas.py $(PAQUETE)
+    displayName: Verificar las salidas (SVG autocontenidos, Mermaid, forma)

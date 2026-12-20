@@ -1,0 +1,43 @@
+# Estilo visual de los diagramas de arquitectura
+
+Borrador. Complementa `diagramas.md` (qué debe tener un diagrama) con **cómo se ve**. Sale de la revisión del dueño («las imágenes son grandes, sin bordes y con mucho texto») y de tres referencias que se miraron y se ajustaron en un laboratorio. Estado: propuesta, sin aprobar por el equipo responsable.
+
+## Referencias de las que sale el estilo
+
+| Referencia | Qué se toma de ella |
+|---|---|
+| [Diagrama de contenedores de c4model.com](https://c4model.com/diagrams/container) (licencia CC BY 4.0) | Cajas **blancas con borde de color grueso** y texto del mismo color; forma según el tipo (persona, cilindro para bases de datos); el sistema como un marco rotulado; descripciones de 1 a 3 líneas; título y fuente al pie |
+| [Arquitectura base de App Service, Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/web-apps/app-service/architectures/basic-web-app) | **Casi nada de texto dentro del diagrama:** nombre de 2 o 3 palabras con su ícono; **grupos en marcos grises** rotulados; el detalle del flujo va en una lista numerada fuera de la imagen |
+| [Documentación de Mermaid: C4 y `architecture-beta`](https://mermaid.js.org/syntax/c4.html) | Cada elemento se declara con nombre corto y una sola línea de descripción; límites (`Boundary`) para agrupar; en `architecture-beta` cada pieza es solo un ícono y un título, con la posición fijada a mano. Se descartó como formato: sus diagramas C4 son experimentales y no admiten etiquetas en las relaciones |
+
+No se copian las imágenes de terceros: se enlazan.
+
+## Reglas medibles
+
+| # | Regla | Cómo se comprueba |
+|---|---|---|
+| E1 | **Cajas blancas con borde de color de 3 px y texto del mismo color.** Sin relleno oscuro | Plantilla `estilos-structurizr.dsl` |
+| E2 | **Un color por tipo:** persona, verde; sistema o contenedor propio, azul; externo, gris; propuesto, ámbar | Plantilla |
+| E3 | **Texto corto:** nombre de hasta 30 caracteres, descripción de hasta 80, rótulo de relación de hasta 40 más la tecnología (umbrales por calibrar con más ejemplos: se fijaron mirando el piloto). El resto va en las tablas del documento | Lint S12 y S14 |
+| E4 | **Forma por tipo:** persona, cilindro para bases de datos, caja redondeada para lo demás | Plantilla |
+| E5 | **Agrupar en marcos grises rotulados** cuando hay 6 o más elementos (`group` de Structurizr): quién lo usa, qué aporta, con qué se integra | Revisión |
+| E6 | **Líneas continuas por defecto;** punteadas solo para «por confirmar» y «propuesto» | Lint S13 |
+| E7 | **Proporción casi cuadrada:** entre 0,6 y 2 de ancho sobre alto, y hasta 2200 px de ancho. Un diagrama más ancho se reduce a la mitad en pantalla y el texto se vuelve ilegible | `verificar_salidas.py` (V03) |
+| E8 | **Título corto** con el nivel y el sistema; la leyenda va como una línea de texto bajo el diagrama, no como imagen | Revisión |
+| E9 | **Las imágenes se muestran con borde y se abren a tamaño completo** con un clic | Visor |
+
+## Tablas
+
+Las tablas son la parte principal de la documentación y se leen mal cuando el ancho no sigue al contenido.
+
+| # | Regla | Cómo se comprueba |
+|---|---|---|
+| T1 | **Hasta 6 columnas.** Con más, se divide la tabla o el detalle pasa a un párrafo | `verificar_paquete.py` P07 (aviso) |
+| T2 | **Una celda no pasa de 260 caracteres.** Si pasa, es un párrafo | P07 |
+| T3 | **Columnas cortas primero** (ID, tipo, estado) y las de texto largo después; la evidencia va al final | Revisión |
+| T4 | **El ancho sigue al contenido:** las columnas cortas se ajustan a su texto y las largas se reparten el resto según cuánto texto llevan. Lo hace el visor; en otro medio se fija a mano | Visor |
+
+## Ejemplo de referencia
+
+`ejemplos/demo-biblioteca/` del paquete: un sistema ficticio con su modelo de Structurizr y su documentación. Es el ejemplo que se imita; si el estilo cambia, se actualiza.
+

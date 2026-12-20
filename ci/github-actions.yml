@@ -1,0 +1,30 @@
+# Example for GitHub Actions (.github/workflows/documentacion.yml). Adjust the paths.
+# Assumes the tools were installed in the repository with: instalar.sh --repo <repo>
+name: documentacion
+on:
+  pull_request:
+    paths: ["docs/arquitectura/**", "tools/documentar-heredado/**"]
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    env:
+      TOOLS: tools/documentar-heredado/scripts
+      PAQUETE: docs/arquitectura
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Verificar el paquete
+        run: python3 -I $TOOLS/verificar_paquete.py $PAQUETE --fuente .
+      - name: Instalar el comprobador de Mermaid
+        run: cd $TOOLS/mermaid-check && npm ci
+      - name: Exportar los diagramas y comprobar que están al día
+        run: |
+          for d in $PAQUETE/diagramas/*/; do
+            [ -f "$d/workspace.dsl" ] && python3 -I $TOOLS/exportar_structurizr.py "$d"
+          done
+          git diff --exit-code -- $PAQUETE/diagramas
+      - name: Verificar las salidas
+        run: python3 -I $TOOLS/verificar_salidas.py $PAQUETE
