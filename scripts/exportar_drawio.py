@@ -9,7 +9,7 @@ import re, subprocess, sys
 from pathlib import Path
 
 import os
-IMAGEN = os.environ.get("DOCUMENTAR_IMG_DRAWIO", "rlespinasse/drawio-desktop-headless")
+IMAGEN = os.environ.get("STRATAMAP_IMG_DRAWIO") or os.environ.get("DOCUMENTAR_IMG_DRAWIO", "rlespinasse/drawio-desktop-headless")
 src = Path(sys.argv[1]).resolve()
 for ext, extra in (("svg", ["--embed-svg-images"]), ("png", ["-s", "2"])):
     out = src.with_suffix("." + ext)

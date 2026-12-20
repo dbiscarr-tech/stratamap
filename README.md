@@ -32,7 +32,7 @@ Versión: ver `VERSION` · Cambios: `CHANGELOG.md` · Estado: **borrador**, sin 
 - Docker, para exportar y renderizar (`structurizr/structurizr`, `plantuml/plantuml` y, si se usa draw.io, `rlespinasse/drawio-desktop-headless`). Los scripts corren los contenedores **sin red**: nada sale de la máquina.
 - Node 20 o más, solo para comprobar Mermaid: `npm install` una vez en `scripts/mermaid-check/`.
 
-Las imágenes se pueden fijar con `DOCUMENTAR_IMG_STRUCTURIZR`, `DOCUMENTAR_IMG_PLANTUML` y `DOCUMENTAR_IMG_DRAWIO`. `python3 -I scripts/doctor.py` muestra con qué versiones se probó y cuáles hay en la máquina.
+Las imágenes se pueden fijar con `STRATAMAP_IMG_STRUCTURIZR`, `STRATAMAP_IMG_PLANTUML` y `STRATAMAP_IMG_DRAWIO` (los nombres `DOCUMENTAR_IMG_*` de la 0.3 siguen valiendo). `python3 -I scripts/doctor.py` muestra con qué versiones se probó y cuáles hay en la máquina.
 
 ## Instalar
 
@@ -76,6 +76,16 @@ Los archivos compartidos (`AGENTS.md`, `GEMINI.md`) reciben un bloque entre marc
 2. Copiar `plantillas/paquete/` a `docs/arquitectura/` y completar la ficha y la matriz de aplicabilidad.
 3. Dejar que el agente trabaje capa por capa (`SKILL.md`). Cada capa parte con una propuesta que el dueño corrige.
 4. Antes de cada commit, el gancho de `ci/pre-commit.sh` corre las comprobaciones; en el pipeline, `ci/azure-pipelines.yml`, `ci/github-actions.yml` o `ci/forgejo-actions.yml`.
+
+## Usar en un runner de CI
+
+El runner **no escribe** la documentación: comprueba que lo escrito sigue siendo verdad. Escribir las capas lo hace una persona o un cliente de IA (en una organización que no puede sacar su código, con un modelo alojado dentro de ella).
+
+1. Instalar en el repositorio: `bash instalar.sh --repo <repo>` (crea `tools/stratamap/`).
+2. Copiar la plantilla que corresponda a `.github/workflows/`, `.forgejo/workflows/` o al pipeline de Azure: `ci/github-actions.yml`, `ci/forgejo-actions.yml` o `ci/azure-pipelines.yml`.
+3. En cada pull request que toque `docs/arquitectura/` o el código, el job corre `verificar_paquete.py <paquete> --fuente .`, `verificar_salidas.py` y el lint de los modelos. Si una evidencia `archivo:línea` ya no calza con el código, el PR falla: la documentación quedó desactualizada.
+4. La plantilla de Forgejo y la de GitHub verifican sin Docker; volver a exportar los diagramas (y exigir que estén al día) pide Docker o Podman en el runner y viene comentado.
+5. Para dejar la documentación en el repositorio de un sistema ya analizado: `python3 -I tools/stratamap/scripts/entregar_en_repo.py <paquete> <repositorio>` deja una rama y un commit locales; el `push` y el PR los decide el dueño.
 
 ## Actualizar y versionar
 

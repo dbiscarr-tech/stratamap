@@ -10,8 +10,8 @@ from pathlib import Path
 
 import os
 # Images are configurable so a team can pin the version it tested (see doctor.py for the tested ones).
-CLI = os.environ.get("DOCUMENTAR_IMG_STRUCTURIZR", "structurizr/structurizr")
-PUML = os.environ.get("DOCUMENTAR_IMG_PLANTUML", "plantuml/plantuml")
+CLI = os.environ.get("STRATAMAP_IMG_STRUCTURIZR") or os.environ.get("DOCUMENTAR_IMG_STRUCTURIZR", "structurizr/structurizr")
+PUML = os.environ.get("STRATAMAP_IMG_PLANTUML") or os.environ.get("DOCUMENTAR_IMG_PLANTUML", "plantuml/plantuml")
 d = Path(sys.argv[1]).resolve()
 if not (d / "workspace.dsl").exists():
     sys.exit(f"No workspace.dsl in {d}")

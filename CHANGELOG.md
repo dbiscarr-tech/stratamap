@@ -2,6 +2,10 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 0.4.1 · 2026-12-20 · documentación del runner
+- README: sección «Usar en un runner de CI» (qué corre, qué no y cómo dejar la documentación en el repositorio).
+- Variables `STRATAMAP_IMG_*` para fijar las imágenes de los contenedores; `DOCUMENTAR_IMG_*` sigue valiendo.
+
 ## 0.4.0 · 2026-12-20 · nuevo nombre: stratamap
 - El paquete pasa de llamarse `documentar-heredado` a **stratamap**: analiza un repositorio por capas, desde un cliente de IA o desde un runner de CI. Cambian la carpeta (`tools/stratamap`), el nombre de la skill y los marcadores de los archivos que genera.
 - Migración: `adaptadores.py` reemplaza el bloque marcado con el nombre anterior en `AGENTS.md` y `GEMINI.md`, y refresca los archivos que ya tenía; `instalar.sh` avisa si queda una instalación con el nombre anterior y no la borra.
