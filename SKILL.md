@@ -6,7 +6,7 @@ argument-hint: '<carpeta del sistema> [capa]  (sin capa, parte por la propuesta 
 
 # /documentar-heredado
 
-**Borrador.** Versión en `VERSION`, cambios en `CHANGELOG.md`; instalación y uso en `README.md`. Probado en cinco sistemas de un laboratorio (dos de código propio, dos productos instalados y una plataforma de varios servicios); sin aprobación institucional. Las guías de `references/`, los scripts de `scripts/` y los ejemplos son copias generadas desde el laboratorio: no se editan aquí. Los comandos de abajo se corren desde la carpeta donde está instalada esta skill (o `tools/documentar-heredado/` si se instaló en un repositorio).
+**Borrador.** Versión en `VERSION`, cambios en `CHANGELOG.md`; instalación y uso en `README.md`. Probado en cinco sistemas de un laboratorio (dos de código propio, dos productos instalados y una plataforma de varios servicios); sin aprobación institucional. Las guías de `references/` (incluida `herramientas.md`, con lo que se probó y por qué), los scripts de `scripts/` y los ejemplos son copias generadas desde el laboratorio: no se editan aquí. Los comandos de abajo se corren desde la carpeta donde está instalada esta skill (o `tools/documentar-heredado/` si se instaló en un repositorio).
 
 ## Reglas
 - **Solo lectura.** No se ejecuta ni se compila el sistema, no se envía su código a servicios externos sin autorización del dueño, y no se abren archivos de credenciales (`.env`, `*.tfvars`, `*.tfstate`).

@@ -1,10 +1,10 @@
 {
- "version": "0.2.0",
+ "version": "0.2.1",
  "archivos": {
-  "CHANGELOG.md": "a5052f06459e8a2cb3852384f4e7811cac0110e434638c26c95c512bdfd6b8f2",
-  "README.md": "dd692c9e05a576bd6a15b13ef50e94a2416bab9bec4b5a52eba4d2e00813a8a5",
-  "SKILL.md": "63c8b36ba6b18cc7e12c3bf8db4903d2e60495eff7751f11bca27e6217eec7ec",
-  "VERSION": "1f930dd1f133c1f97a94fe3acb8db34372cf4c01ffdb2b3ff4ca72f9494121e9",
+  "CHANGELOG.md": "020dc727d6bf8885adf8ef1a38aa230f79a3a6e6d520dbdbe8188052a2469bd4",
+  "README.md": "296ebbf207e7914b5aec88786d186f650493541f05cab1e525f6e0ba0f481017",
+  "SKILL.md": "44660a6bab0b587b82f49dbe287b5db05d873540d92c7011ed47a07d34658a5c",
+  "VERSION": "71015c979ccb0fc8a0be7ca0ae83046ab045cdc2c8faa09fb2f0f7e440f9b4a6",
   "ci/azure-pipelines.yml": "3587716b1e4391a0dc4db72501ca584f8ca880efc0a482869d2a27f75ed32480",
   "ci/github-actions.yml": "39f15bf6d99203572940da498ee7a790265ca0c7a3730db2ab708babe8b3a2fd",
   "ci/pre-commit.sh": "5b4d33d17034f88a82304a1b67c54c343dd88614e33e662655609e835d5bbb56",
@@ -22,6 +22,7 @@
   "references/diagramas.md": "fa6b4d7471376abe8f9c34d7bbddc3a4d5689d30d7d8db794d68e03c6096b582",
   "references/estandar-documentacion.md": "03fb0da3f3bd7debf63c30870d4b29f5cb96ae388565a52f9ba2a2f3f6fed825",
   "references/estilo-visual.md": "d3824fcf797fa858d97f215e6e5137d063945ddd4106d3bae842a09c1a64186a",
+  "references/herramientas.md": "0b52a0373467f902cbffc39da5bd072632b973779195fb4f84b2e9529bcf4ec5",
   "references/metodologia-por-capas.md": "9be448f453dd14795b6b656121e27c9d43d5c6c7142459b6e65bff51456dd116",
   "scripts/adaptadores.py": "56f5606b77431d84908ee0bf866a578c24132eac921561a71754ad208753b409",
   "scripts/doctor.py": "a107ff34eae08d944a5fed1e4b0b36c6acdaf5d70fc0cbfc4b32d4baa6724ffa",

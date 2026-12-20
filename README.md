@@ -9,7 +9,7 @@ Versión: ver `VERSION` · Cambios: `CHANGELOG.md` · Estado: **borrador**, sin 
 | Carpeta | Contenido |
 |---|---|
 | `SKILL.md` | Las instrucciones del agente (`/documentar-heredado`) |
-| `references/` | Metodología por capas, estándar de documentación, reglas de diagramas y estilo visual |
+| `references/` | Metodología por capas, estándar de documentación, reglas de diagramas, estilo visual y herramientas (qué se usa, qué se probó y por qué) |
 | `scripts/` | Exportar y comprobar: ver la tabla de abajo |
 | `plantillas/` | Esqueleto del paquete `docs/arquitectura/`, `workspace.dsl` con el estilo, y estilos sueltos |
 | `ci/` | Pipelines de ejemplo (Azure Pipelines y GitHub Actions) y un gancho de pre-commit |

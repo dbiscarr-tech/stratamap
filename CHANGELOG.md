@@ -2,6 +2,10 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 0.2.1 · 2026-12-19 · herramientas
+- `references/herramientas.md`: qué se usa, qué se probó y descartó (generador con modelo de lenguaje) y con qué criterio se incorpora una herramienta.
+- Ejemplo ficticio `ejemplos/demo-biblioteca/` en lugar de los del piloto.
+
 ## 0.2.0 · 2026-12-19 · soporte para varios agentes
 - `instalar.sh --repo <ruta> --agente claude,codex,cursor,copilot,gemini,agents|todos` escribe adaptadores delgados (`scripts/adaptadores.py`) que apuntan a un único `SKILL.md`.
 - Idempotente; los archivos compartidos (`AGENTS.md`, `GEMINI.md`) reciben un bloque marcado y los archivos del equipo sin marca no se pisan.
