@@ -52,6 +52,35 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(PY + [str(RAIZ / "scripts/verificar_salidas.py"), str(svgs)])
     caso("un SVG con referencia externa FALLA", r.returncode != 0)
 
+    # delivery into a system's repository: local branch and commit only, never a push
+    ENT = [sys.executable, "-I", str(RAIZ / "scripts/entregar_en_repo.py")]
+    GENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com", "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin"}
+    def repo_nuevo(nombre):
+        d = tmp / nombre; d.mkdir()
+        for c in (["init", "-q"], ["commit", "-q", "--allow-empty", "-m", "base"]):
+            subprocess.run(["git", "-C", str(d), *c], capture_output=True, env=GENV)
+        return d
+    sin_evidencia = tmp / "sin-evidencia"; shutil.copytree(RAIZ / "ejemplos/demo-biblioteca", sin_evidencia)
+    iv = sin_evidencia / "inventario.json"; d = json.loads(iv.read_text())
+    for x in d["elementos"] + d["relaciones"]:
+        x["estado"] = "inferido"; x["evidencia"] = []
+    iv.write_text(json.dumps(d))
+    r1 = repo_nuevo("r1")
+    r = subprocess.run(ENT + [str(RAIZ / "ejemplos/demo-biblioteca"), str(r1), "--dry-run"], capture_output=True, text=True)
+    caso("entregar_en_repo --dry-run no cambia nada", r.returncode == 0 and not (r1 / "docs").exists(), r.stdout + r.stderr)
+    r = subprocess.run(ENT + [str(RAIZ / "ejemplos/demo-biblioteca"), str(r1)], capture_output=True, text=True, env=GENV)
+    ramas = subprocess.run(["git", "-C", str(r1), "branch"], capture_output=True, text=True).stdout
+    caso("una entrega cuya evidencia no calza con el repositorio se deshace", r.returncode != 0 and not (r1 / "docs").exists() and "arquitectura-por-capas" not in ramas, r.stdout + r.stderr)
+    r2 = repo_nuevo("r2")
+    r = subprocess.run(ENT + [str(sin_evidencia), str(r2)], capture_output=True, text=True, env=GENV)
+    log = subprocess.run(["git", "-C", str(r2), "log", "--oneline"], capture_output=True, text=True).stdout
+    caso("entregar_en_repo crea rama y commit locales con PROCEDENCIA.md", r.returncode == 0 and (r2 / "docs/arquitectura-por-capas/PROCEDENCIA.md").exists() and "arquitectura por capas" in log, r.stdout + r.stderr)
+    r = subprocess.run(ENT + [str(sin_evidencia), str(r2)], capture_output=True, text=True, env=GENV)
+    caso("no pisa una entrega que ya existe", r.returncode != 0)
+    (r1 / "sucio.txt").write_text("x")
+    r = subprocess.run(ENT + [str(sin_evidencia), str(r1)], capture_output=True, text=True, env=GENV)
+    caso("rechaza un repositorio con cambios sin guardar", r.returncode != 0)
+
     for f in ("plantillas/paquete/inventario.json",):
         try:
             json.loads((RAIZ / f).read_text()); ok = True

@@ -2,6 +2,11 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 0.2.3 · 2026-12-19 · entrega al repositorio del sistema
+- `scripts/entregar_en_repo.py`: copia un paquete a `docs/arquitectura-por-capas/` del repositorio del sistema, lo comprueba ya instalado, agrega `PROCEDENCIA.md` y deja una rama y un commit locales. Nunca hace `push`; si la comprobación falla, deshace todo.
+- Paso 9 de `SKILL.md`: la documentación pertenece al sistema que describe; se ofrece subirla a su repositorio y no se versiona en el laboratorio.
+- Pruebas nuevas en `prueba_paquete.py`.
+
 ## 0.2.2 · 2026-12-19 · lint del contexto
 - `lint_diagramas.py` S15: avisa si una persona o un sistema del modelo no aparece en la vista de contexto (`include *` no trae lo que solo se conecta con otro sistema).
 

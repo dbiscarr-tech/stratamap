@@ -31,6 +31,7 @@ argument-hint: '<carpeta del sistema> [capa]  (sin capa, parte por la propuesta 
 6. **Mirar el resultado.** Renderizar la imagen y revisarla contra el ejemplo de referencia antes de entregarla; el lint mide la forma, no si se lee bien.
 7. **Dejar la comprobación en el repositorio.** Si el sistema tiene repositorio, proponer al dueño el pipeline de `ci/` (Azure Pipelines o GitHub Actions) y el gancho `ci/pre-commit.sh`; no se instalan sin su aprobación.
 8. **Entregar:** qué se documentó, el estado de cada capa, lo que está «por confirmar» y lo que necesita una decisión del dueño.
+9. **Ofrecer subirlo al repositorio del sistema.** La documentación pertenece al sistema que describe, no a quien la generó: no se versiona en el laboratorio ni en el repositorio de la herramienta, y los paquetes de ejemplo tampoco. Ofrecer al dueño `python3 -I scripts/entregar_en_repo.py <paquete> <repositorio del sistema>`: copia el paquete a `docs/arquitectura-por-capas/`, lo comprueba ya instalado y deja una rama y un commit **locales**. El `push` y el pull request solo con su aprobación; los hallazgos de seguridad no van en la entrega.
 
 ## Cuando algo sale mal
 Toda observación del dueño se anota en el registro de defectos de `references/metodologia-por-capas.md` con la capa, dónde nace, la corrección en el proceso y la comprobación que la detiene. Si hay un script que debería haberla detectado, se agrega la comprobación en vez de arreglar la salida.

@@ -1,10 +1,10 @@
 {
- "version": "0.2.2",
+ "version": "0.2.3",
  "archivos": {
-  "CHANGELOG.md": "bbd7171cffb69ac341b85aaba5a76a304695e152f108d5b86c6adc2ee86e96f2",
+  "CHANGELOG.md": "9a0e6317e821d9f1a679faeb3787efdd574cfa45d495f7358c993ce034a2b4b9",
   "README.md": "ef6636a889df298e8041536f1713e53317c913ff17dfdd80c83b07670bcda36c",
-  "SKILL.md": "44660a6bab0b587b82f49dbe287b5db05d873540d92c7011ed47a07d34658a5c",
-  "VERSION": "998f6b887ed7a6ef44e84210d0237b715bed42ea7254f48dc418afec0a484103",
+  "SKILL.md": "527ce3bf605151eff90755d2cd882cb30605f5ad8a4aa9535f0773accc692532",
+  "VERSION": "3ab94c04d24986f3af288ba1cda2c0bbddbc5a89dff097182805f54578e1ea75",
   "ci/azure-pipelines.yml": "3587716b1e4391a0dc4db72501ca584f8ca880efc0a482869d2a27f75ed32480",
   "ci/github-actions.yml": "39f15bf6d99203572940da498ee7a790265ca0c7a3730db2ab708babe8b3a2fd",
   "ci/pre-commit.sh": "5b4d33d17034f88a82304a1b67c54c343dd88614e33e662655609e835d5bbb56",
@@ -27,6 +27,7 @@
   "scripts/adaptadores.py": "56f5606b77431d84908ee0bf866a578c24132eac921561a71754ad208753b409",
   "scripts/doctor.py": "a107ff34eae08d944a5fed1e4b0b36c6acdaf5d70fc0cbfc4b32d4baa6724ffa",
   "scripts/drawio_desde_json.py": "08b1b084f3c789444b023a825fdc1b55f1ed862bb5de2dc0ce5bfbe6f363e3a5",
+  "scripts/entregar_en_repo.py": "85621d89fd59de3fd8f38f9b9f08a464207ea75d8e3fae4c97e3740853365d8d",
   "scripts/exportar_drawio.py": "ef6909c4e49c0dea73faae96c0f42b3c5246642c2ff1d07cf0062c023508e654",
   "scripts/exportar_structurizr.py": "dbdb2b210f15ec97a4e2515930bae1d1f7b534d7a27d672ed48f382142287c6e",
   "scripts/lint_diagramas.py": "a8d4f6b1d480ddf5a89316f08ef2280febd1859e9145c315d7fcc8f89ebd028a",
@@ -34,7 +35,7 @@
   "scripts/mermaid-check/package-lock.json": "386945a9e2c0d6803f375f539cc9317ab3323913cfdd194e69dc545a450274fb",
   "scripts/mermaid-check/package.json": "08649ded125c2fd71abec6fd560423d960d51d45a235f04864a04d8f6be5c1f1",
   "scripts/plantillas/estilos-structurizr.dsl": "8c4dc24536e25232eca8f574c2745b87934fc8c5ab559d8c48d98d21f3b726cb",
-  "scripts/prueba_paquete.py": "140855748670da412b9db7b5bac3f849d8549d290eb3a04ca24a7b69162d7f47",
+  "scripts/prueba_paquete.py": "1687c027b7525677c6626f6cfc3ed7b73915d20188268c6e80525c8b18dddec7",
   "scripts/verificar_paquete.py": "c282f56eb99783ebc496811572677d9498e03a86f3cb4eea0292d0d8bf70fe80",
   "scripts/verificar_salidas.py": "91b0c75cacc535c7373dc6f53ad1e7f5c8438e3b21ba3aeb66624edd33bda75f"
  }
