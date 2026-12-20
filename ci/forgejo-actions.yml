@@ -5,13 +5,13 @@
 name: documentacion
 on:
   pull_request:
-    paths: ["docs/arquitectura/**", "tools/stratamap/**"]
+    paths: ["docs/arquitectura-por-capas/**", "tools/stratamap/**"]
 jobs:
   verificar:
     runs-on: <etiqueta-del-runner>
     env:
       TOOLS: tools/stratamap/scripts
-      PAQUETE: docs/arquitectura
+      PAQUETE: docs/arquitectura-por-capas
     steps:
       - uses: actions/checkout@v4
       - name: Verificar el paquete contra el código

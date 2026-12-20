@@ -3,14 +3,14 @@
 trigger: none
 pr:
   paths:
-    include: [docs/arquitectura/**, tools/stratamap/**]
+    include: [docs/arquitectura-por-capas/**, tools/stratamap/**]
 
 pool:
   vmImage: ubuntu-latest
 
 variables:
   TOOLS: tools/stratamap/scripts
-  PAQUETE: docs/arquitectura
+  PAQUETE: docs/arquitectura-por-capas
 
 steps:
   - script: python3 -I $(TOOLS)/verificar_paquete.py $(PAQUETE) --fuente .

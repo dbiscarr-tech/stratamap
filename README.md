@@ -11,7 +11,7 @@ Versión: ver `VERSION` · Cambios: `CHANGELOG.md` · Estado: **borrador**, sin 
 | `SKILL.md` | Las instrucciones del agente (`/stratamap`) |
 | `references/` | Metodología por capas, estándar de documentación, reglas de diagramas, estilo visual y herramientas (qué se usa, qué se probó y por qué) |
 | `scripts/` | Exportar y comprobar: ver la tabla de abajo |
-| `plantillas/` | Esqueleto del paquete `docs/arquitectura/`, `workspace.dsl` con el estilo, y estilos sueltos |
+| `plantillas/` | Esqueleto del paquete `docs/arquitectura-por-capas/`, `workspace.dsl` con el estilo, y estilos sueltos |
 | `ci/` | Pipelines de ejemplo (Azure Pipelines, GitHub Actions y Forgejo Actions) y un gancho de pre-commit |
 | `ejemplos/` | Un sistema **ficticio** con su paquete y su modelo de Structurizr, para probar sin tocar nada propio |
 | `MANIFEST.json` | Huella de cada archivo; `doctor.py` la verifica |
@@ -63,7 +63,7 @@ Las instrucciones viven en un solo archivo, `SKILL.md`. Cada agente carga su pro
 |---|---|---|
 | Claude Code | `.claude/skills/stratamap/SKILL.md` | `/stratamap` |
 | Codex | `.agents/skills/stratamap/SKILL.md` y un bloque en `AGENTS.md` | `$stratamap` o por descripción |
-| Cursor | `.cursor/rules/stratamap.mdc` (se activa al tocar `docs/arquitectura/**` o por descripción) | pedirlo en el chat |
+| Cursor | `.cursor/rules/stratamap.mdc` (se activa al tocar `docs/arquitectura-por-capas/**` o por descripción) | pedirlo en el chat |
 | GitHub Copilot | `.github/instructions/stratamap.instructions.md` y `.github/prompts/stratamap.prompt.md` | `/stratamap` en el chat |
 | Gemini CLI | un bloque en `GEMINI.md` y `.gemini/commands/stratamap.toml` | `/stratamap <sistema y capa>` |
 | Otro agente | `--agente agents` escribe un bloque en `AGENTS.md`, que muchos agentes leen | pedirlo en el chat |
@@ -73,7 +73,7 @@ Los archivos compartidos (`AGENTS.md`, `GEMINI.md`) reciben un bloque entre marc
 ## Usar en un repositorio
 
 1. Instalar con `--repo` (y `--agente` con los agentes que use el equipo) y hacer commit de `tools/stratamap/` y de los adaptadores (queda fijada la versión junto al código).
-2. Copiar `plantillas/paquete/` a `docs/arquitectura/` y completar la ficha y la matriz de aplicabilidad.
+2. Copiar `plantillas/paquete/` a `docs/arquitectura-por-capas/` y completar la ficha y la matriz de aplicabilidad.
 3. Dejar que el agente trabaje capa por capa (`SKILL.md`). Cada capa parte con una propuesta que el dueño corrige.
 4. Antes de cada commit, el gancho de `ci/pre-commit.sh` corre las comprobaciones; en el pipeline, `ci/azure-pipelines.yml`, `ci/github-actions.yml` o `ci/forgejo-actions.yml`.
 
@@ -83,7 +83,7 @@ El runner **no escribe** la documentación: comprueba que lo escrito sigue siend
 
 1. Instalar en el repositorio: `bash instalar.sh --repo <repo>` (crea `tools/stratamap/`).
 2. Copiar la plantilla que corresponda a `.github/workflows/`, `.forgejo/workflows/` o al pipeline de Azure: `ci/github-actions.yml`, `ci/forgejo-actions.yml` o `ci/azure-pipelines.yml`.
-3. En cada pull request que toque `docs/arquitectura/` o el código, el job corre `verificar_paquete.py <paquete> --fuente .`, `verificar_salidas.py` y el lint de los modelos. Si una evidencia `archivo:línea` ya no calza con el código, el PR falla: la documentación quedó desactualizada.
+3. En cada pull request que toque `docs/arquitectura-por-capas/` o el código, el job corre `verificar_paquete.py <paquete> --fuente .`, `verificar_salidas.py` y el lint de los modelos. Si una evidencia `archivo:línea` ya no calza con el código, el PR falla: la documentación quedó desactualizada.
 4. La plantilla de Forgejo y la de GitHub verifican sin Docker; volver a exportar los diagramas (y exigir que estén al día) pide Docker o Podman en el runner y viene comentado.
 5. Para dejar la documentación en el repositorio de un sistema ya analizado: `python3 -I tools/stratamap/scripts/entregar_en_repo.py <paquete> <repositorio>` deja una rama y un commit locales; el `push` y el PR los decide el dueño.
 

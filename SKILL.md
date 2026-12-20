@@ -18,7 +18,7 @@ argument-hint: '<carpeta del sistema> [capa]  (sin capa, parte por la propuesta 
 - Fuente vigente: leer la versión actual del repositorio (`git fetch` y `origin/main`), no una copia local atrasada.
 
 ## Pasos
-0. **Preparar.** Correr `python3 -I scripts/doctor.py`: avisa si falta Docker, una imagen o Node. Para empezar un paquete nuevo, copiar `plantillas/paquete/` a `docs/arquitectura/` y `plantillas/workspace-base.dsl` a `docs/arquitectura/diagramas/<nombre>/workspace.dsl`.
+0. **Preparar.** Correr `python3 -I scripts/doctor.py`: avisa si falta Docker, una imagen o Node. Para empezar un paquete nuevo, copiar `plantillas/paquete/` a `docs/arquitectura-por-capas/` y `plantillas/workspace-base.dsl` a `docs/arquitectura-por-capas/diagramas/<nombre>/workspace.dsl`.
 1. **Elegir el tipo de sistema** (código propio, producto instalado, plataforma de varios servicios, solo infraestructura) y aplicar la matriz de `references/metodologia-por-capas.md` para saber qué capas aplican. Una capa que no aplica se registra con su razón y no se rellena.
 2. **Por cada capa que aplica**, en orden L0 a L6: propuesta → hechos (extractor) → modelo → verificación en una pasada aparte → render → puertas → revisión del dueño. El detalle y las puertas de calidad están en la metodología.
 3. **Escribir el paquete** con el formato de `references/estandar-documentacion.md`: `README.md` (ficha y matriz), `inventario.json` y un `L<n>-*.md` por capa con las 7 secciones y el pie de trazabilidad. Tabla antes que diagrama; los diagramas respetan el presupuesto de la metodología.

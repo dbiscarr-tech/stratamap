@@ -18,11 +18,11 @@ ANTES = "documentar-heredado"
 MARCA_VIEJA = ANTES + ":generado"
 INI_VIEJO, FIN_VIEJO = f"<!-- {ANTES}:inicio -->", f"<!-- {ANTES}:fin -->"
 DESC = ("Documentar por capas un sistema recibido sin documentación (función, aplicación, integración, datos, "
-        "servidores y red, nube), con evidencia por hecho y diagramas C4 de estilo común. Úsalo al crear o actualizar docs/arquitectura/.")
+        "servidores y red, nube), con evidencia por hecho y diagramas C4 de estilo común. Úsalo al crear o actualizar docs/arquitectura-por-capas/.")
 REGLAS = f"""- Solo lectura sobre el sistema: no ejecutar ni compilar su código, no enviarlo a servicios externos sin autorización del dueño, no abrir `.env`, `*.tfvars` ni `*.tfstate`.
 - Cada hecho lleva estado (`verificado`, `inferido`, `por confirmar`, `propuesto`) y evidencia `archivo:línea «ancla»`; no inventar.
 - Una capa a la vez (L0 a L6): primero una propuesta que el dueño corrige. Los hallazgos de seguridad van en un documento aparte, fuera de la documentación.
-- Antes de entregar: `python3 -I {TOOLS}/scripts/verificar_paquete.py docs/arquitectura --fuente .`"""
+- Antes de entregar: `python3 -I {TOOLS}/scripts/verificar_paquete.py docs/arquitectura-por-capas --fuente .`"""
 CUERPO = f"""# Documentar un sistema por capas (stratamap)
 
 Las instrucciones completas están en `{TOOLS}/SKILL.md`: léelo entero antes de empezar y sigue sus pasos. Las guías están en `{TOOLS}/references/`.
@@ -91,10 +91,10 @@ def generar(repo, agentes, dry):
             escribir_bloque(r / "AGENTS.md", CUERPO, dry)
         elif a == "cursor":
             escribir_propio(r / ".cursor/rules/stratamap.mdc",
-                            f"---\ndescription: {DESC}\nglobs: docs/arquitectura/**\nalwaysApply: false\n---\n<!-- {MARCA} -->\n\n{CUERPO}", dry)
+                            f"---\ndescription: {DESC}\nglobs: docs/arquitectura-por-capas/**\nalwaysApply: false\n---\n<!-- {MARCA} -->\n\n{CUERPO}", dry)
         elif a == "copilot":
             escribir_propio(r / ".github/instructions/stratamap.instructions.md",
-                            f"---\napplyTo: \"docs/arquitectura/**\"\n---\n<!-- {MARCA} -->\n\n{CUERPO}", dry)
+                            f"---\napplyTo: \"docs/arquitectura-por-capas/**\"\n---\n<!-- {MARCA} -->\n\n{CUERPO}", dry)
             con_alias(r / ".github/prompts/stratamap.prompt.md",
                             f"---\ndescription: {DESC}\n---\n<!-- {MARCA} -->\n\n{CUERPO}\nSistema y capa a documentar: ${{input:sistema y capa}}\n", dry)
         elif a == "gemini":

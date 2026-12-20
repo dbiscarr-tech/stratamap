@@ -2,6 +2,9 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 0.4.2 · 2026-12-20 · una sola carpeta
+- La carpeta estándar del paquete pasa a ser `docs/arquitectura-por-capas/` en las guías, las plantillas de CI, el gancho de pre-commit y los adaptadores. Es la que ya usa `entregar_en_repo.py`, y no pisa un `docs/arquitectura/` o `docs/arquitectura.md` que el repositorio ya tenga.
+
 ## 0.4.1 · 2026-12-20 · documentación del runner
 - README: sección «Usar en un runner de CI» (qué corre, qué no y cómo dejar la documentación en el repositorio).
 - Variables `STRATAMAP_IMG_*` para fijar las imágenes de los contenedores; `DOCUMENTAR_IMG_*` sigue valiendo.

@@ -6,10 +6,10 @@ Borrador. Define **cómo se escribe y dónde se guarda** la documentación de ca
 
 ## 1. Dónde vive y cómo se organiza
 
-El paquete va en `docs/arquitectura/` del repositorio del sistema (si el sistema no tiene repositorio, en el repositorio de documentación de la plataforma que lo aloja). **Solo existen los archivos de las capas que aplican.**
+El paquete va en `docs/arquitectura-por-capas/` del repositorio del sistema (si el sistema no tiene repositorio, en el repositorio de documentación de la plataforma que lo aloja). **Solo existen los archivos de las capas que aplican.**
 
 ```
-docs/arquitectura/
+docs/arquitectura-por-capas/
 ├── README.md              índice, ficha del sistema y matriz de aplicabilidad (obligatorio)
 ├── inventario.json        única fuente de hechos: todos los elementos, con ID, estado y evidencia (obligatorio)
 ├── L1-funcion.md          \
