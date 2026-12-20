@@ -164,6 +164,15 @@ def lint_structurizr(ruta, max_dias):
     (r.add("FAIL", "S11", f"elementos del modelo que no aparecen en ninguna vista: {fuera}") if fuera
      else r.ok("S11", "todos los elementos del modelo aparecen en alguna vista"))
 
+    # S15: the context view is the one a reader opens first: every person and system of the model must be in it
+    # (a person who only talks to an external system is dropped by `include *`; add `include <id>`).
+    contextos = (d.get("views") or {}).get("systemContextViews") or []
+    if contextos:
+        en_ctx = {x.get("id") for v in contextos for x in v.get("elements", [])}
+        sin_ctx = [e.get("name") for e in (modelo.get("people") or []) + (modelo.get("softwareSystems") or []) if e.get("id") not in en_ctx]
+        (r.add("WARN", "S15", f"personas o sistemas que no aparecen en la vista de contexto: {sin_ctx}") if sin_ctx
+         else r.ok("S15", "todas las personas y sistemas aparecen en el contexto"))
+
     # S12: long descriptions overflow the boxes; the detail belongs in the document tables.
     MAX_DESC = 80
     largas = [(e.get("name"), len(e.get("description", ""))) for e in elementos if len(e.get("description", "")) > MAX_DESC]

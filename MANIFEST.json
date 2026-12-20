@@ -1,10 +1,10 @@
 {
- "version": "0.2.1",
+ "version": "0.2.2",
  "archivos": {
-  "CHANGELOG.md": "020dc727d6bf8885adf8ef1a38aa230f79a3a6e6d520dbdbe8188052a2469bd4",
-  "README.md": "296ebbf207e7914b5aec88786d186f650493541f05cab1e525f6e0ba0f481017",
+  "CHANGELOG.md": "bbd7171cffb69ac341b85aaba5a76a304695e152f108d5b86c6adc2ee86e96f2",
+  "README.md": "ef6636a889df298e8041536f1713e53317c913ff17dfdd80c83b07670bcda36c",
   "SKILL.md": "44660a6bab0b587b82f49dbe287b5db05d873540d92c7011ed47a07d34658a5c",
-  "VERSION": "71015c979ccb0fc8a0be7ca0ae83046ab045cdc2c8faa09fb2f0f7e440f9b4a6",
+  "VERSION": "998f6b887ed7a6ef44e84210d0237b715bed42ea7254f48dc418afec0a484103",
   "ci/azure-pipelines.yml": "3587716b1e4391a0dc4db72501ca584f8ca880efc0a482869d2a27f75ed32480",
   "ci/github-actions.yml": "39f15bf6d99203572940da498ee7a790265ca0c7a3730db2ab708babe8b3a2fd",
   "ci/pre-commit.sh": "5b4d33d17034f88a82304a1b67c54c343dd88614e33e662655609e835d5bbb56",
@@ -29,7 +29,7 @@
   "scripts/drawio_desde_json.py": "08b1b084f3c789444b023a825fdc1b55f1ed862bb5de2dc0ce5bfbe6f363e3a5",
   "scripts/exportar_drawio.py": "ef6909c4e49c0dea73faae96c0f42b3c5246642c2ff1d07cf0062c023508e654",
   "scripts/exportar_structurizr.py": "dbdb2b210f15ec97a4e2515930bae1d1f7b534d7a27d672ed48f382142287c6e",
-  "scripts/lint_diagramas.py": "26dd86861cdddd47a36b4b48fae3efce56ef872460d84348d4261ef4aa80c637",
+  "scripts/lint_diagramas.py": "a8d4f6b1d480ddf5a89316f08ef2280febd1859e9145c315d7fcc8f89ebd028a",
   "scripts/mermaid-check/chk.mjs": "7f061a57a0edce2e9accada320025e667fe3aa98661cd57da711e075f773d84f",
   "scripts/mermaid-check/package-lock.json": "386945a9e2c0d6803f375f539cc9317ab3323913cfdd194e69dc545a450274fb",
   "scripts/mermaid-check/package.json": "08649ded125c2fd71abec6fd560423d960d51d45a235f04864a04d8f6be5c1f1",
