@@ -1,12 +1,12 @@
 ---
-name: documentar-heredado
+name: stratamap
 description: Documenta un sistema recibido sin documentación (o uno nuevo) por capas, de arriba hacia abajo (función, aplicación, integración, datos, servidores y red, nube), con hechos extraídos del código y de la infraestructura, estado de evidencia por elemento y diagramas C4 con un estilo visual común. Solo lectura sobre el sistema. Usar cuando el dueño pida documentar un sistema heredado, entender uno que recibió, o dejar la arquitectura de uno nuevo documentada.
 argument-hint: '<carpeta del sistema> [capa]  (sin capa, parte por la propuesta de aplicabilidad)'
 ---
 
-# /documentar-heredado
+# /stratamap
 
-**Borrador.** Versión en `VERSION`, cambios en `CHANGELOG.md`; instalación y uso en `README.md`. Probado en cinco sistemas de un laboratorio (dos de código propio, dos productos instalados y una plataforma de varios servicios); sin aprobación institucional. Las guías de `references/` (incluida `herramientas.md`, con lo que se probó y por qué), los scripts de `scripts/` y los ejemplos son copias generadas desde el laboratorio: no se editan aquí. Los comandos de abajo se corren desde la carpeta donde está instalada esta skill (o `tools/documentar-heredado/` si se instaló en un repositorio).
+**Borrador.** Versión en `VERSION`, cambios en `CHANGELOG.md`; instalación y uso en `README.md`. Probado en cinco sistemas de un laboratorio (dos de código propio, dos productos instalados y una plataforma de varios servicios); sin aprobación institucional. Las guías de `references/` (incluida `herramientas.md`, con lo que se probó y por qué), los scripts de `scripts/` y los ejemplos son copias generadas desde el laboratorio: no se editan aquí. Los comandos de abajo se corren desde la carpeta donde está instalada esta skill (o `tools/stratamap/` si se instaló en un repositorio).
 
 ## Reglas
 - **Solo lectura.** No se ejecuta ni se compila el sistema, no se envía su código a servicios externos sin autorización del dueño, y no se abren archivos de credenciales (`.env`, `*.tfvars`, `*.tfstate`).
@@ -29,7 +29,7 @@ argument-hint: '<carpeta del sistema> [capa]  (sin capa, parte por la propuesta 
    - `python3 -I scripts/verificar_salidas.py <carpeta>`: SVG autocontenidos, Mermaid que parsea, proporción de la imagen.
    - `python3 -I scripts/verificar_paquete.py <paquete> --fuente <repositorio del sistema>`: estructura, IDs, estados y evidencia.
 6. **Mirar el resultado.** Renderizar la imagen y revisarla contra el ejemplo de referencia antes de entregarla; el lint mide la forma, no si se lee bien.
-7. **Dejar la comprobación en el repositorio.** Si el sistema tiene repositorio, proponer al dueño el pipeline de `ci/` (Azure Pipelines o GitHub Actions) y el gancho `ci/pre-commit.sh`; no se instalan sin su aprobación.
+7. **Dejar la comprobación en el repositorio.** Si el sistema tiene repositorio, proponer al dueño el pipeline de `ci/` (Azure Pipelines, GitHub Actions o Forgejo Actions: este último corre solo lo determinista, sin Docker) y el gancho `ci/pre-commit.sh`; no se instalan sin su aprobación.
 8. **Entregar:** qué se documentó, el estado de cada capa, lo que está «por confirmar» y lo que necesita una decisión del dueño.
 9. **Ofrecer subirlo al repositorio del sistema.** La documentación pertenece al sistema que describe, no a quien la generó: no se versiona en el laboratorio ni en el repositorio de la herramienta, y los paquetes de ejemplo tampoco. Ofrecer al dueño `python3 -I scripts/entregar_en_repo.py <paquete> <repositorio del sistema>`: copia el paquete a `docs/arquitectura-por-capas/`, lo comprueba ya instalado y deja una rama y un commit **locales**. El `push` y el pull request solo con su aprobación; los hallazgos de seguridad no van en la entrega.
 

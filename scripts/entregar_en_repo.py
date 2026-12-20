@@ -50,7 +50,7 @@ shutil.copytree(paquete, repo / destino, ignore=shutil.ignore_patterns("*.png", 
 (repo / destino / "PROCEDENCIA.md").write_text(f"""# Procedencia de esta documentación
 
 - Sistema: {inv.get('sistema', repo.name)} · Commit documentado: `{inv['commit']}` · Revisado: {inv['revisado']}.
-- Estado: **borrador escrito por un agente de IA con el método `documentar-heredado`, sin revisión del equipo responsable.** Cada afirmación lleva su estado: `verificado` (con `archivo:línea`), `inferido`, `por confirmar` o `propuesto`.
+- Estado: **borrador escrito por un agente de IA con el método `stratamap`, sin revisión del equipo responsable.** Cada afirmación lleva su estado: `verificado` (con `archivo:línea`), `inferido`, `por confirmar` o `propuesto`.
 - Qué revisar primero: la ficha del sistema y la matriz de `README.md` (campos «por confirmar») y todo lo marcado `inferido`.
 - Desde que entra a este repositorio se corrige aquí, junto al código; debe mantener `inventario.json` coherente con los documentos de capa.
 - Los hallazgos de seguridad no se versionan aquí: van por separado al responsable.

@@ -1,4 +1,4 @@
-# documentar-heredado
+# stratamap
 
 Método, estándar y herramientas para **documentar por capas un sistema recibido sin documentación** (o uno nuevo): función, aplicación, integración, datos, servidores y red, nube. Cada hecho lleva su evidencia y uno de cuatro estados (`verificado`, `inferido`, `por confirmar`, `propuesto`), y los diagramas siguen un estilo común.
 
@@ -8,11 +8,11 @@ Versión: ver `VERSION` · Cambios: `CHANGELOG.md` · Estado: **borrador**, sin 
 
 | Carpeta | Contenido |
 |---|---|
-| `SKILL.md` | Las instrucciones del agente (`/documentar-heredado`) |
+| `SKILL.md` | Las instrucciones del agente (`/stratamap`) |
 | `references/` | Metodología por capas, estándar de documentación, reglas de diagramas, estilo visual y herramientas (qué se usa, qué se probó y por qué) |
 | `scripts/` | Exportar y comprobar: ver la tabla de abajo |
 | `plantillas/` | Esqueleto del paquete `docs/arquitectura/`, `workspace.dsl` con el estilo, y estilos sueltos |
-| `ci/` | Pipelines de ejemplo (Azure Pipelines y GitHub Actions) y un gancho de pre-commit |
+| `ci/` | Pipelines de ejemplo (Azure Pipelines, GitHub Actions y Forgejo Actions) y un gancho de pre-commit |
 | `ejemplos/` | Un sistema **ficticio** con su paquete y su modelo de Structurizr, para probar sin tocar nada propio |
 | `MANIFEST.json` | Huella de cada archivo; `doctor.py` la verifica |
 
@@ -39,20 +39,20 @@ Las imágenes se pueden fijar con `DOCUMENTAR_IMG_STRUCTURIZR`, `DOCUMENTAR_IMG_
 La instalación la hace el dueño, no el agente.
 
 ```bash
-# como skill del agente (por defecto ~/.claude/skills/documentar-heredado)
+# como skill del agente (por defecto ~/.claude/skills/stratamap)
 ./instalar.sh
 ./instalar.sh --destino ~/.codex/skills      # otra carpeta de skills
 ./instalar.sh --dry-run                      # muestra qué haría, sin copiar
 
 # o dentro de un repositorio, para usar los scripts en su CI
-./instalar.sh --repo ~/repos/mi-sistema  # copia a tools/documentar-heredado/
+./instalar.sh --repo ~/repos/mi-sistema  # copia a tools/stratamap/
 ```
 
 El instalador verifica `MANIFEST.json` antes de copiar, **no pisa** una instalación de otra versión sin `--forzar` y deja un archivo `.instalado` con la versión y la fecha.
 
 ## Otros agentes (Codex, Cursor, Copilot, Gemini)
 
-Las instrucciones viven en un solo archivo, `SKILL.md`. Cada agente carga su propio formato, así que el instalador escribe en el repositorio un **adaptador delgado** que contiene las reglas esenciales y manda leer `tools/documentar-heredado/SKILL.md`:
+Las instrucciones viven en un solo archivo, `SKILL.md`. Cada agente carga su propio formato, así que el instalador escribe en el repositorio un **adaptador delgado** que contiene las reglas esenciales y manda leer `tools/stratamap/SKILL.md`:
 
 ```bash
 ./instalar.sh --repo ~/repos/mi-sistema --agente claude,codex,cursor,copilot,gemini
@@ -61,21 +61,21 @@ Las instrucciones viven en un solo archivo, `SKILL.md`. Cada agente carga su pro
 
 | Agente | Qué se escribe | Cómo se invoca |
 |---|---|---|
-| Claude Code | `.claude/skills/documentar-heredado/SKILL.md` | `/documentar-heredado` |
-| Codex | `.agents/skills/documentar-heredado/SKILL.md` y un bloque en `AGENTS.md` | `$documentar-heredado` o por descripción |
-| Cursor | `.cursor/rules/documentar-heredado.mdc` (se activa al tocar `docs/arquitectura/**` o por descripción) | pedirlo en el chat |
-| GitHub Copilot | `.github/instructions/documentar-heredado.instructions.md` y `.github/prompts/documentar-heredado.prompt.md` | `/documentar-heredado` en el chat |
-| Gemini CLI | un bloque en `GEMINI.md` y `.gemini/commands/documentar-heredado.toml` | `/documentar-heredado <sistema y capa>` |
+| Claude Code | `.claude/skills/stratamap/SKILL.md` | `/stratamap` |
+| Codex | `.agents/skills/stratamap/SKILL.md` y un bloque en `AGENTS.md` | `$stratamap` o por descripción |
+| Cursor | `.cursor/rules/stratamap.mdc` (se activa al tocar `docs/arquitectura/**` o por descripción) | pedirlo en el chat |
+| GitHub Copilot | `.github/instructions/stratamap.instructions.md` y `.github/prompts/stratamap.prompt.md` | `/stratamap` en el chat |
+| Gemini CLI | un bloque en `GEMINI.md` y `.gemini/commands/stratamap.toml` | `/stratamap <sistema y capa>` |
 | Otro agente | `--agente agents` escribe un bloque en `AGENTS.md`, que muchos agentes leen | pedirlo en el chat |
 
 Los archivos compartidos (`AGENTS.md`, `GEMINI.md`) reciben un bloque entre marcas y no se pierde lo que el equipo ya tenía; los demás se refrescan al reinstalar, salvo que existan sin la marca del paquete (entonces se omiten). Los formatos de cada agente se confirmaron en su documentación el 2026-12-19 y cambian con frecuencia: si uno no carga, `python3 -I scripts/adaptadores.py <repo> <agente> --dry-run` muestra qué se escribiría. Las herramientas (`scripts/`) solo necesitan Python y Docker, no dependen del agente.
 
 ## Usar en un repositorio
 
-1. Instalar con `--repo` (y `--agente` con los agentes que use el equipo) y hacer commit de `tools/documentar-heredado/` y de los adaptadores (queda fijada la versión junto al código).
+1. Instalar con `--repo` (y `--agente` con los agentes que use el equipo) y hacer commit de `tools/stratamap/` y de los adaptadores (queda fijada la versión junto al código).
 2. Copiar `plantillas/paquete/` a `docs/arquitectura/` y completar la ficha y la matriz de aplicabilidad.
 3. Dejar que el agente trabaje capa por capa (`SKILL.md`). Cada capa parte con una propuesta que el dueño corrige.
-4. Antes de cada commit, el gancho de `ci/pre-commit.sh` corre las comprobaciones; en el pipeline, `ci/azure-pipelines.yml` o `ci/github-actions.yml`.
+4. Antes de cada commit, el gancho de `ci/pre-commit.sh` corre las comprobaciones; en el pipeline, `ci/azure-pipelines.yml`, `ci/github-actions.yml` o `ci/forgejo-actions.yml`.
 
 ## Actualizar y versionar
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks the requirements of documentar-heredado and the integrity of an installation.
+"""Checks the requirements of stratamap and the integrity of an installation.
 
 Usage: python3 -I doctor.py                 requirements (Python, Docker and its images, Node)
        python3 -I doctor.py --manifiesto DIR   verify every file against DIR/MANIFEST.json

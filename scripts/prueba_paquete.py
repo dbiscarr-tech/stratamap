@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test of the documentar-heredado package: offline, no Docker, standard library only.
+"""Self-test of the stratamap package: offline, no Docker, standard library only.
 
 Usage: python3 -I prueba_paquete.py
 Checks the manifest, the bundled examples (must pass), deliberately broken inputs (must fail), the templates
@@ -94,6 +94,18 @@ with tempfile.TemporaryDirectory() as tmp:
     r = subprocess.run(ENT + [str(sin_evidencia), str(r1)], capture_output=True, text=True, env=GENV)
     caso("rechaza un repositorio con cambios sin guardar", r.returncode != 0)
 
+    # migration from the old name (documentar-heredado): blocks and files are refreshed, the old command stays as an alias
+    mig = repo_nuevo("mig")
+    (mig / "AGENTS.md").write_text("# Equipo\n\n<!-- documentar-heredado:inicio -->\ntexto viejo\n<!-- documentar-heredado:fin -->\n\nOtra regla.\n")
+    (mig / ".claude/skills/documentar-heredado").mkdir(parents=True)
+    (mig / ".claude/skills/documentar-heredado/SKILL.md").write_text("<!-- documentar-heredado:generado -->\nviejo\n")
+    r = correr(PY + [str(RAIZ / "scripts/adaptadores.py"), str(mig), "claude,codex"])
+    ag = (mig / "AGENTS.md").read_text()
+    caso("la migración reemplaza el bloque del nombre anterior sin duplicarlo", r.returncode == 0 and "texto viejo" not in ag and ag.count("stratamap:inicio") == 1 and "documentar-heredado:inicio" not in ag and "Otra regla." in ag, r.stdout[-200:] + ag)
+    alias = (mig / ".claude/skills/documentar-heredado/SKILL.md").read_text()
+    caso("el comando con el nombre anterior sigue como alias", "name: documentar-heredado" in alias and "stratamap" in alias and (mig / ".claude/skills/stratamap/SKILL.md").exists())
+
+
     for f in ("plantillas/paquete/inventario.json",):
         try:
             json.loads((RAIZ / f).read_text()); ok = True
@@ -105,36 +117,36 @@ with tempfile.TemporaryDirectory() as tmp:
 
     repo = tmp / "repo"; repo.mkdir()
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(repo)])
-    caso("instalar.sh --repo instala", r.returncode == 0 and (repo / "tools/documentar-heredado/.instalado").exists(), r.stderr[-200:])
+    caso("instalar.sh --repo instala", r.returncode == 0 and (repo / "tools/stratamap/.instalado").exists(), r.stderr[-200:])
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(repo)])
     caso("reinstalar la misma versión no falla", r.returncode == 0, r.stderr[-200:])
-    marca = repo / "tools/documentar-heredado/.instalado"; marca.write_text("version=0.0.0\n")
+    marca = repo / "tools/stratamap/.instalado"; marca.write_text("version=0.0.0\n")
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(repo)])
     caso("no pisa otra versión sin --forzar", r.returncode != 0)
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(repo), "--forzar"])
     caso("--forzar la reemplaza", r.returncode == 0, r.stderr[-200:])
-    copia = repo / "tools/documentar-heredado"
+    copia = repo / "tools/stratamap"
     r = correr(PY + [str(copia / "scripts/verificar_paquete.py"), str(copia / "ejemplos/demo-biblioteca")], cwd=repo)
     caso("las herramientas instaladas en otra ruta funcionan", r.returncode == 0, r.stdout[-300:])
     ag = tmp / "agentes"; ag.mkdir(); (ag / "AGENTS.md").write_text("# Reglas del equipo\n\nUsar tabs.\n")
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(ag), "--agente", "todos"])
-    esperados = [".claude/skills/documentar-heredado/SKILL.md", ".agents/skills/documentar-heredado/SKILL.md",
-                 ".cursor/rules/documentar-heredado.mdc", ".github/instructions/documentar-heredado.instructions.md",
-                 ".github/prompts/documentar-heredado.prompt.md", "GEMINI.md", ".gemini/commands/documentar-heredado.toml"]
+    esperados = [".claude/skills/stratamap/SKILL.md", ".agents/skills/stratamap/SKILL.md",
+                 ".cursor/rules/stratamap.mdc", ".github/instructions/stratamap.instructions.md",
+                 ".github/prompts/stratamap.prompt.md", "GEMINI.md", ".gemini/commands/stratamap.toml"]
     caso("--agente todos crea los adaptadores de cada agente", r.returncode == 0 and all((ag / e).exists() for e in esperados), r.stderr[-200:])
     caso("AGENTS.md del equipo conserva su texto y recibe un solo bloque",
-         "Usar tabs." in (ag / "AGENTS.md").read_text() and (ag / "AGENTS.md").read_text().count("documentar-heredado:inicio") == 1)
+         "Usar tabs." in (ag / "AGENTS.md").read_text() and (ag / "AGENTS.md").read_text().count("stratamap:inicio") == 1)
     try:
-        ok = tomllib is None or bool(tomllib.loads((ag / ".gemini/commands/documentar-heredado.toml").read_text()))
+        ok = tomllib is None or bool(tomllib.loads((ag / ".gemini/commands/stratamap.toml").read_text()))
     except ValueError:
         ok = False
     caso("el comando de Gemini es TOML válido", ok)
-    caso("cada adaptador apunta a SKILL.md", all("tools/documentar-heredado/SKILL.md" in (ag / e).read_text() for e in esperados))
+    caso("cada adaptador apunta a SKILL.md", all("tools/stratamap/SKILL.md" in (ag / e).read_text() for e in esperados))
     antes = {e: (ag / e).read_text() for e in esperados}; correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(ag), "--agente", "todos"])
-    caso("repetir la instalación no cambia nada (idempotente)", all((ag / e).read_text() == antes[e] for e in esperados) and (ag / "AGENTS.md").read_text().count("documentar-heredado:inicio") == 1)
-    (ag / ".cursor/rules/documentar-heredado.mdc").write_text("regla propia del equipo\n")
+    caso("repetir la instalación no cambia nada (idempotente)", all((ag / e).read_text() == antes[e] for e in esperados) and (ag / "AGENTS.md").read_text().count("stratamap:inicio") == 1)
+    (ag / ".cursor/rules/stratamap.mdc").write_text("regla propia del equipo\n")
     correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(ag), "--agente", "cursor"])
-    caso("un archivo del equipo sin marca no se pisa", (ag / ".cursor/rules/documentar-heredado.mdc").read_text() == "regla propia del equipo\n")
+    caso("un archivo del equipo sin marca no se pisa", (ag / ".cursor/rules/stratamap.mdc").read_text() == "regla propia del equipo\n")
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--destino", str(tmp / "s2"), "--agente", "cursor"])
     caso("un agente que no es Claude exige --repo", r.returncode != 0)
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--destino", str(tmp / "skills"), "--dry-run"])

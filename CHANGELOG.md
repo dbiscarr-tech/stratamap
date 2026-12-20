@@ -2,6 +2,13 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 0.4.0 · 2026-12-20 · nuevo nombre: stratamap
+- El paquete pasa de llamarse `documentar-heredado` a **stratamap**: analiza un repositorio por capas, desde un cliente de IA o desde un runner de CI. Cambian la carpeta (`tools/stratamap`), el nombre de la skill y los marcadores de los archivos que genera.
+- Migración: `adaptadores.py` reemplaza el bloque marcado con el nombre anterior en `AGENTS.md` y `GEMINI.md`, y refresca los archivos que ya tenía; `instalar.sh` avisa si queda una instalación con el nombre anterior y no la borra.
+- Alias: el comando `documentar-heredado` sigue funcionando (Claude, Codex, Copilot y Gemini) y se retira en la próxima versión mayor.
+- `ci/forgejo-actions.yml`: verificación determinista (evidencia, salidas y lint) en un runner de Forgejo o Gitea, sin Docker ni red; escribir las capas sigue siendo trabajo de una persona o de un cliente de IA.
+- Pruebas nuevas de migración y alias.
+
 ## 0.3.0 · 2026-12-19 · comprobaciones nuevas del paquete
 - `verificar_paquete.py` P08: los totales del README deben coincidir con el inventario (falla) y las filas de la tabla de cada capa con sus elementos (aviso).
 - P09: si la ficha dice que es una plataforma, L3 debe tener «Cómo integrar una aplicación externa» y L1 no se entrega sin L2 (falla).

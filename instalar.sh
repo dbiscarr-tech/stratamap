@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the documentar-heredado package. Never overwrites another version without --forzar.
+# Installs the stratamap package. Never overwrites another version without --forzar.
 # Usage: instalar.sh [--destino DIR] [--repo DIR] [--agente LISTA] [--dry-run] [--forzar]
 #   --agente: claude (default sin --repo), codex, cursor, copilot, gemini, agents, todos; con --repo escribe sus adaptadores
 set -euo pipefail
@@ -22,9 +22,9 @@ command -v python3 >/dev/null || { echo "Falta python3" >&2; exit 1; }
 python3 -I "$ORIGEN/scripts/doctor.py" --manifiesto "$ORIGEN" || { echo "El paquete no coincide con su MANIFEST.json: no se instala." >&2; exit 1; }
 
 if [ -n "$REPO" ]; then
-  RAIZ="$REPO/tools/documentar-heredado"; QUE="scripts plantillas ci ejemplos references VERSION CHANGELOG.md README.md"
+  RAIZ="$REPO/tools/stratamap"; QUE="scripts plantillas ci ejemplos references VERSION CHANGELOG.md README.md"
 else
-  RAIZ="$DESTINO/documentar-heredado"; QUE="."
+  RAIZ="$DESTINO/stratamap"; QUE="."
   [ -z "$AGENTE" ] || [ "$AGENTE" = "claude" ] || { echo "Sin --repo solo se instala como skill de Claude (carpeta --destino); para otro agente usa --repo." >&2; exit 2; }
 fi
 if [ -f "$RAIZ/.instalado" ]; then
@@ -33,7 +33,10 @@ if [ -f "$RAIZ/.instalado" ]; then
     echo "Ya hay una instalación $ACTUAL en $RAIZ; esta es la $VERSION. Usa --forzar para reemplazarla." >&2; exit 1
   fi
 fi
-echo "Instalando documentar-heredado $VERSION en $RAIZ"
+echo "Instalando stratamap $VERSION en $RAIZ"
+if [ -n "$REPO" ] && [ -f "$REPO/tools/documentar-heredado/.instalado" ]; then
+  echo "Aviso: hay una instalación con el nombre anterior en $REPO/tools/documentar-heredado. Los adaptadores se migran solos; esa carpeta no se borra: elimínala cuando confirmes que todo funciona." >&2
+fi
 if [ "$DRY" -eq 1 ]; then
   [ -z "$REPO" ] || [ -z "$AGENTE" ] || python3 -I "$ORIGEN/scripts/adaptadores.py" "$REPO" "$AGENTE" --dry-run
   echo "(dry-run: no se copió nada)"; exit 0

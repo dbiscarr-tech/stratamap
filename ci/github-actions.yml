@@ -3,12 +3,12 @@
 name: documentacion
 on:
   pull_request:
-    paths: ["docs/arquitectura/**", "tools/documentar-heredado/**"]
+    paths: ["docs/arquitectura/**", "tools/stratamap/**"]
 jobs:
   verificar:
     runs-on: ubuntu-latest
     env:
-      TOOLS: tools/documentar-heredado/scripts
+      TOOLS: tools/stratamap/scripts
       PAQUETE: docs/arquitectura
     steps:
       - uses: actions/checkout@v4

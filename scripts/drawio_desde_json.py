@@ -111,7 +111,7 @@ def main(entrada, salida):
             + (f"<br><b>Claves:</b> {claves}" if claves else ""),
             "rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#FFFFFF;strokeColor=#CDD6DF;fontSize=11;", lx, ly, m["ancho"] - 40, 76)
 
-    xml = (f'<mxfile host="documentar-heredado"><diagram name="{m["titulo"]}"><mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" '
+    xml = (f'<mxfile host="stratamap"><diagram name="{m["titulo"]}"><mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" '
            f'page="1" pageScale="1" pageWidth="{m["ancho"]}" pageHeight="{m["alto"]}" math="0" shadow="0"><root>'
            f'<mxCell id="0"/><mxCell id="1" parent="0"/>' + "".join(doc.cells) + "</root></mxGraphModel></diagram></mxfile>")
     open(salida, "w", encoding="utf-8").write(xml)

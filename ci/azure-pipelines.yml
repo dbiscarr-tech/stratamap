@@ -1,15 +1,15 @@
 # Example for Azure Pipelines. Adjust the paths. Assumes the tools were installed in the repository with
-#   instalar.sh --repo <repo>      (they live in tools/documentar-heredado/)
+#   instalar.sh --repo <repo>      (they live in tools/stratamap/)
 trigger: none
 pr:
   paths:
-    include: [docs/arquitectura/**, tools/documentar-heredado/**]
+    include: [docs/arquitectura/**, tools/stratamap/**]
 
 pool:
   vmImage: ubuntu-latest
 
 variables:
-  TOOLS: tools/documentar-heredado/scripts
+  TOOLS: tools/stratamap/scripts
   PAQUETE: docs/arquitectura
 
 steps:
