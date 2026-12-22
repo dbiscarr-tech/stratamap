@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Check a docs/arquitectura-por-capas package against estandar-documentacion.md, section 6 (checks P01 to P10).
+"""Check a documentation package (docs/architecture-layers or docs/arquitectura-por-capas) against the documentation standard, section 6 (checks P01 to P10).
 
-Usage: python3 -I scripts/verificar_paquete.py <package folder> [--fuente <source repo folder>] [--reparar]
-With --fuente, every `file:line` evidence in inventario.json must point to an existing line of that file. If the line no
+Usage: python3 -I scripts/verificar_paquete.py <package folder> [--source <source repo folder>] [--repair]
+(Spanish aliases: --fuente, --reparar.) Both languages are accepted, English or Spanish, also mixed within one package:
+inventory.json or inventario.json, English or Spanish keys and values, and the document words of references/languages.md.
+With --source, every `file:line` evidence in the inventory must point to an existing line of that file. If the line no
 longer holds its «anchor» but exactly one other line of the same file does, that is a WARN (the code moved), not a FAIL;
---reparar rewrites those line numbers in inventario.json and the layer documents.
+--repair rewrites those line numbers in the inventory and the layer documents.
 What this does not cover: an anchor that survives in another line (a comment, say) after the real code is gone only
-warns, and after --reparar it passes silently; evidence without an anchor is not checked for moves or content; ranges are
-never relocated; the `file:line` citations written in the documents are not checked (only those in inventario.json); in a
-`verificado` item one recognizable reference is enough, other text in its evidence is ignored; new code that nobody
+warns, and after --repair it passes silently; evidence without an anchor is not checked for moves or content; ranges are
+never relocated; the `file:line` citations written in the documents are not checked (only those in the inventory); in a
+`verified` item one recognizable reference is enough, other text in its evidence is ignored; new code that nobody
 documented, or a change of behavior that keeps the anchored text, is not detected.
 Exit code 1 if any check fails. Standard library only.
 """
@@ -17,77 +19,99 @@ from pathlib import Path
 
 args = sys.argv[1:]
 fuente = None
-reparar = "--reparar" in args
-if reparar:
-    args.remove("--reparar")
-if "--fuente" in args:
-    i = args.index("--fuente"); fuente = Path(args[i + 1]).expanduser(); del args[i:i + 2]
+reparar = any(a in args for a in ("--repair", "--reparar"))
+args = [a for a in args if a not in ("--repair", "--reparar")]
+for nombre in ("--source", "--fuente"):
+    if nombre in args:
+        i = args.index(nombre); fuente = Path(args[i + 1]).expanduser(); del args[i:i + 2]
+        break
 d = Path(args[0]).resolve()
-ESTADOS = {"verificado", "inferido", "por confirmar", "propuesto"}
-SECCIONES = ["Propósito y alcance", "Resumen", "Inventario", "Relaciones y flujos", "Diagramas",
-             "Brechas y por confirmar", "Riesgos"]
+
+# Internal form: English keys and values. Spanish input is translated once, right after json.loads (references/languages.md).
+CLAVES = {"sistema": "system", "revisado": "reviewed", "rama": "branch", "elementos": "elements",
+          "relaciones": "relations", "evidencia": "evidence", "estado": "status", "tipo": "type",
+          "nombre": "name", "donde": "runs_on", "desde": "from", "hacia": "to"}
+VALORES = {"verificado": "verified", "inferido": "inferred", "por confirmar": "unconfirmed", "propuesto": "proposed",
+           "contenedor": "container"}
+CAMPOS_VALOR = {"estado", "status", "tipo", "type"}
+
+def normalizar(inv):
+    def item(x):
+        return {CLAVES.get(k, k): (VALORES.get(v, v) if k in CAMPOS_VALOR and isinstance(v, str) else v)
+                for k, v in x.items()}
+    out = {CLAVES.get(k, k): v for k, v in inv.items()}
+    out["elements"] = [item(x) for x in out["elements"]]
+    out["relations"] = [item(x) for x in out["relations"]]
+    return out
+
+ESTADOS = {"verified", "inferred", "unconfirmed", "proposed"}
+# each section: (English title, Spanish title); either one is accepted
+SECCIONES = [("Purpose and scope", "Propósito y alcance"), ("Summary", "Resumen"), ("Inventory", "Inventario"),
+             ("Relations and flows", "Relaciones y flujos"), ("Diagrams", "Diagramas"),
+             ("Gaps and unconfirmed", "Brechas y por confirmar"), ("Risks", "Riesgos")]
 fallos = []
 
 def fail(regla, msg):
     fallos.append(f"FAIL {regla} {msg}"); print(fallos[-1])
 
-# P1: README.md and inventario.json exist; layers marked «sí» as done have their file, «no» ones do not.
-readme, inv_path = d / "README.md", d / "inventario.json"
-if not readme.exists(): fail("P01", "falta README.md")
-if not inv_path.exists(): fail("P01", "falta inventario.json")
+# P1: README.md and the inventory exist; layers marked «yes»/«sí» as done have their file, «no» ones do not.
+readme = d / "README.md"
+inv_path = next((p for p in (d / "inventory.json", d / "inventario.json") if p.exists()), d / "inventory.json")
+if not readme.exists(): fail("P01", "missing README.md")
+if not inv_path.exists(): fail("P01", "missing inventory.json (or inventario.json)")
 if fallos: sys.exit(1)
-inv = json.loads(inv_path.read_text())
+inv = normalizar(json.loads(inv_path.read_text()))
 capas_md = {p.name[:2]: p for p in d.glob("L[1-6]-*.md")}
-for fila in re.findall(r"^\| (L[1-6]) [^|]*\| (sí[^|]*|no)\s*\|[^|]*\| ([^|]*)\|", readme.read_text(), re.M):
+for fila in re.findall(r"^\| (L[1-6]) [^|]*\| (sí[^|]*|yes[^|]*|no)\s*\|[^|]*\| ([^|]*)\|", readme.read_text(), re.M):
     capa, aplica, estado = fila[0], fila[1].strip(), fila[2].strip()
-    if aplica.startswith("no") and capa in capas_md: fail("P01", f"{capa} marcada «no» pero tiene archivo")
-    if aplica.startswith("sí") and estado == "hecha" and capa not in capas_md: fail("P01", f"{capa} hecha sin archivo")
+    if aplica.startswith("no") and capa in capas_md: fail("P01", f"{capa} marked «no» but has a file")
+    if aplica.startswith(("sí", "yes")) and estado in ("hecha", "done") and capa not in capas_md: fail("P01", f"{capa} done but has no file")
 
 # P2: each layer file has header, the 7 sections in order and a traceability footer with commit.
 for capa, f in sorted(capas_md.items()):
     t = f.read_text()
-    if not t.startswith(f"# {capa} ·"): fail("P02", f"{f.name}: título debe empezar con «# {capa} ·»")
-    if not re.search(r"^Sistema: .+ · Capa: L\d · Ambiente: .+$", t, re.M): fail("P02", f"{f.name}: falta la línea Sistema/Capa/Ambiente")
-    if not re.search(r"^Estado del documento: .+ · Revisado: \d{4}-\d\d-\d\d .+ · Commit: `[0-9a-f]{7,}`", t, re.M): fail("P02", f"{f.name}: falta la línea de estado, revisado y commit")
+    if not t.startswith(f"# {capa} ·"): fail("P02", f"{f.name}: title must start with «# {capa} ·»")
+    if not re.search(r"^(?:Sistema|System): .+ · (?:Capa|Layer): L\d · (?:Ambiente|Environment): .+$", t, re.M): fail("P02", f"{f.name}: missing the System/Layer/Environment line")
+    if not re.search(r"^(?:Estado del documento|Document status): .+ · (?:Revisado|Reviewed): \d{4}-\d\d-\d\d .+ · Commit: `[0-9a-f]{7,}`", t, re.M): fail("P02", f"{f.name}: missing the status, reviewed and commit line")
     titulos = re.findall(r"^## (?:\d+\. )?(.+)$", t, re.M)
-    pos = [titulos.index(s) if s in titulos else -1 for s in SECCIONES]
-    if -1 in pos or pos != sorted(pos): fail("P02", f"{f.name}: secciones faltantes o desordenadas ({[s for s, p in zip(SECCIONES, pos) if p < 0]})")
-    if not re.search(r"^## Pie de trazabilidad\s+- Escrito contra el commit `[0-9a-f]{7,}`", t, re.M): fail("P02", f"{f.name}: falta el pie de trazabilidad con commit")
+    pos = [min((titulos.index(s) for s in par if s in titulos), default=-1) for par in SECCIONES]
+    if -1 in pos or pos != sorted(pos): fail("P02", f"{f.name}: missing or out-of-order sections ({[par[0] for par, p in zip(SECCIONES, pos) if p < 0]})")
+    if not re.search(r"^## (?:Pie de trazabilidad|Traceability footer)\s+- (?:Escrito contra el commit|Written against commit) `[0-9a-f]{7,}`", t, re.M): fail("P02", f"{f.name}: missing the traceability footer with commit")
 
-# P3: inventory: unique ids, valid states, «verificado» has evidence, relation ends exist.
-ids = [e["id"] for e in inv["elementos"]]
-for x in set(i for i in ids if ids.count(i) > 1): fail("P03", f"id repetido: {x}")
-for e in inv["elementos"]:
-    if e.get("estado") not in ESTADOS: fail("P03", f"{e['id']}: estado inválido {e.get('estado')!r}")
-    if e.get("estado") == "verificado" and not e.get("evidencia"): fail("P03", f"{e['id']}: verificado sin evidencia")
-for r in inv["relaciones"]:
-    for k in ("desde", "hacia"):
-        if r[k] not in ids and not r[k].startswith("L"): fail("P03", f"relación con id inexistente: {r[k]}")
-    if r.get("estado") not in ESTADOS: fail("P03", f"relación {r['desde']}→{r['hacia']}: estado inválido {r.get('estado')!r}")
-    if r.get("estado") == "verificado" and not r.get("evidencia"): fail("P03", f"relación {r['desde']}→{r['hacia']}: verificado sin evidencia")
+# P3: inventory: unique ids, valid statuses, «verified» has evidence, relation ends exist.
+ids = [e["id"] for e in inv["elements"]]
+for x in set(i for i in ids if ids.count(i) > 1): fail("P03", f"duplicate id: {x}")
+for e in inv["elements"]:
+    if e.get("status") not in ESTADOS: fail("P03", f"{e['id']}: invalid status {e.get('status')!r}")
+    if e.get("status") == "verified" and not e.get("evidence"): fail("P03", f"{e['id']}: verified without evidence")
+for r in inv["relations"]:
+    for k in ("from", "to"):
+        if r[k] not in ids and not r[k].startswith("L"): fail("P03", f"relation with a missing id: {r[k]}")
+    if r.get("status") not in ESTADOS: fail("P03", f"relation {r['from']}→{r['to']}: invalid status {r.get('status')!r}")
+    if r.get("status") == "verified" and not r.get("evidence"): fail("P03", f"relation {r['from']}→{r['to']}: verified without evidence")
 
 # P4: every id cited in a document exists in the inventory; every inventory element appears in some document.
 texto = "\n".join(f.read_text() for f in capas_md.values())
 propios = {i for i in re.findall(r"\bL[1-6]-[a-z0-9-]+\b", texto)}
-for i in sorted(propios - set(ids)): fail("P04", f"id citado que no existe en el inventario: {i}")
+for i in sorted(propios - set(ids)): fail("P04", f"cited id that does not exist in the inventory: {i}")
 for i in ids:
-    if i not in texto: fail("P04", f"elemento del inventario que no aparece en ningún documento: {i}")
+    if i not in texto: fail("P04", f"inventory element that appears in no document: {i}")
 
 # P5: relative links resolve; no paths outside the repository; no credential patterns.
 for f in [readme, *capas_md.values()]:
     t = f.read_text()
     for m in re.findall(r"\]\(([^)#]+)\)", t):
-        if not m.startswith("http") and not (f.parent / m).exists(): fail("P05", f"{f.name}: enlace roto {m}")
+        if not m.startswith("http") and not (f.parent / m).exists(): fail("P05", f"{f.name}: broken link {m}")
     for m in re.findall(r"`((?:diagramas|puml|\.\./)[^`\s]+\.(?:dsl|svg|md|json|drawio))`", t):
-        if not (f.parent / m).exists() and not (f.parent / "diagramas" / m).exists(): fail("P05", f"{f.name}: archivo citado inexistente {m}")
-    # the ficha's «Repositorio» field may give the local path (a system without remote has no other locator)
-    sin_repo = "\n".join(l for l in t.splitlines() if not l.startswith("| Repositorio"))
-    if re.search(r"(?:~/|/Users/|/home/)", sin_repo): fail("P05", f"{f.name}: ruta fuera del repositorio")
-    if re.search(r"(?i)(password|passwd|secret|token)\s*[:=]\s*[^\s`]{6,}|postgres://[^ ]*:[^ ]*@", t): fail("P05", f"{f.name}: posible credencial")
+        if not (f.parent / m).exists() and not (f.parent / "diagramas" / m).exists(): fail("P05", f"{f.name}: cited file does not exist {m}")
+    # the ficha's «Repositorio» / «Repository» field may give the local path (a system without remote has no other locator)
+    sin_repo = "\n".join(l for l in t.splitlines() if not l.startswith(("| Repositorio", "| Repository")))
+    if re.search(r"(?:~/|/Users/|/home/)", sin_repo): fail("P05", f"{f.name}: path outside the repository")
+    if re.search(r"(?i)(password|passwd|secret|token)\s*[:=]\s*[^\s`]{6,}|postgres://[^ ]*:[^ ]*@", t): fail("P05", f"{f.name}: possible credential")
 
-# P6 (needs --fuente): each `file:line` evidence points to an existing line, and that line holds its «anchor».
+# P6 (needs --source): each `file:line` evidence points to an existing line, and that line holds its «anchor».
 if reparar and not fuente:
-    sys.exit("--reparar necesita --fuente")
+    sys.exit("--repair needs --source")
 if fuente:
     # brackets and parentheses are part of real paths (Next.js: app/(admin)/items/[id]/route.ts)
     REF = re.compile(r"((?:[\w./@+()\[\]-])*\.[A-Za-z][A-Za-z0-9]*|(?:[\w./@+()\[\]-])*(?:Dockerfile|Makefile|Jenkinsfile|Procfile|Gemfile|Rakefile|Vagrantfile)):(\d+)(?:-(\d+))?")
@@ -96,13 +120,13 @@ if fuente:
     movidas = {}  # "file:line" as written -> set of "file:line" where the anchor is now
     quietas = set()  # citations used somewhere without having moved: never rewritten in the documents
     raiz = fuente.resolve()
-    for x in inv["elementos"] + inv["relaciones"]:
-        evidencia = x.get("evidencia", [])
-        quien = x.get("id") or f"{x.get('desde')}→{x.get('hacia')}"
+    for x in inv["elements"] + inv["relations"]:
+        evidencia = x.get("evidence", [])
+        quien = x.get("id") or f"{x.get('from')}→{x.get('to')}"
         if not isinstance(evidencia, list) or not all(isinstance(e, str) for e in evidencia):
-            fail("P06", f"{quien}: «evidencia» debe ser una lista de textos"); continue
-        if x.get("estado") == "verificado" and evidencia and not any(REF.search(e) for e in evidencia):
-            fail("P06", f"{quien}: verificado sin ninguna cita archivo:línea en su evidencia")
+            fail("P06", f"{quien}: «evidence» must be a list of texts"); continue
+        if x.get("status") == "verified" and evidencia and not any(REF.search(e) for e in evidencia):
+            fail("P06", f"{quien}: verified without any file:line citation in its evidence")
         for k, ev in enumerate(evidencia):
             cambios = []
             for m in REF.finditer(ev):
@@ -112,11 +136,11 @@ if fuente:
                         escrita = escrita.split(abre, 1)[1]
                 cita = escrita + m.group(0)[len(m.group(1)):]
                 n += 1; ruta = fuente / escrita
-                if not ruta.resolve().is_relative_to(raiz): quietas.add(cita); fail("P06", f"{cita}: la evidencia está fuera de --fuente"); continue
-                if not ruta.is_file(): quietas.add(cita); fail("P06", f"evidencia a un archivo inexistente: {cita}"); continue
+                if not ruta.resolve().is_relative_to(raiz): quietas.add(cita); fail("P06", f"{cita}: the evidence is outside --source"); continue
+                if not ruta.is_file(): quietas.add(cita); fail("P06", f"evidence points to a missing file: {cita}"); continue
                 lineas = ruta.read_text(errors="ignore").splitlines()
                 ini, fin = int(m.group(2)), int(m.group(3) or m.group(2))
-                if ini < 1 or fin < ini: quietas.add(cita); fail("P06", f"{cita}: número de línea o rango inválido"); continue
+                if ini < 1 or fin < ini: quietas.add(cita); fail("P06", f"{cita}: invalid line number or range"); continue
                 # optional anchor «text»: it must appear in the cited lines, so a shifted line number is caught
                 siguiente = REF.search(ev, m.end())
                 ancla = re.match(r"\s*(?:[^«]*?)«([^»]+)»", ev[m.end():siguiente.start() if siguiente else len(ev)])
@@ -127,23 +151,23 @@ if fuente:
                     nueva = f"{escrita}:{donde[0]}"
                     movidas.setdefault(cita, set()).add(nueva)
                     cambios.append((m.end() - len(cita), m.end(), nueva))
-                    print(f"WARN P06 {cita}: «{ancla.group(1)}» ahora está en la línea {donde[0]}")
+                    print(f"WARN P06 {cita}: «{ancla.group(1)}» is now on line {donde[0]}")
                 elif fin > len(lineas):
                     quietas.add(cita)
-                    fail("P06", f"{cita}: el archivo solo tiene {len(lineas)} líneas")
+                    fail("P06", f"{cita}: the file has only {len(lineas)} lines")
                 else:
                     quietas.add(cita)
-                    fail("P06", f"{cita}: la línea no contiene «{ancla.group(1)}»" + (f" y el texto está en {len(donde)} líneas" if donde else ""))
+                    fail("P06", f"{cita}: the line does not contain «{ancla.group(1)}»" + (f" and the text is on {len(donde)} lines" if donde else ""))
             if reparar and cambios:
                 for a, b, nueva in reversed(cambios):
                     ev = ev[:a] + nueva + ev[b:]
-                reemplazos[x["evidencia"][k]] = ev
-    print(f"P06: {n} referencias archivo:línea comprobadas")
+                reemplazos[evidencia[k]] = ev
+    print(f"P06: {n} file:line reference(s) checked")
     if reparar and movidas:
         destinos = [inv_path, readme, *capas_md.values()]
         fuera = [f.name for f in destinos if not f.resolve().is_relative_to(d)]
         if fuera:
-            sys.exit(f"--reparar no escribe a través de enlaces que salen del paquete: {', '.join(fuera)}")
+            sys.exit(f"--repair does not write through links that leave the package: {', '.join(fuera)}")
 
         def escribir(f, cambiar):
             with f.open(newline="") as h:  # newline="" keeps CRLF files as they are
@@ -154,6 +178,7 @@ if fuente:
                     h.write(despues)
 
         def en_inventario(crudo):
+            # rewrites the raw text, so the file keeps its own key names («evidence» or «evidencia») and language
             for antes, despues in reemplazos.items():
                 for ascii_ in (False, True):  # the file may escape non-ASCII characters
                     crudo = crudo.replace(json.dumps(antes, ensure_ascii=ascii_), json.dumps(despues, ensure_ascii=ascii_))
@@ -163,13 +188,13 @@ if fuente:
         unicas = {a: next(iter(b)) for a, b in movidas.items() if len(b) == 1 and a not in quietas}
         for a, b in movidas.items():
             if a not in unicas:
-                print(f"WARN P06 {a}: en los documentos no se cambia porque tiene otros usos ({', '.join(sorted(b))}); revisar a mano")
+                print(f"WARN P06 {a}: not changed in the documents because it has other uses ({', '.join(sorted(b))}); review by hand")
         if unicas:
             # one pass, so that 8→10 and 10→12 do not chain
             patron = re.compile(r"(?<![\w./@+-])(" + "|".join(map(re.escape, sorted(unicas, key=len, reverse=True))) + r")(?!\d|[,\-–—]\d)")
             for f in [readme, *capas_md.values()]:
                 escribir(f, lambda texto: patron.sub(lambda m: unicas[m.group(1)], texto))
-        print(f"P06: {len(movidas)} cita(s) reubicada(s); revisar el diff antes de guardarlo")
+        print(f"P06: {len(movidas)} citation(s) relocated; review the diff before keeping it")
 
 # P07 (warning only): readable tables. More than 6 columns or a cell over 260 characters means the table
 # should be split or the detail moved to a paragraph (style guide, "Tablas").
@@ -183,41 +208,41 @@ for f in [readme, *capas_md.values()]:
         if bloque:
             cols = bloque[0][1].count("|") - 1
             if cols > 6:
-                avisos += 1; print(f"WARN P07 {f.name}:{bloque[0][0]}: tabla de {cols} columnas (máximo 6)")
+                avisos += 1; print(f"WARN P07 {f.name}:{bloque[0][0]}: table of {cols} columns (maximum 6)")
             for m, l in bloque:
                 celdas = [c for c in l.strip("|").split("|")]
                 if any(len(c) > 260 for c in celdas):
-                    avisos += 1; print(f"WARN P07 {f.name}:{m}: celda de más de 260 caracteres; pasar el detalle a un párrafo"); break
+                    avisos += 1; print(f"WARN P07 {f.name}:{m}: cell over 260 characters; move the detail to a paragraph"); break
             bloque = []
-print(f"P07: {avisos} aviso(s) de tablas")
+print(f"P07: {avisos} table warning(s)")
 
 # P08: the counts stated in the text match the inventory (README totals; rows of each layer's inventory section).
-m = re.search(r"\((\d+) elementos, (\d+) relaciones\)", readme.read_text())
-if m and (int(m.group(1)), int(m.group(2))) != (len(ids), len(inv["relaciones"])):
-    fail("P08", f"README dice {m.group(1)} elementos y {m.group(2)} relaciones; el inventario tiene {len(ids)} y {len(inv['relaciones'])}")
+m = re.search(r"\((\d+) (?:elementos|elements), (\d+) (?:relaciones|relations)\)", readme.read_text())
+if m and (int(m.group(1)), int(m.group(2))) != (len(ids), len(inv["relations"])):
+    fail("P08", f"README says {m.group(1)} elements and {m.group(2)} relations; the inventory has {len(ids)} and {len(inv['relations'])}")
 for capa, f in sorted(capas_md.items()):
     t = f.read_text()
-    sec = re.search(r"^## 3\. Inventario\n(.*?)^## 4\.", t, re.M | re.S)
+    sec = re.search(r"^## 3\. (?:Inventario|Inventory)\n(.*?)^## 4\.", t, re.M | re.S)
     if sec:
         filas = len(re.findall(rf"^\| {capa}-", sec.group(1), re.M))
         reales = len([i for i in ids if i.startswith(capa + "-")])
-        if filas != reales: print(f"WARN P08 {f.name}: el inventario del documento tiene {filas} filas y el JSON {reales} elementos de {capa} (los que faltan deben aparecer en otra sección)")
+        if filas != reales: print(f"WARN P08 {f.name}: the document's inventory has {filas} rows and the JSON {reales} elements of {capa} (the missing ones must appear in another section)")
 
 # P09: a platform must explain how an outside application plugs into it (what matters most to the people who will use it).
-tipo = re.search(r"^Tipo de sistema: (.+)$", readme.read_text(), re.M)
-if tipo and "plataforma" in tipo.group(1).lower():
+tipo = re.search(r"^(?:Tipo de sistema|System type): (.+)$", readme.read_text(), re.M)
+if tipo and any(p in tipo.group(1).lower() for p in ("plataforma", "platform")):
     if "L1" in capas_md and "L2" not in capas_md:
-        fail("P09", "es una plataforma: L1 no se entrega sin L2 (la plataforma como una sola caja no dice nada)")
-    if "L3" in capas_md and not re.search(r"^#{2,4} (?:\d+(?:\.\d+)* )?Cómo integrar una aplicación externa", capas_md["L3"].read_text(), re.M):
-        fail("P09", "es una plataforma y L3 no tiene la sección «Cómo integrar una aplicación externa»")
+        fail("P09", "it is a platform: L1 is not delivered without L2 (the platform as a single box says nothing)")
+    if "L3" in capas_md and not re.search(r"^#{2,4} (?:\d+(?:\.\d+)* )?(?:Cómo integrar una aplicación externa|How to integrate an external application)", capas_md["L3"].read_text(), re.M):
+        fail("P09", "it is a platform and L3 has no section «How to integrate an external application»")
 
-# P10 (warning only): every container says where it runs, both in the inventory (`donde`) and in the L2 table.
-sin_donde = [e["id"] for e in inv["elementos"] if e.get("tipo") == "contenedor" and not e.get("donde")]
+# P10 (warning only): every container says where it runs, both in the inventory (`runs_on`) and in the L2 table.
+sin_donde = [e["id"] for e in inv["elements"] if e.get("type") == "container" and not e.get("runs_on")]
 if sin_donde and "L2" in capas_md:
-    print(f"WARN P10: contenedores sin «dónde corre» en el inventario: {', '.join(sin_donde)}")
-elif "L2" in capas_md and any(e.get("tipo") == "contenedor" for e in inv["elementos"]) and "Dónde corre" not in capas_md["L2"].read_text():
-    print("WARN P10: la tabla de contenedores de L2 no tiene la columna «Dónde corre»")
+    print(f"WARN P10: containers without «runs on» in the inventory: {', '.join(sin_donde)}")
+elif "L2" in capas_md and any(e.get("type") == "container" for e in inv["elements"]) and not any(c in capas_md["L2"].read_text() for c in ("Dónde corre", "Runs on")):
+    print("WARN P10: the L2 container table has no «Runs on» column (or «Dónde corre»)")
 
-print(f"{d.name}: {len(ids)} elementos, {len(inv['relaciones'])} relaciones, {len(capas_md)} capas")
-print("OK" if not fallos else f"{len(fallos)} comprobación(es) fallida(s)")
+print(f"{d.name}: {len(ids)} elements, {len(inv['relations'])} relations, {len(capas_md)} layers")
+print("OK" if not fallos else f"{len(fallos)} check(s) failed")
 sys.exit(1 if fallos else 0)

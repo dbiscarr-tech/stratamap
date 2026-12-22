@@ -430,5 +430,58 @@ if "export" in a:
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--destino", str(tmp / "skills"), "--dry-run"])
     caso("--dry-run no copia nada", r.returncode == 0 and not (tmp / "skills").exists())
 
+    # English vocabulary: the demo package translated (keys, values and document words)
+    CLAVES = {"elementos": "elements", "relaciones": "relations", "estado": "status", "evidencia": "evidence",
+              "sistema": "system", "revisado": "reviewed", "rama": "branch", "nombre": "name", "tipo": "type",
+              "donde": "runs_on", "desde": "from", "hacia": "to"}
+    VALORES = {"verificado": "verified", "inferido": "inferred", "por confirmar": "unconfirmed",
+               "propuesto": "proposed", "contenedor": "container"}
+    PALABRAS = [("Sistema:", "System:"), ("Capa:", "Layer:"), ("Ambiente:", "Environment:"),
+                ("Estado del documento", "Document status"), ("Revisado", "Reviewed"),
+                ("Escrito contra el commit", "Written against commit"), ("Pie de trazabilidad", "Traceability footer"),
+                ("Tipo de sistema", "System type"), ("Propósito y alcance", "Purpose and scope"),
+                ("## Resumen", "## Summary"), ("## Inventario", "## Inventory"),
+                ("Relaciones y flujos", "Relations and flows"), ("## Diagramas", "## Diagrams"),
+                ("Brechas y por confirmar", "Gaps and unconfirmed"), ("## Riesgos", "## Risks"),
+                ("Dónde corre", "Runs on"), ("Repositorio", "Repository"),
+                ("elementos,", "elements,"), ("relaciones)", "relations)"), ("| sí |", "| yes |"), ("| hecha |", "| done |")]
+
+    def traducir_json(x, clave=None):
+        if isinstance(x, dict):
+            return {CLAVES.get(k, k): traducir_json(v, k) for k, v in x.items()}
+        if isinstance(x, list):
+            return [traducir_json(v, clave) for v in x]
+        if isinstance(x, str) and clave in ("estado", "tipo"):
+            return VALORES.get(x, x)
+        return x
+
+    def paquete_ingles(nombre):
+        base = tmp / nombre; shutil.copytree(RAIZ / "ejemplos/demo-biblioteca", base)
+        original = json.loads((base / "inventario.json").read_text())
+        (base / "inventario.json").unlink()
+        (base / "inventory.json").write_text(json.dumps(traducir_json(original), ensure_ascii=False, indent=2))
+        for md in base.rglob("*.md"):
+            t = md.read_text()
+            for es, en in PALABRAS:
+                t = t.replace(es, en)
+            md.write_text(t)
+        return base
+
+    ingles = paquete_ingles("ingles")
+    r = correr(PY + [str(RAIZ / "scripts/verificar_paquete.py"), str(ingles)])
+    caso("un paquete en inglés pasa verificar_paquete", r.returncode == 0 and "OK" in r.stdout, r.stdout[-300:] + r.stderr[-300:])
+
+    roto_en = paquete_ingles("ingles_roto")
+    inv_en = roto_en / "inventory.json"; d = json.loads(inv_en.read_text())
+    d["elements"][0]["status"] = "invented"; inv_en.write_text(json.dumps(d))
+    r = correr(PY + [str(RAIZ / "scripts/verificar_paquete.py"), str(roto_en)])
+    caso("un paquete en inglés con un estado inventado FALLA", r.returncode != 0 and "FAIL P" in r.stdout, r.stdout[-300:])
+
+    sin_ev = paquete_ingles("ingles_sin_evidencia")
+    inv_en = sin_ev / "inventory.json"; d = json.loads(inv_en.read_text())
+    d["elements"][0]["status"] = "verified"; d["elements"][0]["evidence"] = []; inv_en.write_text(json.dumps(d))
+    r = correr(PY + [str(RAIZ / "scripts/verificar_paquete.py"), str(sin_ev)])
+    caso("un elemento verificado sin evidencia FALLA (P03, en inglés)", r.returncode != 0 and "FAIL P03" in r.stdout, r.stdout[-300:])
+
 print("OK" if not fallos else f"{fallos} prueba(s) fallida(s)")
 sys.exit(1 if fallos else 0)
