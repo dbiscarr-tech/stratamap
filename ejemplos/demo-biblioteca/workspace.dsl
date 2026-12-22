@@ -10,23 +10,43 @@ workspace "Biblioteca" "Préstamo de libros y avisos de devolución (sistema fic
     }
 
     model {
-        lector = person "Lector" "Busca libros y pide préstamos."
-        bibliotecario = person "Bibliotecario" "Registra devoluciones."
-        biblioteca = softwareSystem "Biblioteca" "Préstamos y avisos de devolución."
-        correo = softwareSystem "Servidor de correo" "Envía los avisos." "Externo"
-        identidad = softwareSystem "Proveedor de identidad" "Valida el inicio de sesión." "Externo,Por confirmar"
+        group "Quién la usa" {
+            lector = person "Lector" "Busca libros y pide préstamos."
+            bibliotecario = person "Bibliotecario" "Registra devoluciones."
+        }
+        biblioteca = softwareSystem "Biblioteca" "Préstamos y avisos de devolución." {
+            group "Aplicación" {
+                web = container "Aplicación web" "Pantallas de búsqueda y préstamo." "Next.js"
+                api = container "API" "Reglas de préstamo y avisos." "Node.js"
+            }
+            group "Datos" {
+                base = container "Base de datos" "Libros y préstamos." "PostgreSQL" "Database"
+            }
+        }
+        group "Se integra con" {
+            correo = softwareSystem "Servidor de correo" "Envía los avisos." "Externo"
+            identidad = softwareSystem "Proveedor de identidad" "Valida el inicio de sesión." "Externo,Por confirmar"
+        }
 
-        lector -> biblioteca "Pide préstamos" "HTTPS"
-        bibliotecario -> biblioteca "Registra devoluciones" "HTTPS"
-        biblioteca -> correo "Avisa de devoluciones" "SMTP"
-        biblioteca -> identidad "Valida el acceso" "OIDC"
+        lector -> biblioteca.web "Pide préstamos" "HTTPS"
+        bibliotecario -> biblioteca.web "Registra devoluciones" "HTTPS"
+        biblioteca.web -> biblioteca.api "Envía las operaciones" "JSON, HTTPS"
+        biblioteca.api -> biblioteca.base "Lee y escribe préstamos" "SQL"
+        biblioteca.api -> correo "Avisa de devoluciones" "SMTP"
+        biblioteca.web -> identidad "Valida el acceso" "OIDC" "Por confirmar"
     }
 
     views {
         systemContext biblioteca "Contexto" "Quién usa la biblioteca y con qué se relaciona." {
             title "Contexto · Biblioteca"
             include *
-            autolayout lr 220 180
+            autolayout tb 160 120
+        }
+
+        container biblioteca "Contenedores" "Qué piezas forman la biblioteca." {
+            title "Contenedores · Biblioteca"
+            include *
+            autolayout tb 120 100
         }
 
 // Standard visual style for Structurizr C4 models (see propuesta-estandar/estilo-visual.md).
@@ -47,6 +67,23 @@ workspace "Biblioteca" "Préstamo de libros y avisos de devolución (sistema fic
                 stroke #1168bd
                 color #1168bd
                 strokeWidth 3
+            }
+            element "Container" {
+                shape RoundedBox
+                background #ffffff
+                stroke #1168bd
+                color #1168bd
+                strokeWidth 3
+            }
+            element "Component" {
+                shape RoundedBox
+                background #ffffff
+                stroke #1168bd
+                color #1168bd
+                strokeWidth 3
+            }
+            element "Database" {
+                shape Cylinder
             }
             element "Externo" {
                 stroke #6b7280

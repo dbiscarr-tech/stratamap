@@ -37,6 +37,13 @@ with tempfile.TemporaryDirectory() as tmp:
 
     r = correr(PY + [str(RAIZ / "scripts/lint_diagramas.py"), "structurizr", str(RAIZ / "ejemplos/demo-biblioteca/workspace.json")])
     caso("el modelo de ejemplo pasa el lint sin FAIL", r.returncode == 0 and "0 FAIL" in r.stdout, r.stdout[-300:])
+    d = json.loads((RAIZ / "ejemplos/demo-biblioteca/workspace.json").read_text())
+    est = d["views"]["configuration"]["styles"]
+    est["elements"] = [x for x in est["elements"] if x.get("tag") != "Container"]
+    with tempfile.TemporaryDirectory() as t:
+        (Path(t) / "w.json").write_text(json.dumps(d))
+        r = correr(PY + [str(RAIZ / "scripts/lint_diagramas.py"), "structurizr", str(Path(t) / "w.json")])
+    caso("S16: falla si un contenedor no tiene estilo", r.returncode == 1 and "[FAIL] S16" in r.stdout, r.stdout[-300:])
 
     roto = tmp / "roto"; shutil.copytree(RAIZ / "ejemplos/demo-biblioteca", roto)
     md = roto / "L1-funcion.md"; md.write_text(md.read_text().split("## Pie de trazabilidad")[0])
@@ -56,6 +63,7 @@ with tempfile.TemporaryDirectory() as tmp:
         r = correr(PY + [str(RAIZ / "scripts/verificar_paquete.py"), str(cuenta)])
         caso("P08: un total del README que no coincide con el inventario FALLA", r.returncode != 0 and "P08" in r.stdout, r.stdout[-200:])
     plat = tmp / "plat"; shutil.copytree(RAIZ / "ejemplos/demo-biblioteca", plat)
+    (plat / "L2-aplicacion.md").unlink()  # P09 also fires for L1 delivered without L2
     rd = plat / "README.md"; rd.write_text(rd.read_text().replace("Tipo de sistema:", "Tipo de sistema: **plataforma**. ", 1))
     r = correr(PY + [str(RAIZ / "scripts/verificar_paquete.py"), str(plat)])
     caso("P09: una plataforma sin la sección «Cómo integrar una aplicación externa» FALLA", r.returncode != 0 and "P09" in r.stdout, r.stdout[-200:])

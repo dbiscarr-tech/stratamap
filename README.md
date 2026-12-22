@@ -20,7 +20,7 @@ Versión: ver `VERSION` · Cambios: `CHANGELOG.md` · Estado: **borrador**, sin 
 |---|---|
 | `exportar_structurizr.py <carpeta>` | Valida el `workspace.dsl`, exporta JSON, Mermaid y PlantUML, renderiza SVG y corre el lint |
 | `exportar_drawio.py <archivo>` | Exporta SVG con los íconos incrustados |
-| `lint_diagramas.py` | 15 controles de un modelo de Structurizr y los de un diagrama de draw.io |
+| `lint_diagramas.py` | 16 controles de un modelo de Structurizr y los de un diagrama de draw.io |
 | `verificar_salidas.py` | SVG autocontenidos, Mermaid que parsea, forma de la imagen |
 | `verificar_paquete.py <paquete> --fuente <repo>` | Estructura, IDs, estados, evidencia `archivo:línea «ancla»` y tablas legibles |
 | `doctor.py` | Revisa requisitos y la integridad de lo instalado |
