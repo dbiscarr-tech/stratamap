@@ -77,7 +77,7 @@ for f in (d / "puml").glob("*.puml"):
     pie = [f"Nivel: {nivel}" if nivel else "", f"Fuente: {fuente}" if fuente else "",
            f"Revisado: {limpio(props['revisado'])}" if props.get("revisado") else "",
            f"Estado: {limpio(props.get('estado') or 'borrador')}"]
-    t = re.sub(r"(?m)^@enduml", lambda _: f"footer {' · '.join(p for p in pie if p)}\n@enduml", t, count=1)
+    t = re.sub(r"(?m)^@enduml", lambda _: f"skinparam footerFontSize 14\nfooter {' · '.join(p for p in pie if p)}\n@enduml", t, count=1)
     f.write_text(t, encoding="utf-8")
 # The legend image Structurizr generates is as big as the diagram and repeats what a line of text says: not kept.
 for f in (d / "puml").glob("*-key.*"):
