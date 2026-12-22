@@ -1,5 +1,5 @@
 # Example for Azure Pipelines. Adjust the paths. Assumes the tools were installed in the repository with
-#   instalar.sh --repo <repo>      (they live in tools/stratamap/)
+#   install.sh --repo <repo>      (they live in tools/stratamap/)
 trigger: none
 # The job runs the pull request's own scripts and renders its workspace.dsl: use an isolated runner with no secrets, and
 # review by hand any change under tools/stratamap/, to this file or under the package's diagramas/, even when the check is green.
@@ -18,7 +18,7 @@ variables:
   PAQUETE: docs/arquitectura-por-capas
 
 steps:
-  - script: python3 -I $(TOOLS)/verificar_paquete.py $(PAQUETE) --fuente .
+  - script: python3 -I $(TOOLS)/verify_package.py $(PAQUETE) --source .
     displayName: Verificar el paquete (estructura, IDs, estados, evidencia, tablas)
 
   - script: cd $(TOOLS)/mermaid-check && npm ci
@@ -28,11 +28,11 @@ steps:
   - script: |
       set -e
       for d in $(PAQUETE)/diagramas/*/; do
-        [ -f "$d/workspace.dsl" ] && python3 -I $(TOOLS)/exportar_structurizr.py "$d"
+        [ -f "$d/workspace.dsl" ] && python3 -I $(TOOLS)/export_structurizr.py "$d"
       done
       git add --intent-to-add -- $(PAQUETE)   # so that new, uncommitted exports also count
       git diff --exit-code -- $(PAQUETE)/diagramas
     displayName: Exportar los diagramas y comprobar que están al día
 
-  - script: python3 -I $(TOOLS)/verificar_salidas.py $(PAQUETE)
+  - script: python3 -I $(TOOLS)/verify_outputs.py $(PAQUETE)
     displayName: Verificar las salidas (SVG autocontenidos, Mermaid, forma)

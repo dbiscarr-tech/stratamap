@@ -34,8 +34,8 @@ def manifiesto():
 destino = RAIZ / "MANIFEST.json"
 if "--check" in sys.argv:
     if destino.read_text() != manifiesto():
-        sys.exit("MANIFEST.json no está al día: python3 -I desarrollo/manifiesto.py")
-    print("MANIFEST.json al día")
+        sys.exit("MANIFEST.json is out of date: run python3 -I desarrollo/manifiesto.py")
+    print("MANIFEST.json is up to date")
 else:
     destino.write_text(manifiesto())
-    print("MANIFEST.json regenerado")
+    print("MANIFEST.json rewritten")

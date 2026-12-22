@@ -1,5 +1,5 @@
 # Example for GitHub Actions (.github/workflows/documentacion.yml). Adjust the paths.
-# Assumes the tools were installed in the repository with: instalar.sh --repo <repo>
+# Assumes the tools were installed in the repository with: install.sh --repo <repo>
 name: documentacion
 # The job runs the pull request's own scripts and renders its workspace.dsl: use an isolated runner with no secrets, and
 # review by hand any change under tools/stratamap/, to this file or under the package's diagramas/, even when the check is green.
@@ -22,15 +22,15 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
       - name: Verificar el paquete
-        run: python3 -I $TOOLS/verificar_paquete.py $PAQUETE --fuente .
+        run: python3 -I $TOOLS/verify_package.py $PAQUETE --source .
       - name: Instalar el comprobador de Mermaid
         run: cd $TOOLS/mermaid-check && npm ci
       - name: Exportar los diagramas y comprobar que están al día
         run: |
           for d in $PAQUETE/diagramas/*/; do
-            [ -f "$d/workspace.dsl" ] && python3 -I $TOOLS/exportar_structurizr.py "$d"
+            [ -f "$d/workspace.dsl" ] && python3 -I $TOOLS/export_structurizr.py "$d"
           done
           git add --intent-to-add -- $PAQUETE   # so that new, uncommitted exports also count
           git diff --exit-code -- $PAQUETE/diagramas
       - name: Verificar las salidas
-        run: python3 -I $TOOLS/verificar_salidas.py $PAQUETE
+        run: python3 -I $TOOLS/verify_outputs.py $PAQUETE

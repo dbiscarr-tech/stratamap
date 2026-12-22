@@ -61,7 +61,7 @@ def fecha_vieja(txt, max_dias):
 
 
 def lint_drawio(ruta, max_dias):
-    from drawio_desde_json import ICONOS
+    from drawio_from_json import ICONOS
     r = Informe()
     root = ET.parse(ruta).getroot()
     cells = list(root.iter("mxCell"))
