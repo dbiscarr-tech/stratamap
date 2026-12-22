@@ -353,10 +353,13 @@ with tempfile.TemporaryDirectory() as tmp:
     ag2 = tmp / "repo-git-enlace"; (ag2 / ".git").mkdir(parents=True); (ag2 / ".git/config").write_text("[core]\n"); os.symlink(".git/config", ag2 / "AGENTS.md")
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(ag2), "--agente", "agents"])
     caso("un adaptador no escribe dentro de .git", (ag2 / ".git/config").read_text() == "[core]\n" and "sin escribir" in r.stderr, r.stdout + r.stderr)
+    ag3 = tmp / "repo-git-mayus"; (ag3 / ".git").mkdir(parents=True); (ag3 / ".git/config").write_text("[core]\n"); os.symlink(".GIT/config", ag3 / "AGENTS.md")
+    r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(ag3), "--agente", "agents"])
+    caso("un adaptador no escribe en .git escrito con mayúsculas", (ag3 / ".git/config").read_text() == "[core]\n" and "sin escribir" in r.stderr, r.stdout + r.stderr)
     dn = tmp / "node_modules" / "repo"; (dn / "tools/stratamap").mkdir(parents=True); os.symlink(ajeno, dn / "tools/stratamap/scripts")
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(dn)])
     caso("revisa enlaces aunque la ruta contenga node_modules", r.returncode != 0 and not (ajeno / "doctor.py").exists(), r.stdout + r.stderr)
-    pl = tmp / "repo-plantado"; nm = pl / "tools/stratamap/scripts/mermaid-check/node_modules/x"; nm.mkdir(parents=True); (nm / "i.js").write_text("1")
+    pl = tmp / "repo-plantado"; nm = pl / "tools/stratamap/scripts/mermaid-check/Node_Modules/x"; nm.mkdir(parents=True); (nm / "i.js").write_text("1")
     for orden in (["init", "-q"], ["add", "-f", "tools"]):
         subprocess.run(["git", "-C", str(pl), *orden], check=True)
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(pl)])
@@ -379,7 +382,13 @@ a = sys.argv[1:]; carpeta = a[a.index("-v") + 1].rsplit(":", 1)[0]
 if "export" in a:
     shutil.copytree({str(semillas)!r}, carpeta, dirs_exist_ok=True)
     if os.path.exists(os.path.join(carpeta, "trampa")):  # plays a model that runs code during the export
-        shutil.rmtree(os.path.join(carpeta, "puml")); os.symlink({str(ajeno)!r}, os.path.join(carpeta, "puml"))
+        modo = open(os.path.join(carpeta, "trampa")).read()
+        if modo == "tuberia":
+            os.mkfifo(os.path.join(carpeta, "puml", "z.puml"))
+        elif modo == "ilegible":
+            os.unlink(os.path.join(carpeta, "json", "workspace.json")); os.symlink({str(ajeno / "reglas.md")!r}, os.path.join(carpeta, "json", "workspace.json")); os.chmod(os.path.join(carpeta, "json"), 0o311)
+        else:
+            shutil.rmtree(os.path.join(carpeta, "puml")); os.symlink({str(ajeno)!r}, os.path.join(carpeta, "puml"))
 """
     (tmp / "bin/docker").write_text(falso); (tmp / "bin/docker").chmod(0o755)
     r = subprocess.run(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(exp)], capture_output=True, text=True,
@@ -400,6 +409,12 @@ if "export" in a:
                        env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
     caso("un enlace creado durante la exportación no toca nada fuera",
          r.returncode != 0 and "enlace" in r.stderr and sorted(p.name for p in ajeno.iterdir()) == antes, r.stdout[-200:] + r.stderr[-200:])
+    for modo, texto in (("tuberia", "especial"), ("ilegible", "no se puede revisar" if os.geteuid() else "enlace")):
+        (exp / "trampa").write_text(modo)
+        r = subprocess.run(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(exp)], capture_output=True, text=True, timeout=60,
+                           env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
+        caso(f"el exportador rechaza una salida {'con una tubería' if modo == 'tuberia' else 'que no se puede listar'}",
+             r.returncode != 0 and texto in r.stderr, r.stdout[-200:] + r.stderr[-300:])
     nodo = json.loads((RAIZ / "ejemplos/demo-biblioteca/workspace.json").read_text(encoding="utf-8"))
     nodo["model"]["deploymentNodes"] = [{"id": "900", "name": "Servidor suelto", "tags": "Element,Deployment Node"}]
     estilos = nodo["views"]["configuration"]["styles"]

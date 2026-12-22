@@ -5,7 +5,7 @@ Usage: python3 -I scripts/exportar_structurizr.py <folder with workspace.dsl>
 Output goes next to the model: json/, mermaid/, puml/ (+ .svg). Docker only, no network, nothing leaves the machine.
 Stops at the first failure. Hand-editing generated files is not allowed: fix the model or this script.
 """
-import base64, json, re, shutil, subprocess, sys, tempfile
+import atexit, base64, json, re, shutil, stat, subprocess, sys, tempfile, uuid
 from pathlib import Path
 
 import os
@@ -16,8 +16,21 @@ d = Path(sys.argv[1]).resolve()
 if not (d / "workspace.dsl").exists():
     sys.exit(f"No workspace.dsl in {d}")
 
+if sys.version_info < (3, 10):
+    sys.exit("Se necesita Python 3.10 o más")
+LIMITE = int(os.environ.get("STRATAMAP_LIMITE_SEGUNDOS", "600"))  # a model can loop forever inside the container
+
 def run(*cmd):
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    nombre = None
+    if cmd[:2] == ("docker", "run"):  # named, so that it can be removed if it does not finish
+        nombre = f"stratamap-{uuid.uuid4().hex[:12]}"
+        cmd = (*cmd[:2], "--name", nombre, *cmd[2:])
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=LIMITE)
+    except subprocess.TimeoutExpired:
+        if nombre:
+            subprocess.run(["docker", "rm", "-f", nombre], capture_output=True)
+        sys.exit(f"FAIL: el contenedor no terminó en {LIMITE} s")
     if r.returncode:
         sys.exit(f"FAIL: {' '.join(cmd[-4:])}\n{r.stdout}{r.stderr}")
     return r.stdout
@@ -32,22 +45,51 @@ for sub in SALIDAS:
         sys.exit(f"FAIL: {enlaces[0].relative_to(d)} es un enlace simbólico; bórralo y vuelve a exportar")
 temporal = tempfile.TemporaryDirectory(prefix="stratamap-", ignore_cleanup_errors=True)
 w = Path(temporal.name).resolve() / "modelo"
-shutil.copytree(d, w, symlinks=True, ignore=lambda carpeta, nombres: [n for n in nombres if Path(carpeta) == d and n in SALIDAS])
+
+def limpiar_enlaces():  # runs before the temporary folder is removed, so that its removal never follows one
+    for raiz, carpetas, nombres in os.walk(temporal.name):
+        for n in carpetas + nombres:
+            p = Path(raiz) / n
+            if p.is_symlink():
+                p.unlink()
+            elif p.is_dir():
+                p.chmod(p.stat().st_mode | stat.S_IRWXU)
+
+atexit.register(limpiar_enlaces)
+try:
+    shutil.copytree(d, w, symlinks=True, ignore=lambda carpeta, nombres: [
+        n for n in nombres if n in (".git", "node_modules") or (Path(carpeta) == d and n in SALIDAS)])
+except (shutil.Error, OSError) as error:
+    sys.exit(f"FAIL: no se pudo copiar el modelo (¿un archivo especial o sin permiso de lectura?): {str(error)[:300]}")
 w.chmod(0o755)
 
-def sin_enlaces():
-    """Refuse an output folder that the container turned into a link, or filled with links."""
-    for sub in SALIDAS:
-        carpeta = w / sub
-        if carpeta.is_symlink() or (carpeta.exists() and not carpeta.is_dir()) or any(p.is_symlink() for p in carpeta.rglob("*")):
-            sys.exit(f"FAIL: el modelo creó un enlace simbólico en {sub}/ durante la exportación: no se usa nada de ella")
+def solo_archivos():
+    """The container may leave anything behind: links, pipes or folders that cannot be listed. Accept plain files and
+    folders only, and check that everything could be listed, before this script reads a single one."""
+    def rechazar(motivo):
+        sys.exit(f"FAIL: el modelo dejó en la exportación {motivo}: no se usa nada de ella")
+    pendientes = [w / sub for sub in SALIDAS]
+    while pendientes:
+        ruta = pendientes.pop()
+        try:
+            modo = os.lstat(ruta).st_mode
+            if stat.S_ISDIR(modo):
+                pendientes += [ruta / n for n in os.listdir(ruta)]
+            elif stat.S_ISLNK(modo):
+                rechazar(f"un enlace simbólico ({ruta.relative_to(w)})")
+            elif not stat.S_ISREG(modo) or not modo & stat.S_IRUSR:
+                rechazar(f"un archivo especial o ilegible ({ruta.relative_to(w)})")
+        except FileNotFoundError:
+            continue
+        except OSError:
+            rechazar(f"una carpeta o archivo que no se puede revisar ({ruta.relative_to(w)})")
 
 base = ["docker", "run", "--rm", "--network", "none", "-v", f"{w}:/usr/local/structurizr", CLI]
 run(*base, "validate", "-workspace", "workspace.dsl")
-sin_enlaces()
+solo_archivos()
 for fmt, out in (("json", "json"), ("mermaid", "mermaid"), ("plantuml", "puml")):
     run(*base, "export", "-workspace", "workspace.dsl", "-format", fmt, "-output", out)
-    sin_enlaces()
+    solo_archivos()
 # The PlantUML exporter writes a `LineStyle: N-N` dash pattern for the base relationship style even when the model says
 # `dashed false`, so every arrow comes out dashed. Fix it here (once) so dashed lines keep meaning «por confirmar».
 estilos = json.load(open(w / "json" / "workspace.json", encoding="utf-8"))["views"]["configuration"]["styles"].get("relationships", [])
@@ -113,7 +155,7 @@ for f in (w / "puml").glob("*.puml"):
 for f in (w / "puml").glob("*-key.*"):
     f.unlink()
 run("docker", "run", "--rm", "--network", "none", "-v", f"{w}/puml:/data", PUML, "-tsvg", "/data")
-sin_enlaces()
+solo_archivos()
 for sub, extensiones in SALIDAS.items():
     for f in (w / sub).glob("*"):
         if not f.is_file() or f.suffix not in extensiones or f.stem.endswith("-key"):

@@ -59,7 +59,7 @@ def escribir_bloque(f, texto, dry):
 def seguro(f):
     """Checked before reading or writing: the file must really be a regular file of the repository, outside .git."""
     real = f.resolve()
-    if real.is_relative_to(RAIZ_REPO) and ".git" not in real.relative_to(RAIZ_REPO).parts and (real.is_file() or not real.exists()):
+    if real.is_relative_to(RAIZ_REPO) and ".git" not in (p.casefold() for p in real.relative_to(RAIZ_REPO).parts) and (real.is_file() or not real.exists()):
         return True
     OMITIDOS.append(f)
     print(f"  OMITIDO {f}: es un enlace que sale del repositorio, entra en .git o no es un archivo")

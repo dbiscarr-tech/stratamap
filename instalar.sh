@@ -37,8 +37,18 @@ if [ -d "$RAIZ" ] && [ -n "$(cd "$RAIZ" && find . -type d -name node_modules -pr
   echo "$RAIZ contiene enlaces simbólicos: no se instala. Revísalos y bórralos." >&2; exit 1
 fi
 # dependencies that arrive committed with a repository would run as code: they are only ever installed with npm
-if [ -d "$RAIZ" ] && [ -n "$(git -C "$RAIZ" ls-files -- '*node_modules/*' 2>/dev/null | head -n 1)" ]; then
-  echo "$RAIZ trae un node_modules versionado en git: no se instala. Sácalo del repositorio y bórralo." >&2; exit 1
+if [ -d "$RAIZ" ]; then
+  if ! VERSIONADO="$(git -C "$RAIZ" ls-files -- ':(icase)*node_modules/*' 2>&1)"; then
+    case "$VERSIONADO" in
+      *"not a git repository"*) ;;
+      *) echo "Aviso: git no pudo revisar si hay un node_modules versionado en $RAIZ." >&2 ;;
+    esac
+  elif [ -n "$VERSIONADO" ]; then
+    echo "$RAIZ trae un node_modules versionado en git: no se instala. Sácalo del repositorio y bórralo." >&2; exit 1
+  fi
+  if [ -n "$(find "$RAIZ" -iname node_modules -print -quit)" ]; then
+    echo "Aviso: ya hay un node_modules en $RAIZ. Si no lo instalaste tú con npm, bórralo: se ejecutaría como código." >&2
+  fi
 fi
 if [ -f "$RAIZ/.instalado" ]; then
   ACTUAL="$(sed -n 's/^version=//p' "$RAIZ/.instalado")"
