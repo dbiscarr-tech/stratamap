@@ -1,0 +1,12 @@
+# Plan 1.0.0: English by default, Spanish optional
+
+Design approved by the owner on 2026-12-22 («si, modo sin pausa»). Vocabulary: `references/languages.md`.
+
+- [ ] 1. Package checker reads both languages (`verificar_paquete.py`), messages in English
+- [ ] 2. Output checker and diagram lint read both languages, messages in English
+- [ ] 3. Exporters write the words of the declared language, messages in English
+- [ ] 4. Scripts renamed to English with Spanish shims; installer, adapters, delivery, doctor
+- [ ] 5. SKILL.md and references in English, without internal leftovers
+- [ ] 6. Templates and demo example in English (a Spanish package stays as a test fixture)
+- [ ] 7. README, SECURITY.md, CONTRIBUTING.md, CHANGELOG, CI templates, pinned images
+- [ ] 8. Reviews, CI and pull request
