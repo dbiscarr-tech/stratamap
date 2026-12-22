@@ -64,6 +64,12 @@ workspace "<Sistema>" "<Qué es, una línea.>" {
             element "Database" {
                 shape Cylinder
             }
+            element "Archivos" {
+                shape Folder
+            }
+            element "Cola" {
+                shape Pipe
+            }
             element "Externo" {
                 stroke #6b7280
                 color #4b5563
