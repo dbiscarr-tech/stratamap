@@ -76,6 +76,14 @@ language only decides the words a tool writes.
 | `Reviewed:`, `draft` | `Revisado:`, `borrador` |
 | Levels: `Landscape`, `Context`, `Containers`, `Components`, `Deployment`, `Sequence` | `Panorama`, `Contexto`, `Contenedores`, `Componentes`, `Despliegue`, `Secuencia` |
 
+## Words that tools do not read
+
+| English | Spanish |
+|---|---|
+| `layer`, `technology`, `what`, `protocol` (inventory keys) | `capa`, `tecnologia`, `que`, `protocolo` |
+| `diagrams/` | `diagramas/` |
+| `L2-application.md`, `L3-integration.md`, `L4-data.md`, `L5-servers-and-network.md`, `L6-cloud-and-iac.md` | `L2-aplicacion.md`, `L3-integracion.md`, `L4-datos.md`, `L5-servidores-y-red.md`, `L6-nube-e-iac.md` |
+
 ## draw.io generator input
 
 `scripts/drawio_from_json.py` accepts English keys and values as aliases of the Spanish ones (`title`/`titulo`,
@@ -91,6 +99,7 @@ The English name is the real file; the Spanish one stays as a shim until 2.0, so
 | `scripts/verify_package.py` (`--source`, `--repair`) | `scripts/verificar_paquete.py` (`--fuente`, `--reparar`) |
 | `scripts/verify_outputs.py` (`--no-mermaid`) | `scripts/verificar_salidas.py` (`--sin-mermaid`) |
 | `scripts/export_structurizr.py` | `scripts/exportar_structurizr.py` |
+| `scripts/lint_diagrams.py` | `scripts/lint_diagramas.py` |
 | `scripts/export_drawio.py` | `scripts/exportar_drawio.py` |
 | `scripts/drawio_from_json.py` | `scripts/drawio_desde_json.py` |
 | `scripts/adapters.py` (`--agent`) | `scripts/adaptadores.py` (`--agente`) |

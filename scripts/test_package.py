@@ -41,17 +41,17 @@ with tempfile.TemporaryDirectory() as tmp:
     caso("el paquete de ejemplo en inglés pasa verify_package", r.returncode == 0, r.stdout[-300:])
     r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), "--no-mermaid", str(lib)])
     caso("las salidas del ejemplo en inglés pasan verify_outputs --no-mermaid", r.returncode == 0 and "FAIL" not in r.stdout, r.stdout[-300:] + r.stderr[-300:])
-    r = correr(PY + [str(RAIZ / "scripts/lint_diagramas.py"), "structurizr", str(lib / "workspace.json")])
+    r = correr(PY + [str(RAIZ / "scripts/lint_diagrams.py"), "structurizr", str(lib / "workspace.json")])
     caso("el modelo del ejemplo en inglés pasa lint_diagramas sin FAIL", r.returncode == 0 and "0 FAIL" in r.stdout, r.stdout[-300:])
 
-    r = correr(PY + [str(RAIZ / "scripts/lint_diagramas.py"), "structurizr", str(RAIZ / "desarrollo/fixtures/demo-biblioteca-es/workspace.json")])
+    r = correr(PY + [str(RAIZ / "scripts/lint_diagrams.py"), "structurizr", str(RAIZ / "desarrollo/fixtures/demo-biblioteca-es/workspace.json")])
     caso("el modelo de ejemplo pasa el lint sin FAIL", r.returncode == 0 and "0 FAIL" in r.stdout, r.stdout[-300:])
     d = json.loads((RAIZ / "desarrollo/fixtures/demo-biblioteca-es/workspace.json").read_text())
     est = d["views"]["configuration"]["styles"]
     est["elements"] = [x for x in est["elements"] if x.get("tag") != "Container"]
     with tempfile.TemporaryDirectory() as t:
         (Path(t) / "w.json").write_text(json.dumps(d))
-        r = correr(PY + [str(RAIZ / "scripts/lint_diagramas.py"), "structurizr", str(Path(t) / "w.json")])
+        r = correr(PY + [str(RAIZ / "scripts/lint_diagrams.py"), "structurizr", str(Path(t) / "w.json")])
     caso("S16: falla si un contenedor no tiene estilo", r.returncode == 1 and "[FAIL] S16" in r.stdout, r.stdout[-300:])
 
     roto = tmp / "roto"; shutil.copytree(RAIZ / "desarrollo/fixtures/demo-biblioteca-es", roto)
@@ -208,7 +208,18 @@ with tempfile.TemporaryDirectory() as tmp:
     for orden in (["init", "-q"], ["add", "docs"]):
         subprocess.run(["git", "-C", str(g), *orden], check=True)
     r = subprocess.run(["bash", str(RAIZ / "ci/pre-commit.sh")], cwd=g, capture_output=True, text=True)
-    caso("el gancho corre con un nombre con tilde", r.returncode == 1 and "no pasa la verificación" in r.stderr, r.stdout + r.stderr)
+    caso("el gancho corre con un nombre con tilde", r.returncode == 1 and "does not pass verification" in r.stderr, r.stdout + r.stderr)
+
+    # the Spanish options keep working until 2.0: installed pipelines use them
+    es = RAIZ / "desarrollo/fixtures/demo-biblioteca-es"; vacia = tmp / "sin-fuente"; vacia.mkdir()
+    a, b = (correr(PY + [str(RAIZ / "scripts/verificar_paquete.py"), str(es), o, str(vacia)]) for o in ("--source", "--fuente"))
+    caso("--fuente comprueba la evidencia igual que --source", a.returncode == b.returncode and a.stdout == b.stdout and "P06" in b.stdout, b.stdout[-300:])
+    r = correr(PY + [str(RAIZ / "scripts/verificar_paquete.py"), str(es), "--fuentes", str(vacia)])
+    caso("el verificador de paquetes rechaza una opción desconocida", r.returncode != 0 and "unknown option" in r.stderr, r.stdout + r.stderr)
+    r = correr(PY + [str(RAIZ / "scripts/verificar_salidas.py"), str(es), "--sin-mermaid"])
+    caso("--sin-mermaid sigue funcionando", r.returncode == 0, r.stdout[-200:] + r.stderr[-200:])
+    a, b = (correr(PY + [str(RAIZ / "scripts/doctor.py"), o, str(RAIZ)]) for o in ("--manifest", "--manifiesto"))
+    caso("doctor --manifiesto verifica el manifiesto igual que --manifest", (a.returncode, a.stdout) == (b.returncode, b.stdout), b.stdout[-300:])
 
     solo = tmp / "solo-mermaid"; solo.mkdir()
     (solo / "a.md").write_text("```mermaid\nflowchart LR\n  a -->\n```\n")
@@ -468,7 +479,7 @@ if "export" in a:
     estilos = nodo["views"]["configuration"]["styles"]
     estilos["elements"] = [x for x in estilos["elements"] if x.get("tag") != "Deployment Node"]
     (tmp / "nodo.json").write_text(json.dumps(nodo), encoding="utf-8")
-    r = correr(PY + [str(RAIZ / "scripts/lint_diagramas.py"), "structurizr", str(tmp / "nodo.json")])
+    r = correr(PY + [str(RAIZ / "scripts/lint_diagrams.py"), "structurizr", str(tmp / "nodo.json")])
     caso("S16 FALLA con un nodo de despliegue sin estilo", r.returncode != 0 and "Servidor suelto" in r.stdout, r.stdout[-300:])
     caso("separación de arriba abajo", "ranksep 40" in tb and "nodesep 35" in tb, r.stdout[-200:] + r.stderr[-200:])
     r = correr(["bash", str(RAIZ / "install.sh"), "--dest", str(tmp / "skills"), "--dry-run"])
@@ -533,7 +544,7 @@ if "export" in a:
                    ("Archivos", "Files"), ("Cola", "Queue"), ("Base de datos", "Database"), ("revisado", "reviewed")):
         ws_en = ws_en.replace(es, en)
     (tmp / "workspace-en.json").write_text(ws_en, encoding="utf-8")
-    r = correr(PY + [str(RAIZ / "scripts/lint_diagramas.py"), "structurizr", str(tmp / "workspace-en.json")])
+    r = correr(PY + [str(RAIZ / "scripts/lint_diagrams.py"), "structurizr", str(tmp / "workspace-en.json")])
     caso("un modelo con etiquetas en inglés pasa el lint sin FAIL", r.returncode == 0 and "0 FAIL" in r.stdout, r.stdout[-300:])
 
     # English-only package (inventory.json, no inventario.json) under docs/architecture-layers is checked by default

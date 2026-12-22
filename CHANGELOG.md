@@ -2,6 +2,12 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.0.0 · 2026-12-22 · first public release
+- The documentation is in English by default; Spanish is supported. The package declares its language in `inventory.json` (`"language": "en"` or `"es"`). Packages made before 1.0.0 without a declared language still work and are read as Spanish.
+- Scripts and files have English names (`verify_package.py`, `verify_outputs.py`, `export_structurizr.py`, `export_drawio.py`, `drawio_from_json.py`, `adapters.py`, `deliver_to_repo.py`, `test_package.py`, `install.sh`). The Spanish names and the Spanish options (for example `--destino`, `--agente`, `--forzar`) keep working as aliases until 2.0; they are shims that run the English file.
+- The package folder is `docs/architecture-layers` for English packages and `docs/arquitectura-por-capas` for Spanish ones. The CI templates (GitHub, Azure Pipelines, Forgejo) and the pre-commit hook accept either folder.
+- Messages, comments and CI templates are in English.
+
 ## 0.8.0 · 2026-12-22 · instalador y exportador seguros para compartir
 - El instalador y los adaptadores no escriben a través de enlaces que salgan del destino; el exportador trabaja sobre una copia temporal del modelo y devuelve solo archivos normales, así que un modelo ajeno no alcanza otras carpetas (#8).
 - La copia instalada con `--repo` se puede verificar con `doctor.py --manifiesto`, no guarda rutas locales y avisa de archivos de versiones anteriores.

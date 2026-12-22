@@ -1,57 +1,56 @@
-# Estilo visual de los diagramas de arquitectura
+# Visual style of architecture diagrams
 
-Borrador. Complementa `diagramas.md` (qué debe tener un diagrama) con **cómo se ve**. Sale de la revisión del dueño («las imágenes son grandes, sin bordes y con mucho texto») y de tres referencias que se miraron y se ajustaron en un laboratorio. Estado: propuesta, sin aprobar por el equipo responsable.
+Complements `diagramas.md` (what a diagram must have) with **how it looks**. It comes from a review of the first drawings (images too large, no borders and too much text) and from three references that were studied and adjusted in a lab.
 
-## Referencias de las que sale el estilo
+## References behind the style
 
-| Referencia | Qué se toma de ella |
+| Reference | What is taken from it |
 |---|---|
-| [Diagrama de contenedores de c4model.com](https://c4model.com/diagrams/container) (licencia CC BY 4.0) | Cajas **blancas con borde de color grueso** y texto del mismo color; forma según el tipo (persona, cilindro para bases de datos); el sistema como un marco rotulado; descripciones de 1 a 3 líneas; título y fuente al pie |
-| [Arquitectura base de App Service, Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/web-apps/app-service/architectures/basic-web-app) | **Casi nada de texto dentro del diagrama:** nombre de 2 o 3 palabras con su ícono; **grupos en marcos grises** rotulados; el detalle del flujo va en una lista numerada fuera de la imagen |
-| [Documentación de Mermaid: C4 y `architecture-beta`](https://mermaid.js.org/syntax/c4.html) | Cada elemento se declara con nombre corto y una sola línea de descripción; límites (`Boundary`) para agrupar; en `architecture-beta` cada pieza es solo un ícono y un título, con la posición fijada a mano. Se descartó como formato: sus diagramas C4 son experimentales y no admiten etiquetas en las relaciones |
+| [Container diagram from c4model.com](https://c4model.com/diagrams/container) (CC BY 4.0 license) | **White boxes with a thick colored border** and text in the same color; shape by type (person, cylinder for databases); the system as a labeled frame; descriptions of 1 to 3 lines; title and source at the bottom |
+| [Basic App Service architecture, Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/web-apps/app-service/architectures/basic-web-app) | **Almost no text inside the diagram:** a name of 2 or 3 words with its icon; **groups in labeled gray frames**; the flow detail goes in a numbered list outside the image |
+| [Mermaid documentation: C4 and `architecture-beta`](https://mermaid.js.org/syntax/c4.html) | Each element is declared with a short name and a single description line; boundaries (`Boundary`) to group; in `architecture-beta` each piece is just an icon and a title, with its position fixed by hand. It was discarded as a format: its C4 diagrams are experimental and do not support labels on relations |
 
-No se copian las imágenes de terceros: se enlazan.
+Third-party images are not copied: they are linked.
 
-## Reglas medibles
+## Measurable rules
 
-| # | Regla | Cómo se comprueba |
+| # | Rule | How it is checked |
 |---|---|---|
-| E1 | **Cajas blancas con borde de color de 3 px y texto del mismo color.** Sin relleno oscuro | Plantilla `estilos-structurizr.dsl` |
-| E2 | **Un color por tipo:** persona, verde; sistema o contenedor propio, azul; externo, gris; propuesto, ámbar; nodos de despliegue e infraestructura, gris azulado | Plantilla |
-| E3 | **Texto corto:** nombre de hasta 30 caracteres, descripción de hasta 80, rótulo de relación de hasta 40 más la tecnología (umbrales por calibrar con más ejemplos: se fijaron mirando el piloto). El resto va en las tablas del documento | Lint S12 y S14 |
-| E4 | **Forma por tipo** (etiqueta del elemento): persona; cilindro para bases de datos, cachés, series y trazas (`Database`); carpeta para archivos, objetos y registros de imágenes (`Archivos`); cilindro acostado para colas (`Cola`); caja redondeada para lo demás. El color dice de quién es; la forma, qué es | Plantilla |
-| E5 | **Agrupar en marcos grises rotulados** cuando hay 6 o más elementos (`group` de Structurizr): quién lo usa, qué aporta, con qué se integra. Los marcos de personas y sistemas solo se ven en la vista de contexto; en contenedores se agrupan los contenedores, dentro del sistema | Revisión |
-| E6 | **Líneas continuas por defecto;** punteadas solo para «por confirmar» y «propuesto» | Lint S13 |
-| E7 | **Proporción casi cuadrada:** entre 0,6 y 2 de ancho sobre alto, y hasta 2200 px de ancho. Un diagrama más ancho se reduce a la mitad en pantalla y el texto se vuelve ilegible | `verificar_salidas.py` (V03) |
-| E8 | **Título corto** con el nivel y el sistema; la leyenda va como una línea de texto bajo el diagrama, no como imagen | Revisión |
-| E9 | **Las imágenes se muestran con borde y se abren a tamaño completo** con un clic | Visor |
+| E1 | **White boxes with a 3 px colored border and text in the same color.** No dark fill | Template `estilos-structurizr.dsl` |
+| E2 | **One color per type:** person, green; own system or container, blue; external, gray; proposed, amber; deployment and infrastructure nodes, blue-gray | Template |
+| E3 | **Short text:** name up to 30 characters, description up to 80, relation label up to 40 plus the technology (thresholds to be calibrated with more examples: they were set by looking at the pilot). The rest goes in the document tables | Lint S12 and S14 |
+| E4 | **Shape by type** (element tag): person; cylinder for databases, caches, series and traces (`Database`); folder for files, objects and image registries (`Files`); horizontal cylinder for queues (`Queue`); rounded box for everything else. The color says whose it is; the shape, what it is | Template |
+| E5 | **Group in labeled gray frames** when there are 6 or more elements (`group` in Structurizr): who uses it, what it provides, what it integrates with. Person and system frames are only shown in the context view; in containers, the containers are grouped, inside the system | Review |
+| E6 | **Solid lines by default;** dotted only for `unconfirmed` and `proposed` | Lint S13 |
+| E7 | **Almost square proportion:** between 0.6 and 2 in width over height, and up to 2200 px wide. A wider diagram is shrunk to half on screen and the text becomes unreadable | `verify_outputs.py` (V03) |
+| E8 | **Short title** with the level and the system; the legend goes as a line of text under the diagram, not as an image | Review |
+| E9 | **Images are shown with a border and open at full size** with one click | Viewer |
 
-## Dentro de la imagen
+## Inside the image
 
-El exportador agrega a cada diagrama de Structurizr (la salida PlantUML y SVG, no Mermaid ni draw.io) un pie con el nivel, la fuente (rama y commit), la fecha de revisión y el estado (`estado` en las propiedades del modelo; sin ella, «borrador»), y escribe «por confirmar» o «propuesto» en las cajas y flechas que llevan esa etiqueta. El propósito es la descripción de la vista, que va en el título. El pie repite lo que declara el modelo, sin comprobarlo, y viaja con la imagen: antes de compartirla, revisar que la rama no nombre clientes ni casos.
+The exporter adds to each Structurizr diagram (the PlantUML and SVG output, not Mermaid or draw.io) a footer with the level, the source (branch and commit), the review date and the status (`status` in the model properties; without it, `draft`), and writes `unconfirmed` or `proposed` in the boxes and arrows that carry that tag. The purpose is the view's description, which goes in the title. The footer repeats what the model declares, without checking it, and travels with the image: before sharing it, check that the branch does not name clients or cases.
 
-La orientación por defecto es vertical (`autolayout tb`), que se acerca más a la proporción de E7.
+The default orientation is vertical (`autolayout tb`), which is closer to the proportion in E7.
 
-## Tamaño de letra
+## Font size
 
-La letra de cajas, flechas y marcos es de 20 (`fontSize` en la plantilla). Con 24, el valor por defecto de Structurizr, se ve grande respecto de las formas y las descripciones largas se cortan en dos líneas.
+The font for boxes, arrows and frames is 20 (`fontSize` in the template). At 24, the Structurizr default, it looks large compared with the shapes, and long descriptions are cut into two lines.
 
-## Separación
+## Spacing
 
-El exportador deja al menos 55 px entre niveles y 25 entre elementos en los diagramas de izquierda a derecha, y 40 entre niveles y 35 entre elementos en los de arriba abajo (los mínimos son menores en vertical; un valor mayor que fije el modelo se conserva): con lo que Structurizr deriva de `autolayout`, las cajas y los rótulos quedan apretados.
+The exporter leaves at least 55 px between levels and 25 between elements in left-to-right diagrams, and 40 between levels and 35 between elements in top-to-bottom diagrams (the minimums are smaller in vertical; a larger value set by the model is kept): with what Structurizr derives from `autolayout`, the boxes and labels end up cramped.
 
-## Tablas
+## Tables
 
-Las tablas son la parte principal de la documentación y se leen mal cuando el ancho no sigue al contenido.
+Tables are the main part of the documentation and read badly when the width does not follow the content.
 
-| # | Regla | Cómo se comprueba |
+| # | Rule | How it is checked |
 |---|---|---|
-| T1 | **Hasta 6 columnas.** Con más, se divide la tabla o el detalle pasa a un párrafo | `verificar_paquete.py` P07 (aviso) |
-| T2 | **Una celda no pasa de 260 caracteres.** Si pasa, es un párrafo | P07 |
-| T3 | **Columnas cortas primero** (ID, tipo, estado) y las de texto largo después; la evidencia va al final | Revisión |
-| T4 | **El ancho sigue al contenido:** las columnas cortas se ajustan a su texto y las largas se reparten el resto según cuánto texto llevan. Lo hace el visor; en otro medio se fija a mano | Visor |
+| T1 | **Up to 6 columns.** With more, the table is split or the detail becomes a paragraph | `verify_package.py` P07 (warning) |
+| T2 | **A cell does not exceed 260 characters.** If it does, it is a paragraph | P07 |
+| T3 | **Short columns first** (ID, type, status) and long text columns after; the evidence goes last | Review |
+| T4 | **The width follows the content:** short columns fit their text and long ones share the rest according to how much text they carry. The viewer does this; in another medium it is set by hand | Viewer |
 
-## Ejemplo de referencia
+## Reference example
 
-`ejemplos/demo-biblioteca/` del paquete: un sistema ficticio con su modelo de Structurizr y su documentación. Es el ejemplo que se imita; si el estilo cambia, se actualiza.
-
+`ejemplos/demo-library/` in the package: a fictitious system with its Structurizr model and its documentation. It is the example to imitate; if the style changes, it is updated.

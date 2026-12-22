@@ -1,39 +1,39 @@
-# Herramientas: qué se usa, qué se probó y por qué
+# Tools: what is used, what was tested and why
 
-Estado: borrador. Resume una comparación hecha en un laboratorio con cinco sistemas (dos de código propio, dos productos instalados y una plataforma de varios servicios). La restricción de partida: **el código y las descripciones de servidores no salen de la red de la organización**; solo valen herramientas autoalojables o modelos alojados por la propia organización.
+This summarizes a comparison made in a lab with five systems (two of our own code, two installed products and one multi-service platform). The starting constraint: **code and server descriptions do not leave the organization's network**; only self-hosted tools or models hosted by the organization itself are valid.
 
-## Lo que usa el método
+## What the method uses
 
-| Herramienta | Para qué | Por qué esta |
+| Tool | What for | Why this one |
 |---|---|---|
-| Structurizr (imagen Docker) | Modelo C4 como código (`workspace.dsl`), validación y exportación a JSON, Mermaid y PlantUML | Un solo modelo produce varias vistas; la fuente es texto versionable y el estándar es abierto. Structurizr Cloud y Lite se cerraron: se usa la imagen de la CLI |
-| PlantUML (imagen Docker) | Renderizar el SVG del modelo | Es lo que consume la exportación de Structurizr; corre sin red |
-| Mermaid | Diagramas de flujo, secuencia y `architecture-beta` (servidores y red) dentro de los `.md` | Se ve en cualquier visor de Markdown; un verificador (`mermaid-check`) falla si un bloque no parsea |
-| draw.io headless (imagen Docker) | Diagramas de nube con íconos oficiales de Azure | Es la vía secundaria: da buen resultado visual, pero no tiene plantilla de estilo propia |
-| Python (biblioteca estándar) | Lint, verificación del paquete y de las salidas, exportadores | Sin dependencias que instalar ni mantener |
+| Structurizr (Docker image) | C4 model as code (`workspace.dsl`), validation and export to JSON, Mermaid and PlantUML | One model produces several views; the source is versionable text and the standard is open. Structurizr Cloud and Lite were ruled out: the CLI image is used |
+| PlantUML (Docker image) | Rendering the model's SVG | It is what the Structurizr export consumes; it runs without network |
+| Mermaid | Flow, sequence and `architecture-beta` diagrams (servers and network) inside the `.md` files | It renders in any Markdown viewer; a checker (`mermaid-check`) fails if a block does not parse |
+| draw.io headless (Docker image) | Cloud diagrams with official Azure icons | It is the secondary route: it gives good visual results, but it has no style template of its own |
+| Python (standard library) | Lint, package and output verification, exporters | No dependencies to install or maintain |
 
-Todos los contenedores corren con `--network none`. `scripts/doctor.py` registra las versiones con que se probó cada uno.
+All containers run with `--network none`. `scripts/doctor.py` records the versions each one was tested with.
 
-## Lo que se probó y no entra al método
+## What was tested and is not part of the method
 
-**Un generador con modelo de lenguaje (Litho 1.6.0).** Genera documentación y diagramas de un repositorio completo a partir del código. En el piloto (6 módulos, unas 2.000 líneas de Java):
-- 37 de 49 nombres de clase existían; unos 5 estaban inventados y los roles que asignaba no tenían evidencia.
-- No entrega cifras verificables (conteos, versiones, puertos).
-- Para un repositorio completo se estimaban unos 12 millones de tokens de entrada, con el código enviado a un modelo.
-- Solo analiza código de aplicación: no cubre productos instalados, Compose, Terraform ni red, que son la mayoría de los sistemas heredados.
-- El autor lo dio por evolucionado hacia otro proyecto.
+**A generator with a language model (Litho 1.6.0).** It generates documentation and diagrams for a whole repository from the code. In the pilot (6 modules, about 2,000 lines of Java):
+- 37 of 49 class names existed; about 5 were invented and the roles it assigned had no evidence.
+- It does not deliver verifiable figures (counts, versions, ports).
+- For a whole repository, about 12 million input tokens were estimated, with the code sent to a model.
+- It only analyzes application code: it does not cover installed products, Compose, Terraform or network, which are most legacy systems.
+- The author considered it evolved into another project.
 
-**Uso permitido, opcional:** como exploración de un repositorio **propio y muy grande**, para obtener un mapa de dominios. Condiciones: modelo alojado en la organización, todo lo que produzca entra como `por confirmar` y ningún dato pasa a un documento sin verificarse contra el código. No forma parte de los scripts ni de las pruebas. La evidencia es de un piloto pequeño: con un repositorio grande conviene repetir la prueba.
+**Permitted use, optional:** as an exploration of a **very large repository of our own**, to obtain a map of domains. Conditions: a model hosted in the organization, everything it produces enters as `unconfirmed`, and no data goes into a document without being verified against the code. It is not part of the scripts or the tests. The evidence comes from a small pilot: with a large repository the test should be repeated.
 
-**Comparar el mismo trabajo con varios modelos.** Sirve para decidir el modelo y el costo de una tarea. No cambia el método, así que no se incluye.
+**Comparing the same work across several models.** It helps decide the model and the cost of a task. It does not change the method, so it is not included.
 
-## Lo que no se evaluó
-- **Excalidraw** y otros editores de pizarra: útiles para bocetos, pero no producen una fuente versionable que se pueda comprobar con el lint.
-- Otras herramientas de modelo como código (por ejemplo LikeC4 o D2) y generadores de diagramas desde Terraform: sin prueba propia; si se evalúan, aplica el mismo criterio de arriba (autoalojable, fuente en texto, salida abierta).
+## What was not evaluated
+- **Excalidraw** and other whiteboard editors: useful for sketches, but they do not produce a versionable source that the lint can check.
+- Other models-as-code tools (for example LikeC4 or D2) and diagram generators from Terraform: no test of our own; if they are evaluated, the same criterion above applies (self-hosted, text source, open output).
 
-## Criterio para incorporar una herramienta
-1. Corre dentro de la red de la organización o con un modelo que ella aloja.
-2. Su fuente es texto versionable y su salida es abierta.
-3. Cada afirmación que produce se puede verificar contra el sistema, o se marca `por confirmar`.
-4. Cubre un caso que hoy no cubrimos (no repite lo que ya hace el agente con comandos de verificación).
-5. Se puede comprobar de forma automática (lint, verificador o prueba) y su versión queda registrada en `doctor.py`.
+## Criteria for adopting a tool
+1. It runs inside the organization's network or with a model the organization hosts.
+2. Its source is versionable text and its output is open.
+3. Each statement it produces can be verified against the system, or is marked `unconfirmed`.
+4. It covers a case we do not cover today (it does not repeat what the agent already does with verification commands).
+5. It can be checked automatically (lint, verifier or test) and its version is recorded in `doctor.py`.

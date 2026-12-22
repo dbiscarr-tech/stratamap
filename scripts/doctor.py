@@ -3,7 +3,7 @@
 
 Usage: python3 -I doctor.py                    requirements (Python, Docker and its images, Node)
        python3 -I doctor.py --manifest DIR     verify every file against DIR/MANIFEST.json
-       (--manifest is the Spanish alias of --manifest)
+       (--manifiesto is the Spanish alias of --manifest)
 Exit code 1 only for a failed manifest or a missing required tool (Python); the rest are warnings.
 """
 import hashlib, json, shutil, subprocess, sys
@@ -61,7 +61,7 @@ def requisitos():
 
 
 if __name__ == "__main__":
-    for opcion in ("--manifest", "--manifest"):
+    for opcion in ("--manifest", "--manifiesto"):
         if opcion in sys.argv:
             sys.exit(manifiesto(sys.argv[sys.argv.index(opcion) + 1]))
     sys.exit(1 if requisitos() else 0)

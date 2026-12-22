@@ -1,87 +1,87 @@
-# Metodología de documentación por capas
+# Layered documentation methodology
 
-Borrador. Complementa `diagramas.md` (reglas de cada diagrama) y `estandar-documentacion.md` (formato y estructura de los documentos de cada capa, también cuando solo aplican algunas): aquí se define **qué se documenta, en qué orden y con qué puertas de calidad**. Estado: propuesta, sin aprobar.
+Complements `diagramas.md` (rules for each diagram) and `estandar-documentacion.md` (format and structure of each layer's documents, also when only some layers apply): this file defines **what is documented, in what order and with which quality gates**.
 
-## Principios
+## Principles
 
-1. **El objetivo es pulir el proceso, no los documentos.** Una observación sobre un resultado se corrige donde nace (extractor, regla, script, plantilla) y se agrega la comprobación que la habría detenido. Nada se arregla solo en el archivo entregado. Cada observación queda en el registro de defectos del proceso (al final).
-2. **Una capa a la vez, con su puerta.** Cada capa es un ciclo corto que termina con una revisión del dueño. No se pasa a la siguiente hasta que la puerta de la capa se cumple o el dueño acepta el hallazgo.
-3. **Los hechos primero, el dibujo después.** Cada capa parte de un extractor determinista (comando, parser, consulta de solo lectura). El modelo de lenguaje redacta y propone; no aporta cifras ni nombres de memoria.
-4. **Un inventario, varias vistas.** Cada elemento tiene un identificador estable, la evidencia de dónde sale y un estado: `verificado`, `inferido`, `por confirmar` o `propuesto`. Los diagramas se generan del inventario.
-5. **No todos los sistemas tienen todas las capas.** Se decide la aplicabilidad al comienzo y se registra («no aplica, porque…»). Una capa que no aplica no se rellena.
-6. **Tabla antes que diagrama.** Si la información son atributos (puertos, versiones, volúmenes) o hay menos de 4 elementos, va en una tabla. El diagrama se reserva para relaciones y estructura.
-7. **Nada sale de la red de la organización.** Código, esquemas y descripciones de servidores no se envían a servicios externos sin autorización del dueño.
+1. **The goal is to improve the process, not the documents.** An observation about a result is fixed where it originates (extractor, rule, script, template) and the check that would have stopped it is added. Nothing is fixed only in the delivered file. Each observation is recorded in the process defect log (at the end).
+2. **One layer at a time, with its gate.** Each layer is a short cycle that ends with a review by the system owner. The next layer is not started until the layer's gate is met or the system owner accepts the finding.
+3. **Facts first, drawing after.** Each layer starts from a deterministic extractor (command, parser, read-only query). The language model drafts and proposes; it does not supply figures or names from memory.
+4. **One inventory, several views.** Each element has a stable identifier, the evidence of where it comes from and a status: `verified`, `inferred`, `unconfirmed` or `proposed`. The diagrams are generated from the inventory.
+5. **Not every system has every layer.** Applicability is decided at the start and recorded ("does not apply, because…"). A layer that does not apply is not filled in.
+6. **Table before diagram.** If the information is attributes (ports, versions, volumes) or there are fewer than 4 elements, it goes in a table. The diagram is reserved for relations and structure.
+7. **Nothing leaves the organization's network.** Code, schemas and server descriptions are not sent to external services without the system owner's authorization.
 
-## Las capas
+## The layers
 
-| Capa | Pregunta que responde | Fuente de hechos (determinista) | Entregable |
+| Layer | Question it answers | Source of facts (deterministic) | Deliverable |
 |---|---|---|---|
-| **L0 Ficha** | ¿Quién responde por esto y cuánto importa? | Entrevista y CMDB; no se deriva del código | Ficha: responsable de negocio y técnico, criticidad, clasificación de la información, SLA, proveedor |
-| **L1 Función** | ¿Qué hace para sus usuarios y con quién se relaciona? | README, specs, rutas visibles, documentación existente | Diagrama de contexto + lista de funciones |
-| **L2 Aplicación** | ¿De qué piezas de software se compone? | `pom`/`package.json`/`requirements`, Compose, estructura del código | Diagrama de contenedores; componentes solo en código propio |
-| **L3 Integración y flujos** | ¿Cómo se hablan las piezas y con qué sistemas externos? | Endpoints, clientes HTTP/SOAP, colas, configuración de conexiones, contratos | Matriz de integraciones + 1 diagrama + 2 o 3 secuencias críticas |
-| **L4 Datos** | ¿Dónde viven los datos y quién los lee o escribe? | Esquema real (`tbls`, solo lectura), entidades JPA/ORM, volúmenes | Tabla de bases y almacenes + ER por base relevante + matriz de lectores y escritores |
-| **L5 Servidores y red** | ¿Dónde se ejecuta y cómo se conecta? | `docker compose config`, foto de solo lectura (`ss`, `docker ps`), reglas de NSG o firewall | Tabla de inventario + 1 diagrama de despliegue por ambiente |
-| **L6 Nube e IaC** | ¿Qué recursos de nube existen y difieren de lo declarado? | `tofu show -json` frente a Azure Resource Graph, Advisor, costos | Diagrama Azure (draw.io) + tabla declarado frente a real |
+| **L0 Sheet** | Who is responsible for this and how important is it? | Interview and CMDB; not derived from the code | Sheet: business and technical contacts, criticality, information classification, SLA, supplier |
+| **L1 Function** | What does it do for its users and who does it interact with? | README, specs, visible routes, existing documentation | Context diagram + list of functions |
+| **L2 Application** | What software pieces make it up? | `pom`/`package.json`/`requirements`, Compose, code structure | Container diagram; components only for our own code |
+| **L3 Integration and flows** | How do the pieces talk to each other and to which external systems? | Endpoints, HTTP/SOAP clients, queues, connection configuration, contracts | Integration matrix + 1 diagram + 2 or 3 critical sequences |
+| **L4 Data** | Where does the data live and who reads or writes it? | Real schema (`tbls`, read-only), JPA/ORM entities, volumes | Table of databases and stores + ER per relevant database + matrix of readers and writers |
+| **L5 Servers and network** | Where does it run and how is it connected? | `docker compose config`, read-only snapshot (`ss`, `docker ps`), NSG or firewall rules | Inventory table + 1 deployment diagram per environment |
+| **L6 Cloud and IaC** | Which cloud resources exist and differ from what is declared? | `tofu show -json` against Azure Resource Graph, Advisor, costs | Azure diagram (draw.io) + declared-versus-real table |
 
-Transversales, que no son capas sino **vistas derivadas** de las anteriores: seguridad (zonas y exposición, desde L3 y L5), observabilidad y continuidad (desde L5 y L6). Se dibujan solo si el sistema es crítico.
+Cross-cutting views, which are not layers but **derived views** of the above: security (zones and exposure, from L3 and L5), observability and continuity (from L5 and L6). They are drawn only if the system is critical.
 
-**Cadena de trazabilidad:** función (L1) → endpoint o contenedor (L2/L3) → tabla o almacén (L4) → servidor o contenedor de ejecución (L5) → recurso de nube (L6). Cada eslabón guarda la clave del siguiente. Si un elemento no tiene siguiente eslabón, queda marcado como hueco, no se inventa.
+**Traceability chain:** function (L1) → endpoint or container (L2/L3) → table or store (L4) → server or runtime container (L5) → cloud resource (L6). Each link stores the key of the next. If an element has no next link, it is marked as a gap, not invented.
 
-## Qué capas aplican según el tipo de sistema
+## Which layers apply by system type
 
-`●` obligatoria · `○` si hay algo que decir · `—` no aplica
+`●` mandatory · `○` if there is something to say · `—` does not apply
 
-| Capa | Código propio (Spring, Next.js) | Producto instalado (GLPI, Forgejo) | Plataforma de varios servicios (Compose, Kubernetes) | Solo infraestructura (VM, red) |
+| Layer | Own code (Spring, Next.js) | Installed product (GLPI, Forgejo) | Multi-service platform (Compose, Kubernetes) | Infrastructure only (VM, network) |
 |---|---|---|---|---|
-| L0 Ficha | ● | ● | ● | ● |
-| L1 Función | ● | ● (qué hace la organización con él) | ● | ○ |
-| L2 Aplicación | ● (contenedores y componentes) | ○ (mapa de personalización: núcleo, plugins, configuración) | ● (servicios y su rol) | — |
-| L3 Integración | ● | ● (identidad, correo, agentes, API) | ● (flujos de señales y de alertas) | ○ |
-| L4 Datos | ● | ○ (bases y respaldos) | ○ (almacenes y retención) | — |
-| L5 Servidores y red | ○ (despliegue por ambiente) | ● | ● | ● |
-| L6 Nube e IaC | ○ | ○ | ○ | ● |
+| L0 Sheet | ● | ● | ● | ● |
+| L1 Function | ● | ● (what the organization does with it) | ● | ○ |
+| L2 Application | ● (containers and components) | ○ (customization map: core, plugins, configuration) | ● (services and their role) | — |
+| L3 Integration | ● | ● (identity, mail, agents, API) | ● (signal and alert flows) | ○ |
+| L4 Data | ● | ○ (databases and backups) | ○ (stores and retention) | — |
+| L5 Servers and network | ○ (deployment per environment) | ● | ● | ● |
+| L6 Cloud and IaC | ○ | ○ | ○ | ● |
 
-## Presupuesto de diagramas por capa
+## Diagram budget per layer
 
-El presupuesto es un máximo, no una meta. Servidores y red llevan **menos diagramas**: la mayor parte es tabla.
+The budget is a maximum, not a target. Servers and network carry **fewer diagrams**: most of it is a table.
 
-| Capa | Máximo | Regla |
+| Layer | Maximum | Rule |
 |---|---|---|
-| L0 | 0 | Solo la ficha |
-| L1 | 1 | Contexto |
-| L2 | 1 + hasta 3 | Contenedores; un diagrama de componentes por contenedor relevante, solo en código propio |
-| L3 | 1 + 3 | Un diagrama de integración y hasta 3 secuencias |
-| L4 | 1 por base | Solo si la base tiene 8 o más tablas relacionadas; si no, tabla |
-| L5 | 1 por ambiente (máx. 2) | Si hay un solo servidor o menos de 4 elementos, solo tabla. Se muestra segmento de red y puertos, no cada regla de firewall |
-| L6 | 1 por suscripción relevante | Íconos oficiales de Azure; el detalle va en la tabla declarado frente a real |
+| L0 | 0 | Sheet only |
+| L1 | 1 | Context |
+| L2 | 1 + up to 3 | Containers; one component diagram per relevant container, only for our own code |
+| L3 | 1 + 3 | One integration diagram and up to 3 sequences |
+| L4 | 1 per database | Only if the database has 8 or more related tables; otherwise a table |
+| L5 | 1 per environment (max. 2) | If there is a single server or fewer than 4 elements, only a table. Network segment and ports are shown, not every firewall rule |
+| L6 | 1 per relevant subscription | Official Azure icons; the detail goes in the declared-versus-real table |
 
-## El ciclo de cada capa
+## The cycle of each layer
 
-**Siempre se parte proponiendo.** El agente no pregunta «qué quieres documentar» ni extrae a ciegas: lee lo que ya hay (código, configuración, documentos del sistema) y llega con una propuesta concreta que el dueño corrige. Corregir una propuesta es más rápido y más preciso que responder preguntas abiertas, y deja explícitos los supuestos.
+**Always start by proposing.** The agent does not ask "what do you want to document" nor extract blindly: it reads what already exists (code, configuration, system documents) and arrives with a concrete proposal that the system owner corrects. Correcting a proposal is faster and more precise than answering open questions, and it makes the assumptions explicit.
 
-1. **Propuesta.** En una página: si la capa aplica y por qué, qué elementos cree que tiene, qué documentos y diagramas producirá (dentro del presupuesto), qué fuentes usará y qué datos solo el dueño puede dar. Solo se pregunta lo que cambia el resultado y no se puede leer. El dueño aprueba, corrige o descarta; lo que decide queda registrado.
-2. **Hechos.** Se corre el extractor; la salida se guarda como inventario con evidencia (archivo y línea, comando y fecha). Se anota qué no se pudo extraer.
-3. **Modelo.** El agente completa el inventario: nombres, relaciones y estados. Todo elemento sin evidencia nace `por confirmar`.
-4. **Verificación.** Cada afirmación se contrasta con el sistema, en una pasada distinta de la de redacción. Se deja la tabla de correcciones.
-5. **Render y puertas.** Se genera, se exporta con los scripts oficiales y se pasan las comprobaciones de la tabla siguiente.
-6. **Revisión del dueño y registro.** Se muestran los resultados de la capa. Toda observación se anota en el registro de defectos con su corrección en el proceso y su comprobación. Si la propuesta del paso 1 y el resultado difieren, también se anota: indica un supuesto mal hecho.
+1. **Proposal.** On one page: whether the layer applies and why, which elements it believes exist, which documents and diagrams it will produce (within the budget), which sources it will use and which data only the system owner can provide. Only what changes the result and cannot be read is asked. The system owner approves, corrects or discards; what is decided is recorded.
+2. **Facts.** The extractor is run; its output is saved as an inventory with evidence (file and line, command and date). What could not be extracted is noted.
+3. **Model.** The agent completes the inventory: names, relations and statuses. Every element without evidence starts as `unconfirmed`.
+4. **Verification.** Each statement is checked against the system, in a pass separate from the drafting pass. The table of corrections is kept.
+5. **Render and gates.** It is generated, exported with the official scripts and the checks in the following table are run.
+6. **System owner review and log.** The results of the layer are shown. Every observation is noted in the defect log with its correction in the process and its check. If the proposal from step 1 and the result differ, this is also noted: it indicates a wrong assumption.
 
-## Puertas de calidad por capa
+## Quality gates per layer
 
-| Puerta | Criterio medible | Herramienta |
+| Gate | Measurable criterion | Tool |
 |---|---|---|
-| Cobertura | Todo elemento extraído aparece en el inventario; lo que no aparece está listado como excluido con su razón | Comparación inventario frente a extracción (por construir) |
-| Evidencia | 100 % de los elementos con estado y fuente | Lint del inventario (por construir) |
-| Forma | 0 FAIL y 0 WARN del lint; ninguna vista con más de 15 o menos de 4 elementos | `lint_diagramas.py` |
-| Salidas | SVG autocontenidos; todo Mermaid parsea | `verificar_salidas.py` |
-| Legibilidad | Cruces de líneas por debajo de un umbral y ninguna etiqueta de más de 40 caracteres (umbral por calibrar en el piloto) | Por construir |
-| Fidelidad | Tabla de correcciones; 0 afirmaciones falsas en la pasada de verificación | Revisión contra el sistema |
-| Dueño | Revisión de la capa sin observaciones abiertas | Registro de defectos |
+| Coverage | Every extracted element appears in the inventory; what does not appear is listed as excluded with its reason | Comparison of inventory against extraction (to be built) |
+| Evidence | 100% of elements with status and source | Inventory lint (to be built) |
+| Shape | 0 FAIL and 0 WARN from the lint; no view with more than 15 or fewer than 4 elements | `lint_diagrams.py` |
+| Outputs | Self-contained SVG; all Mermaid parses | `verify_outputs.py` |
+| Legibility | Line crossings below a threshold and no label longer than 40 characters (threshold to be calibrated in the pilot) | To be built |
+| Fidelity | Table of corrections; 0 false statements in the verification pass | Review against the system |
+| System owner | Layer review with no open observations | Defect log |
 
-## Registro de defectos del proceso
+## Process defect log
 
-Formato: observación → capa → dónde nace → corrección en el proceso → comprobación que la detiene.
+Format: observation → layer → where it originates → correction in the process → check that stops it.
 
-| # | Observación | Capa | Dónde nace | Corrección en el proceso | Comprobación |
+| # | Observation | Layer | Where it originates | Correction in the process | Check |
 |---|---|---|---|---|---|

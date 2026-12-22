@@ -19,12 +19,15 @@ from pathlib import Path
 
 args = sys.argv[1:]
 fuente = None
-reparar = any(a in args for a in ("--repair", "--repair"))
-args = [a for a in args if a not in ("--repair", "--repair")]
-for nombre in ("--source", "--source"):
+reparar = any(a in args for a in ("--repair", "--reparar"))
+args = [a for a in args if a not in ("--repair", "--reparar")]
+for nombre in ("--source", "--fuente"):
     if nombre in args:
         i = args.index(nombre); fuente = Path(args[i + 1]).expanduser(); del args[i:i + 2]
         break
+sobrantes = [a for a in args if a.startswith("-")]
+if sobrantes or len(args) != 1:  # an option read as nothing would pass without checking what was asked
+    sys.exit(f"FAIL: unknown option {', '.join(sobrantes)}" if sobrantes else "FAIL: give one package folder")
 d = Path(args[0]).resolve()
 
 # Internal form: English keys and values. Spanish input is translated once, right after json.loads (references/languages.md).
@@ -102,8 +105,8 @@ for f in [readme, *capas_md.values()]:
     t = f.read_text()
     for m in re.findall(r"\]\(([^)#]+)\)", t):
         if not m.startswith("http") and not (f.parent / m).exists(): fail("P05", f"{f.name}: broken link {m}")
-    for m in re.findall(r"`((?:diagramas|puml|\.\./)[^`\s]+\.(?:dsl|svg|md|json|drawio))`", t):
-        if not (f.parent / m).exists() and not (f.parent / "diagramas" / m).exists(): fail("P05", f"{f.name}: cited file does not exist {m}")
+    for m in re.findall(r"`((?:diagrams|diagramas|puml|\.\./)[^`\s]+\.(?:dsl|svg|md|json|drawio))`", t):
+        if not (f.parent / m).exists() and not any((f.parent / c / m).exists() for c in ("diagrams", "diagramas")): fail("P05", f"{f.name}: cited file does not exist {m}")
     # the ficha's «Repositorio» / «Repository» field may give the local path (a system without remote has no other locator)
     sin_repo = "\n".join(l for l in t.splitlines() if not l.startswith(("| Repositorio", "| Repository")))
     if re.search(r"(?:~/|/Users/|/home/)", sin_repo): fail("P05", f"{f.name}: path outside the repository")

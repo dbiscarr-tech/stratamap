@@ -31,4 +31,4 @@ System type: **own code**.
 - `inventory.json`: source of facts (8 elements, 10 relations).
 - `L1-function.md`: function and relations.
 - `L2-application.md`: containers.
-- `workspace.dsl`, `workspace.json`, `context.svg` and `containers.svg`: Structurizr model with the standard style, its export and the diagrams (to test `lint_diagramas.py`).
+- `workspace.dsl`, `workspace.json`, `context.svg` and `containers.svg`: Structurizr model with the standard style, its export and the diagrams (to test `lint_diagrams.py`).

@@ -2,7 +2,7 @@
 """Check rendered outputs before delivering them: SVG icons are embedded and Mermaid parses.
 
 Usage: python3 -I scripts/verify_outputs.py [folder or file ...]   (default: docs/architecture-layers/ or docs/arquitectura-por-capas/, whichever exists)
-Options: --no-mermaid (alias: --no-mermaid) skips the Mermaid check on purpose.
+Options: --no-mermaid (alias: --sin-mermaid) skips the Mermaid check on purpose.
 Exit code 1 if any check fails, a path does not exist or nothing could be checked (that is never an OK). The one
 exception: a package (it has inventory.json or inventario.json) without any diagram passes, saying that nothing was checked. Mermaid needs `npm install` once in scripts/mermaid-check/; without it the run
 fails (a silent skip must not pass), unless --no-mermaid says on purpose to leave the Mermaid check to another job.
@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OPCIONES_SIN_MERMAID = ("--no-mermaid", "--no-mermaid")
+OPCIONES_SIN_MERMAID = ("--no-mermaid", "--sin-mermaid")
 desconocidas = [a for a in sys.argv[1:] if a.startswith("-") and a not in OPCIONES_SIN_MERMAID]
 if desconocidas:
     print(f"FAIL: unknown option {', '.join(desconocidas)}"); sys.exit(1)

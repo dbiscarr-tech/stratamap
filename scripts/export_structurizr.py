@@ -215,6 +215,6 @@ for sub, extensiones in SALIDAS.items():
         shutil.copyfile(f, destino)
 limpiar_enlaces()  # before the removal, never after
 temporal.cleanup()
-lint = Path(__file__).resolve().parent / "lint_diagramas.py"
+lint = Path(__file__).resolve().parent / "lint_diagrams.py"
 print(run(sys.executable, "-I", str(lint), "structurizr", str(d / "json" / "workspace.json")))
 print("OK", d.name)
