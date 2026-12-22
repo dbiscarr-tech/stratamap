@@ -26,6 +26,10 @@ No se copian las imágenes de terceros: se enlazan.
 | E8 | **Título corto** con el nivel y el sistema; la leyenda va como una línea de texto bajo el diagrama, no como imagen | Revisión |
 | E9 | **Las imágenes se muestran con borde y se abren a tamaño completo** con un clic | Visor |
 
+## Tamaño de letra
+
+La letra de cajas y flechas es de 20 (`fontSize` en la plantilla). Con 24, el valor por defecto de Structurizr, se ve grande respecto de las formas y las descripciones se cortan en dos líneas.
+
 ## Tablas
 
 Las tablas son la parte principal de la documentación y se leen mal cuando el ancho no sigue al contenido.
