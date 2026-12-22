@@ -30,6 +30,10 @@ No se copian las imágenes de terceros: se enlazan.
 
 La letra de cajas, flechas y marcos es de 20 (`fontSize` en la plantilla). Con 24, el valor por defecto de Structurizr, se ve grande respecto de las formas y las descripciones largas se cortan en dos líneas.
 
+## Separación
+
+El exportador deja al menos 50 px entre elementos y 80 px entre niveles: con lo que Structurizr deriva de `autolayout`, las cajas y los rótulos quedan apretados.
+
 ## Tablas
 
 Las tablas son la parte principal de la documentación y se leen mal cuando el ancho no sigue al contenido.

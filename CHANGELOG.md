@@ -2,7 +2,8 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
-## 0.5.1 · 2026-12-22 · letra más chica en los diagramas
+## 0.5.1 · 2026-12-22 · letra más chica y más separación en los diagramas
+- El exportador deja más espacio entre elementos (mínimo 50 px) y entre niveles (mínimo 80 px).
 - La letra de cajas, flechas y marcos baja de 24 a 20. Para tomarlo en un modelo propio, copiar de nuevo los estilos.
 
 ## 0.5.0 · 2026-12-22 · estilo de contenedores, componentes y bases de datos
