@@ -53,7 +53,7 @@ inv = json.loads(inv_archivo.read_text())
 ingles = inv.get("language") == "en"
 if destino is None:
     destino = "docs/architecture-layers" if ingles else "docs/arquitectura-por-capas"
-rama = "docs/architecture-layers"
+rama = "docs/architecture-layers" if ingles else "docs/arquitectura-por-capas"
 if not (repo / ".git").exists():
     sys.exit(f"{repo}: not a git repository")
 if git("status", "--porcelain"):
@@ -75,8 +75,8 @@ if ingles:
     (repo / destino / "PROVENANCE.md").write_text(f"""# Provenance of this documentation
 
 - System: {inv.get('sistema', inv.get('system', repo.name))} · Documented commit: `{inv['commit']}` · Reviewed: {inv['revisado']}.
-- Status: **draft written by an AI agent with the `stratamap` method, not reviewed by the responsible team.** Every statement carries its status: `verified` (with `file:line`), `inferred`, `to confirm` or `proposed`.
-- What to review first: the system card and the matrix in `README.md` (fields marked «to confirm») and everything marked `inferred`.
+- Status: **draft written by an AI agent with the `stratamap` method, not reviewed by the responsible team.** Every statement carries its status: `verified` (with `file:line`), `inferred`, `unconfirmed` or `proposed`.
+- What to review first: the system card and the matrix in `README.md` (fields marked «unconfirmed») and everything marked `inferred`.
 - From the moment it enters this repository it is corrected here, next to the code; `inventory.json` must stay consistent with the layer documents.
 - Security findings are not versioned here: they go separately to the responsible person.
 """)

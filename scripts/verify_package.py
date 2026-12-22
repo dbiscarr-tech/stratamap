@@ -2,7 +2,7 @@
 """Check a documentation package (docs/architecture-layers or docs/arquitectura-por-capas) against the documentation standard, section 6 (checks P01 to P10).
 
 Usage: python3 -I scripts/verify_package.py <package folder> [--source <source repo folder>] [--repair]
-(Spanish aliases: --source, --repair.) Both languages are accepted, English or Spanish, also mixed within one package:
+(Spanish aliases: --fuente, --reparar.) Both languages are accepted, English or Spanish, also mixed within one package:
 inventory.json or inventario.json, English or Spanish keys and values, and the document words of references/languages.md.
 With --source, every `file:line` evidence in the inventory must point to an existing line of that file. If the line no
 longer holds its «anchor» but exactly one other line of the same file does, that is a WARN (the code moved), not a FAIL;

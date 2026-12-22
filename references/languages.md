@@ -105,6 +105,6 @@ The English name is the real file; the Spanish one stays as a shim until 2.0, so
 | `scripts/adapters.py` (`--agent`) | `scripts/adaptadores.py` (`--agente`) |
 | `scripts/deliver_to_repo.py` (`--dest`) | `scripts/entregar_en_repo.py` (`--destino`) |
 | `scripts/test_package.py` | `scripts/prueba_paquete.py` |
-| `install.sh` (`--agent`, `--force`, `--dest`, `--what`) | `instalar.sh` (`--agente`, `--forzar`, `--destino`, `--que`) |
+| `install.sh` (`--agent`, `--force`, `--dest`) | `instalar.sh` (`--agente`, `--forzar`, `--destino`) |
 
 Rule ids (P01, V01, D03, S13…) do not change.

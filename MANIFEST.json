@@ -2,11 +2,11 @@
  "version": "1.0.0",
  "archivos": {
   "CHANGELOG.md": "d46291e79501c1776a23129e26a67fd8ab3dd92f4fd242115a720e742c0e80d9",
-  "CONTRIBUTING.md": "3e0f81739f4e4d6571bc8245544c4ec827c0c5da4381072c388393e711e25ce2",
+  "CONTRIBUTING.md": "5b1199066c0f7a54e6a31eaa9a39dd813ba4aff595482844b551e88f44eb756d",
   "LICENSE": "a20c633dc18f8c71166ae1138515ebe4a90bce76c03e0af466ec6c6146a8b3c9",
   "README.md": "eef13ad33fa43930a13b39e57ad24f7d4ad60fdb81b9ce7298d1f2aaf526858c",
   "SECURITY.md": "5fd4c69debe474c1ca9c3caee686b0666610bc4265d0dd405093ce3acd818978",
-  "SKILL.md": "a9158d711699737bc6ef2d34feb94dba29aa7172ed1a813b766cf893631df3c8",
+  "SKILL.md": "8b533552f45ecb5be8c0cf35d235a0591743fb8ed8efa070e6f40cca9449bed0",
   "VERSION": "59854984853104df5c353e2f681a15fc7924742f9a2e468c29af248dce45ce03",
   "ci/azure-pipelines.yml": "9f3e5459574076213ea97e68478a509fcbd60b8a781573688d92fde3a7a56cc6",
   "ci/forgejo-actions.yml": "237fac6b4ce14dca6407e710f6a01ba0c5116c550c84a156773c35ea9d42dcc7",
@@ -27,14 +27,14 @@
   "plantillas/paquete/inventory.json": "e2cd802b1e13d46ef3351bde8529cc97f3b8ba27a31c8e10a3795f347e6aa48a",
   "plantillas/workspace-base.dsl": "c02f4e923e2cd267bcde29e8dbfc9da82c67c3ee34ee655fedb8cbfd8fb8dbb7",
   "references/diagramas.md": "d53e136b20f48e42d3496411e2e48c0a550ba81c80bae206b8a67353c328b0de",
-  "references/estandar-documentacion.md": "f2fe20873d188e0f3b92405270e720ad62a8b1abd798fab7c3df8e95aafeb53a",
+  "references/estandar-documentacion.md": "be93932ca8d6df41096056386c830277e8202a96ce6b59862a86c2adb74e995a",
   "references/estilo-visual.md": "3bfbc384c64f1f11603b577ce78608336a6197518e1b72ff3fe9fd17c84198d2",
   "references/herramientas.md": "27757485291ce4b1f3c4cfc281c76931dcfe7993dcec479d1f8f0ad2cc5bb7aa",
-  "references/languages.md": "a0fa2197816b98fafed308c52db3a6d64275ccd1895a19190a3a8e5945046bcb",
+  "references/languages.md": "ac4a15d9620a1555c4d312744ff75e4e1db11a81e619f024e39a0815db6ddf51",
   "references/metodologia-por-capas.md": "f0cc6e8fe454a6a36faff928225deaf5ae7bfb13701b23c70806da60d051b327",
   "scripts/adaptadores.py": "e9db9c112b84193ae9bdfaa373ec45bfb3718b8d936ee254e53c96d2358f4b80",
-  "scripts/adapters.py": "cf4fc5590312177121bfe701d0adb39c819cfc6a816b9f89451ae7a7edeed3f8",
-  "scripts/deliver_to_repo.py": "5c192a073cefd0a40f3cd6159c756a1513072b9cc0377142376648760d0a0f68",
+  "scripts/adapters.py": "9ad867b05e3a824bb7eafbb9b6daa36fb87d0881c8313d1213659665cbd94343",
+  "scripts/deliver_to_repo.py": "a79c73adfaa1be19889196213830e29a53f241b84f49f978af35e92f1931b503",
   "scripts/doctor.py": "8601135f9d37832d3f2607e0a0fff2f1bc1c55eccbf9cb1c50f65346202d0284",
   "scripts/drawio_desde_json.py": "17ef5fa97444dcadb5fd2e1533cb778a26b22676e36db186d365f72ec3782489",
   "scripts/drawio_from_json.py": "a65a465a095ba7cfa94275c9ca086b381dc98d0378ad35072e3d577a1ac81a7a",
@@ -54,6 +54,6 @@
   "scripts/verificar_paquete.py": "5be380a8569937945a06e6d357d17729ca0c00ac0ef4d26674c14e888cab5e6e",
   "scripts/verificar_salidas.py": "3037b37610dc009fd1e432e3126728f2ace8b1a29079b05ae634c9a61c727668",
   "scripts/verify_outputs.py": "123fe8f2c8828b4b98e30192deb05f38b5a41382dc75bc1e032283b526d7d781",
-  "scripts/verify_package.py": "b62a4a9bcc498f223ee428b35abc76b2cfaf9765ec5be3163328a662d4706d28"
+  "scripts/verify_package.py": "212ce6b9788c53b6ef093d65e93a85c578a057de904a47e2d0bbab93b5f1db95"
  }
 }
