@@ -37,7 +37,7 @@
   "scripts/mermaid-check/package-lock.json": "386945a9e2c0d6803f375f539cc9317ab3323913cfdd194e69dc545a450274fb",
   "scripts/mermaid-check/package.json": "08649ded125c2fd71abec6fd560423d960d51d45a235f04864a04d8f6be5c1f1",
   "scripts/plantillas/estilos-structurizr.dsl": "8c4dc24536e25232eca8f574c2745b87934fc8c5ab559d8c48d98d21f3b726cb",
-  "scripts/prueba_paquete.py": "bea41b10f650122144213494a737cf54d99fefb30c2ae2de49289d955696afaa",
+  "scripts/prueba_paquete.py": "770a9662b57d0728e9333f3d05822de42e0a3236501c0b9d33b35a4d0601422a",
   "scripts/verificar_paquete.py": "409b1945bd0c6eacf894625b91800d9b1c4a62c032c2fb043501c5673ceae1ea",
   "scripts/verificar_salidas.py": "fbf2ab56ff67c14b897468b8d1394acf3a942cbf2b796d1379be377ccbdebfef"
  }
