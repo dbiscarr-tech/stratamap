@@ -22,7 +22,7 @@ command -v python3 >/dev/null || { echo "Falta python3" >&2; exit 1; }
 python3 -I "$ORIGEN/scripts/doctor.py" --manifiesto "$ORIGEN" || { echo "El paquete no coincide con su MANIFEST.json: no se instala." >&2; exit 1; }
 
 if [ -n "$REPO" ]; then
-  RAIZ="$REPO/tools/stratamap"; QUE="SKILL.md scripts plantillas ci ejemplos references VERSION CHANGELOG.md README.md"
+  RAIZ="$REPO/tools/stratamap"; QUE="SKILL.md scripts plantillas ci ejemplos references VERSION CHANGELOG.md README.md LICENSE"
 else
   RAIZ="$DESTINO/stratamap"; QUE="."
   [ -z "$AGENTE" ] || [ "$AGENTE" = "claude" ] || { echo "Sin --repo solo se instala como skill de Claude (carpeta --destino); para otro agente usa --repo." >&2; exit 2; }

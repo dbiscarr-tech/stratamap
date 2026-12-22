@@ -199,7 +199,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     repo = tmp / "repo"; repo.mkdir()
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(repo)])
-    caso("instalar.sh --repo instala", r.returncode == 0 and (repo / "tools/stratamap/.instalado").exists() and (repo / "tools/stratamap/SKILL.md").exists(), r.stderr[-200:])
+    caso("instalar.sh --repo instala", r.returncode == 0 and (repo / "tools/stratamap/.instalado").exists() and (repo / "tools/stratamap/SKILL.md").exists() and (repo / "tools/stratamap/LICENSE").exists(), r.stderr[-200:])
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(repo)])
     caso("reinstalar la misma versión no falla", r.returncode == 0, r.stderr[-200:])
     marca = repo / "tools/stratamap/.instalado"; marca.write_text("version=0.0.0\n")
