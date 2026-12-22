@@ -1,7 +1,7 @@
 {
  "version": "0.6.1",
  "archivos": {
-  "CHANGELOG.md": "ec7994d1830c571d05218527d9e3169e662d630b8d373f99fb0719e7892438de",
+  "CHANGELOG.md": "b3e7becf76f7b241f2b77fd86d0cd3df56f3cbe4406c0b4d62b1e41d97d1008a",
   "LICENSE": "a20c633dc18f8c71166ae1138515ebe4a90bce76c03e0af466ec6c6146a8b3c9",
   "README.md": "4c9f95f6b2134559d90d5872682798707a65e6a8647963ec5750f6a1b4def81b",
   "SKILL.md": "36d64c4ac8069f66682dce47add8ffbe4f40eb7777f0485410f67623568bd862",
@@ -39,8 +39,8 @@
   "scripts/mermaid-check/package-lock.json": "386945a9e2c0d6803f375f539cc9317ab3323913cfdd194e69dc545a450274fb",
   "scripts/mermaid-check/package.json": "08649ded125c2fd71abec6fd560423d960d51d45a235f04864a04d8f6be5c1f1",
   "scripts/plantillas/estilos-structurizr.dsl": "be62107520f705a2bc579bd720c33a1ec1e15dce46ed80bd291c1cdb75169665",
-  "scripts/prueba_paquete.py": "0d7ac34b6a35931013dc3ae0891b9d9708aa9eb12af9cf4619d2b14db6e38faf",
+  "scripts/prueba_paquete.py": "6a02ed31f517d9319c7637d7f3c3c39b6c8e3eced578d6c33e96e142914e1695",
   "scripts/verificar_paquete.py": "409b1945bd0c6eacf894625b91800d9b1c4a62c032c2fb043501c5673ceae1ea",
-  "scripts/verificar_salidas.py": "5d2b8966aec161dcbe66911e43e3557253080f29d3d947b8434d728861228d85"
+  "scripts/verificar_salidas.py": "71263522b1977b2179cd3887655d50f982b1bede4784b5ca1789faf3043a24cc"
  }
 }

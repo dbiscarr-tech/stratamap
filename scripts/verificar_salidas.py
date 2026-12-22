@@ -2,7 +2,8 @@
 """Check rendered outputs before delivering them: SVG icons are embedded and Mermaid parses.
 
 Usage: python3 -I scripts/verificar_salidas.py [folder or file ...]   (default: docs/arquitectura-por-capas/ here)
-Exit code 1 if any check fails, a path does not exist or there is nothing to check (that is never an OK). Mermaid needs `npm install` once in scripts/mermaid-check/; without it the run
+Exit code 1 if any check fails, a path does not exist or nothing could be checked (that is never an OK). The one
+exception: a package (it has inventario.json) without any diagram passes, saying that nothing was checked. Mermaid needs `npm install` once in scripts/mermaid-check/; without it the run
 fails (a silent skip must not pass), unless --sin-mermaid says on purpose to leave the Mermaid check to another job.
 """
 import re, subprocess, sys
@@ -51,8 +52,14 @@ mm = [str(p) for pat in ("*.md", "*.mmd") for p in archivos(pat) if "node_module
 # the fence has to end its line: a mention of it inside a sentence is not a diagram
 mm = [p for p in mm if p.endswith(".mmd") or re.search(r"(?m)^[^`\n]*```mermaid[ \t]*$", Path(p).read_text(errors="ignore"))]
 mm = [p for p in mm if "litho-piloto" not in p]  # raw output of the tool under evaluation: a measured defect, not ours
+donde = ", ".join(map(str, objetivos))
 if not svgs and not mm:
-    print(f"FAIL: no hay SVG ni bloques Mermaid en {', '.join(map(str, objetivos))}; no se revisó nada"); sys.exit(1)
+    # the standard allows a package with no diagrams; an empty or mistyped folder is not one
+    if all((p / "inventario.json").is_file() for p in objetivos):
+        print(f"sin diagramas en {donde}: nada revisado"); sys.exit(0)
+    print(f"FAIL: no hay SVG ni bloques Mermaid en {donde}; no se revisó nada"); sys.exit(1)
+if not svgs and SIN_MERMAID:
+    print(f"FAIL: en {donde} solo hay Mermaid y --sin-mermaid lo omite; no se revisó nada"); sys.exit(1)
 revisado = f"{len(svgs)} SVG, {0 if SIN_MERMAID else len(mm)} archivos con Mermaid"
 if mm:
     chk = ROOT / "scripts" / "mermaid-check"

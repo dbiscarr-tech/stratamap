@@ -150,7 +150,14 @@ with tempfile.TemporaryDirectory() as tmp:
     vacia = tmp / "vacia"; vacia.mkdir()
     mencion = tmp / "mencion"; mencion.mkdir()
     (mencion / "a.md").write_text("Los diagramas usan ```mermaid``` en el texto.\n")
-    for nombre, args in (("una mención que no es un diagrama", [str(mencion)]), ("una carpeta sin nada que revisar", [str(vacia)]), ("una ruta que no existe", [str(tmp / "no-existe")]),
+    solo = tmp / "solo-mermaid"; solo.mkdir()
+    (solo / "a.md").write_text("```mermaid\nflowchart LR\n  a -->\n```\n")
+    paquete = tmp / "sin-diagramas"; paquete.mkdir(); (paquete / "inventario.json").write_text("{}")
+    r = correr(PY + [str(RAIZ / "scripts/verificar_salidas.py"), str(paquete)])
+    caso("verificar_salidas: un paquete sin diagramas pasa sin decir OK",
+         r.returncode == 0 and "nada revisado" in r.stdout and "OK" not in r.stdout, r.stdout + r.stderr)
+    for nombre, args in (("solo Mermaid y --sin-mermaid", [str(solo), "--sin-mermaid"]),
+                         ("una mención que no es un diagrama", [str(mencion)]), ("una carpeta sin nada que revisar", [str(vacia)]), ("una ruta que no existe", [str(tmp / "no-existe")]),
                          ("sin argumentos y sin paquete", [])):
         r = subprocess.run(PY + [str(RAIZ / "scripts/verificar_salidas.py"), *args], capture_output=True, text=True, cwd=vacia)
         caso(f"verificar_salidas FALLA con {nombre}", r.returncode == 1 and "FAIL" in r.stdout, r.stdout + r.stderr)
