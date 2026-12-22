@@ -38,7 +38,7 @@ if any(x.get("tag") == "Relationship" and x.get("dashed") is False for x in esti
 # Raise it to a minimum here, so no model has to be edited; a larger value set by the model is kept.
 for f in (d / "puml").glob("*.puml"):
     t = f.read_text(encoding="utf-8")
-    for clave, minimo in (("nodesep", 50), ("ranksep", 80)):
+    for clave, minimo in (("nodesep", 35), ("ranksep", 55)):
         t = re.sub(rf"(?m)^skinparam {clave} (\d+)$", lambda m: f"skinparam {clave} {max(int(m[1]), minimo)}", t)
     f.write_text(t, encoding="utf-8")
 # The legend image Structurizr generates is as big as the diagram and repeats what a line of text says: not kept.
