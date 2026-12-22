@@ -50,11 +50,11 @@ for svg in archivos("structurizr-*.svg"):
 # V02: every Mermaid block (.md fences or .mmd files) must parse.
 mm = [str(p) for pat in ("*.md", "*.mmd") for p in archivos(pat) if "node_modules" not in p.parts]
 # same two expressions as mermaid-check/chk.mjs, applied line by line
-PREFIJO = re.compile(r"(?:[ \t>]|[-*+] |\d{1,9}[.)] )*")
+PREFIJO = re.compile(r"(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*")
 APERTURA = re.compile(r"(?:`{3,}(?=[^`]*$)|~{3,})[ \t]*\{?\.?mermaid(?![\w-])", re.I)
 
 def tiene_mermaid(p):
-    lineas = Path(p).read_text(encoding="utf-8", errors="replace").split("\n")  # \r\n and \r already become \n
+    lineas = Path(p).read_text(encoding="utf-8-sig", errors="replace").split("\n")  # \r\n and \r already become \n
     return any(APERTURA.match(l, PREFIJO.match(l).end()) for l in lineas)
 
 mm = [p for p in mm if p.endswith(".mmd") or tiene_mermaid(p)]

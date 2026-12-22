@@ -7,7 +7,7 @@ const mermaid = (await import('mermaid')).default;
 mermaid.initialize({startOnLoad:false});
 // Fences are read line by line (linear time). verificar_salidas.py uses the same two expressions to decide which
 // files to send, so a file that arrives here and yields no block is a failure, never a silent pass.
-const PREFIJO = /^(?:[ \t>]|[-*+] |\d{1,9}[.)] )*/;  // indentation, quote and list markers before a fence
+const PREFIJO = /^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*/;  // indentation, quote and list markers before a fence
 const APERTURA = /^(`{3,}(?=[^`]*$)|~{3,})[ \t]*\{?\.?mermaid(?![\w-])/i;
 
 function extraer(texto) {
@@ -27,7 +27,7 @@ function extraer(texto) {
 
 let bad=0,tot=0;
 for (const f of process.argv.slice(2)) {
-  const t = fs.readFileSync(f,'utf8');
+  const t = fs.readFileSync(f,'utf8').replace(/^\uFEFF/, '');  // byte order mark left by some editors
   // .mmd = whole file is one diagram; .md = fenced mermaid blocks
   const { bloques, sinCerrar } = f.endsWith('.mmd') ? { bloques: [t], sinCerrar: 0 } : extraer(t);
   if (sinCerrar) { bad++; console.log('ERROR', f, 'bloque sin cerrar'); }

@@ -156,9 +156,9 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(PY + [str(RAIZ / "scripts/verificar_salidas.py"), str(paquete)])
     caso("verificar_salidas: un paquete sin diagramas pasa sin decir OK",
          r.returncode == 0 and "nada revisado" in r.stdout and "OK" not in r.stdout, r.stdout + r.stderr)
-    for i, valla in enumerate(("```mermaid", "``` mermaid", "````mermaid", "~~~mermaid", "```mermaid título", "> ```mermaid", "- ```mermaid")):
+    for i, valla in enumerate(("```mermaid", "``` mermaid", "````mermaid", "~~~mermaid", "```mermaid título", "> ```mermaid", "- ```mermaid", "-\t```mermaid", "\ufeff```mermaid")):
         d = tmp / f"valla{i}"; d.mkdir(); (d / "inventario.json").write_text("{}")
-        (d / "a.md").write_text(f"{valla}\nflowchart LR\n  a -->\n")
+        (d / "a.md").write_text(f"{valla}\nflowchart LR\n  a -->\n", encoding="utf-8")
         r = correr(PY + [str(RAIZ / "scripts/verificar_salidas.py"), str(d), "--sin-mermaid"])
         caso(f"verificar_salidas reconoce la valla «{valla}»", r.returncode == 1 and "solo hay Mermaid" in r.stdout, r.stdout + r.stderr)
     for nombre, args in (("solo Mermaid y --sin-mermaid", [str(solo), "--sin-mermaid"]),
