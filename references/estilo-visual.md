@@ -19,7 +19,7 @@ No se copian las imágenes de terceros: se enlazan.
 | E1 | **Cajas blancas con borde de color de 3 px y texto del mismo color.** Sin relleno oscuro | Plantilla `estilos-structurizr.dsl` |
 | E2 | **Un color por tipo:** persona, verde; sistema o contenedor propio, azul; externo, gris; propuesto, ámbar | Plantilla |
 | E3 | **Texto corto:** nombre de hasta 30 caracteres, descripción de hasta 80, rótulo de relación de hasta 40 más la tecnología (umbrales por calibrar con más ejemplos: se fijaron mirando el piloto). El resto va en las tablas del documento | Lint S12 y S14 |
-| E4 | **Forma por tipo:** persona, cilindro para bases de datos, caja redondeada para lo demás | Plantilla |
+| E4 | **Forma por tipo** (etiqueta del elemento): persona; cilindro para bases de datos, cachés, series y trazas (`Database`); carpeta para archivos, objetos y registros de imágenes (`Archivos`); cilindro acostado para colas (`Cola`); caja redondeada para lo demás. El color dice de quién es; la forma, qué es | Plantilla |
 | E5 | **Agrupar en marcos grises rotulados** cuando hay 6 o más elementos (`group` de Structurizr): quién lo usa, qué aporta, con qué se integra. Los marcos de personas y sistemas solo se ven en la vista de contexto; en contenedores se agrupan los contenedores, dentro del sistema | Revisión |
 | E6 | **Líneas continuas por defecto;** punteadas solo para «por confirmar» y «propuesto» | Lint S13 |
 | E7 | **Proporción casi cuadrada:** entre 0,6 y 2 de ancho sobre alto, y hasta 2200 px de ancho. Un diagrama más ancho se reduce a la mitad en pantalla y el texto se vuelve ilegible | `verificar_salidas.py` (V03) |
