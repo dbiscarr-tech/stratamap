@@ -52,7 +52,7 @@ def limpiar_enlaces():  # runs before the temporary folder is removed, so that i
             p = Path(raiz) / n
             if p.is_symlink():
                 p.unlink()
-            elif p.is_dir():
+            elif p.is_dir() and p.stat().st_uid == os.getuid():
                 p.chmod(p.stat().st_mode | stat.S_IRWXU)
 
 atexit.register(limpiar_enlaces)
@@ -62,6 +62,17 @@ try:
 except (shutil.Error, OSError) as error:
     sys.exit(f"FAIL: no se pudo copiar el modelo (¿un archivo especial o sin permiso de lectura?): {str(error)[:300]}")
 w.chmod(0o755)
+
+# The containers run as their own users, not as the person exporting. The output folders are created here, so they
+# belong to that person, and are open to the container; nothing else in the copy is. The parent folder is private.
+for sub in SALIDAS:
+    (w / sub).mkdir()
+    (w / sub).chmod(0o777)
+
+def reescribir(f, texto):
+    """A file written by a container belongs to another user on Linux: replace it instead of writing into it."""
+    f.unlink()
+    f.write_text(texto, encoding="utf-8")
 
 def solo_archivos():
     """The container may leave anything behind: links, pipes or folders that cannot be listed. Accept plain files and
@@ -97,7 +108,7 @@ if any(x.get("tag") == "Relationship" and x.get("dashed") is False for x in esti
     for f in (w / "puml").glob("*.puml"):
         t = f.read_text(encoding="utf-8")
         t2 = re.sub(r"(  // Relationship\n  \.[^ ]+ \{\n(?:    [^\n]*\n)*?)    LineStyle: \d+-\d+;\n", r"\1", t)
-        f.write_text(t2, encoding="utf-8")
+        reescribir(f, t2)
 # The exporter derives very tight spacing from `autolayout` (about 6 to 44 px): boxes and arrow labels crowd each other.
 # Raise it to a minimum here, so no model has to be edited; a larger value set by the model is kept.
 for f in (w / "puml").glob("*.puml"):
@@ -107,7 +118,7 @@ for f in (w / "puml").glob("*.puml"):
     horizontal = re.search(r"(?m)^left to right direction$", t)
     for clave, minimo in (("nodesep", 25), ("ranksep", 55)) if horizontal else (("nodesep", 35), ("ranksep", 40)):
         t = re.sub(rf"(?m)^skinparam {clave} (\d{{1,6}})$", lambda m: f"skinparam {clave} {max(int(m[1]), minimo)}", t)
-    f.write_text(t, encoding="utf-8")
+    reescribir(f, t)
 # A dashed border alone does not say why: add the state in words (the tags travel inside each stereotype), and put
 # level, source, review date and state inside the image, so a copy of it does not lose them.
 modelo = json.load(open(w / "json" / "workspace.json", encoding="utf-8"))
@@ -149,9 +160,8 @@ for f in (w / "puml").glob("*.puml"):
            f"Revisado: {limpio(props['revisado'])}" if props.get("revisado") else "",
            f"Estado: {limpio(props.get('estado') or 'borrador')}"]
     t = re.sub(r"(?m)^@enduml", lambda _: f"skinparam footerFontSize 14\nfooter {' · '.join(p for p in pie if p)}\n@enduml", t, count=1)
-    f.write_text(t, encoding="utf-8")
+    reescribir(f, t)
 # The legend image Structurizr generates is as big as the diagram and repeats what a line of text says: not kept.
-(w / "puml").mkdir(exist_ok=True)
 for f in (w / "puml").glob("*-key.*"):
     f.unlink()
 run("docker", "run", "--rm", "--network", "none", "-v", f"{w}/puml:/data", PUML, "-tsvg", "/data")

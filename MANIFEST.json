@@ -33,7 +33,7 @@
   "scripts/drawio_desde_json.py": "591de0669bf47a5e5335f2904bf4a15c4851a26c4c079bfa7990072e4462d996",
   "scripts/entregar_en_repo.py": "9694a9cdaffa0e232156e98f8ee3b3560346fe33e1ada8bb4163b96974748007",
   "scripts/exportar_drawio.py": "971ab8a2a75b2b552f0580f1e97789603d0f1209ce92f06a653df4f27a7b0c6f",
-  "scripts/exportar_structurizr.py": "6bab513f9e8157e54d8f04a41331172a664ab25499fd9b4cd5e7b6acd1a5f63b",
+  "scripts/exportar_structurizr.py": "bc5cb9897c451e48be61cd52e14e11dd45be5f5911296c77b3a9475b398c1771",
   "scripts/lint_diagramas.py": "ce014b0f075e21ce246d871c20f795963eb466af951f5d3f37c8a8c4d3da09b8",
   "scripts/mermaid-check/chk.mjs": "ba41b11551bcb57db23f5f725061ab5a97ffa6f8fd737ab12570d64475eb8673",
   "scripts/mermaid-check/package-lock.json": "386945a9e2c0d6803f375f539cc9317ab3323913cfdd194e69dc545a450274fb",
