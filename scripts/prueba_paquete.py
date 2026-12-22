@@ -330,6 +330,26 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(["bash", str(origen / "instalar.sh"), "--repo", str(tmp / "repo-manifiesto")])
     caso("--repo tampoco copia archivos locales", r.returncode == 0 and (tmp / "repo-manifiesto/tools/stratamap/scripts").is_dir()
          and not (tmp / "repo-manifiesto/tools/stratamap/scripts/secreto.local").exists(), r.stderr[-200:])
+    # nothing is written through a link, the installed copy can be verified and no local path is left in it
+    ajeno = tmp / "ajeno"; ajeno.mkdir(); rl = tmp / "repo-enlace"; rl.mkdir(); os.symlink(ajeno, rl / "tools")
+    r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(rl)])
+    caso("no instala a través de un enlace", r.returncode != 0 and not any(ajeno.iterdir()), r.stdout + r.stderr)
+    ra = tmp / "repo-agente"; ra.mkdir(); (ajeno / "reglas.md").write_text("intacto\n"); os.symlink(ajeno / "reglas.md", ra / "AGENTS.md")
+    r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(ra), "--agente", "agents"])
+    caso("un adaptador no escribe fuera del repositorio", (ajeno / "reglas.md").read_text() == "intacto\n", r.stdout + r.stderr)
+    ri = tmp / "repo-limpio"; ri.mkdir(); (ri / "tools/stratamap").mkdir(parents=True); (ri / "tools/stratamap/viejo.py").write_text("x")
+    r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(ri)])
+    copia = ri / "tools/stratamap"
+    caso("avisa de archivos de una instalación anterior", "viejo.py" in r.stderr and (copia / "viejo.py").exists(), r.stderr)
+    (copia / "viejo.py").unlink()
+    r = correr(PY + [str(copia / "scripts/doctor.py"), "--manifiesto", str(copia)])
+    caso("la copia de --repo se puede verificar", r.returncode == 0, r.stdout + r.stderr)
+    caso("la marca de instalación no guarda rutas", str(RAIZ) not in (copia / ".instalado").read_text())
+    # the exporter refuses links among its outputs before running anything
+    el = tmp / "exp-enlace"; (el / "puml").mkdir(parents=True); (el / "workspace.dsl").write_text("workspace {}")
+    os.symlink(ajeno / "reglas.md", el / "puml/a.puml")
+    r = correr(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(el)])
+    caso("el exportador rechaza un enlace entre sus salidas", r.returncode != 0 and "enlace" in r.stderr, r.stdout + r.stderr)
     # spacing by direction, without Docker: a stand-in `docker` does nothing and the exporter rewrites the seeded files
     exp = tmp / "exp"; (exp / "json").mkdir(parents=True); (exp / "puml").mkdir(); (tmp / "bin").mkdir()
     shutil.copy2(RAIZ / "ejemplos/demo-biblioteca/workspace.json", exp / "json/workspace.json")

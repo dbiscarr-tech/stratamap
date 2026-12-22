@@ -27,6 +27,14 @@ else
   RAIZ="$DESTINO/stratamap"; QUE="."
   [ -z "$AGENTE" ] || [ "$AGENTE" = "claude" ] || { echo "Sin --repo solo se instala como skill de Claude (carpeta --destino); para otro agente usa --repo." >&2; exit 2; }
 fi
+# A link inside the target would make the installer write somewhere else: refuse before touching anything.
+if [ -n "$REPO" ]; then ENLACES=("$REPO/tools" "$RAIZ"); else ENLACES=("$RAIZ"); fi
+for c in "${ENLACES[@]}"; do
+  [ ! -L "$c" ] || { echo "$c es un enlace simbólico: no se instala a través de él. Indica la carpeta real." >&2; exit 1; }
+done
+if [ -d "$RAIZ" ] && [ -n "$(find "$RAIZ" -type l -not -path '*/node_modules/*' -print -quit)" ]; then
+  echo "$RAIZ contiene enlaces simbólicos: no se instala. Revísalos y bórralos." >&2; exit 1
+fi
 if [ -f "$RAIZ/.instalado" ]; then
   ACTUAL="$(sed -n 's/^version=//p' "$RAIZ/.instalado")"
   if [ "$ACTUAL" != "$VERSION" ] && [ "$FORZAR" -ne 1 ]; then
@@ -51,7 +59,7 @@ import json, shutil, sys
 from pathlib import Path
 origen, raiz, que = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3].split()
 archivos = list(json.loads((origen / "MANIFEST.json").read_text())["archivos"]) + ["MANIFEST.json"]
-if que != ["."]:  # --repo installs a subset, without MANIFEST.json
+if que != ["."]:  # --repo installs a subset: it gets a manifest of exactly that subset, so it can be verified too
     archivos = [a for a in archivos if a.split("/")[0] in que]
 for a in archivos:
     s, d = origen / a, raiz / a
@@ -60,11 +68,21 @@ for a in archivos:
         continue
     d.unlink(missing_ok=True)  # a read-only or symlinked file is replaced, not written through
     shutil.copy2(s, d)
+if que != ["."]:
+    todo = json.loads((origen / "MANIFEST.json").read_text())
+    todo["archivos"] = {a: h for a, h in todo["archivos"].items() if a.split("/")[0] in que}
+    (raiz / "MANIFEST.json").write_text(json.dumps(todo, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+# leftovers of an earlier install are reported, never deleted
+propios = set(archivos) | {"MANIFEST.json", ".instalado"}
+sobran = sorted(str(p.relative_to(raiz)) for p in raiz.rglob("*") if p.is_file() and str(p.relative_to(raiz)) not in propios
+                and not {".git", "node_modules", "__pycache__"} & set(p.relative_to(raiz).parts))
+if sobran:
+    print(f"Aviso: {len(sobran)} archivo(s) en {raiz} no son de esta versión y no se borran: {', '.join(sobran[:5])}", file=sys.stderr)
 PY
 if [ -e "$RAIZ/.git" ]; then
   echo "Aviso: $RAIZ tiene una carpeta .git (la dejó una instalación anterior desde un clon, o el clon está ahí). Si no la usas, bórrala tú: puede guardar el historial y la dirección del remoto." >&2
 fi
-printf 'version=%s\nfecha=%s\norigen=%s\n' "$VERSION" "$(date +%Y-%m-%d)" "$ORIGEN" > "$RAIZ/.instalado"
+printf 'version=%s\nfecha=%s\n' "$VERSION" "$(date +%Y-%m-%d)" > "$RAIZ/.instalado"  # no local paths: it gets committed
 if [ -n "$REPO" ] && [ -n "$AGENTE" ]; then
   python3 -I "$ORIGEN/scripts/adaptadores.py" "$REPO" "$AGENTE"
 fi

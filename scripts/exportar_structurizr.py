@@ -22,6 +22,13 @@ def run(*cmd):
         sys.exit(f"FAIL: {' '.join(cmd[-4:])}\n{r.stdout}{r.stderr}")
     return r.stdout
 
+# The model may come from a third party: a link among the outputs would make this script, or the container, write
+# outside the folder.
+for sub in ("json", "mermaid", "puml"):
+    carpeta = d / sub
+    enlaces = [carpeta] if carpeta.is_symlink() else [p for p in carpeta.rglob("*") if p.is_symlink()]
+    if enlaces:
+        sys.exit(f"FAIL: {enlaces[0].relative_to(d)} es un enlace simbólico; bórralo y vuelve a exportar")
 base = ["docker", "run", "--rm", "--network", "none", "-v", f"{d}:/usr/local/structurizr", CLI]
 run(*base, "validate", "-workspace", "workspace.dsl")
 for fmt, out in (("json", "json"), ("mermaid", "mermaid"), ("plantuml", "puml")):
@@ -42,7 +49,7 @@ for f in (d / "puml").glob("*.puml"):
     # Minimum on screen: 55 px (levels) or 35 px (siblings) horizontally, 40 px (levels) or 25 px (siblings) vertically.
     horizontal = re.search(r"(?m)^left to right direction$", t)
     for clave, minimo in (("nodesep", 25), ("ranksep", 55)) if horizontal else (("nodesep", 35), ("ranksep", 40)):
-        t = re.sub(rf"(?m)^skinparam {clave} (\d+)$", lambda m: f"skinparam {clave} {max(int(m[1]), minimo)}", t)
+        t = re.sub(rf"(?m)^skinparam {clave} (\d{{1,6}})$", lambda m: f"skinparam {clave} {max(int(m[1]), minimo)}", t)
     f.write_text(t, encoding="utf-8")
 # A dashed border alone does not say why: add the state in words (the tags travel inside each stereotype), and put
 # level, source, review date and state inside the image, so a copy of it does not lose them.

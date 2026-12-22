@@ -59,6 +59,10 @@ def escribir_propio(f, texto, dry):
 
 
 def guardar(f, texto, dry, que):
+    # an instructions file may be a link (AGENTS.md -> CLAUDE.md is common); one that leaves the repository is refused
+    if not f.resolve().is_relative_to(RAIZ_REPO):
+        print(f"  OMITIDO {f}: es un enlace que sale del repositorio")
+        return
     if f.exists() and f.read_text() == texto:
         print(f"  igual   {f}")
         return
@@ -80,7 +84,9 @@ def skill_puntero():
 
 
 def generar(repo, agentes, dry):
+    global RAIZ_REPO
     r = Path(repo)
+    RAIZ_REPO = r.resolve()
     for a in agentes:
         print(f"[{a}]")
         if a == "claude":
