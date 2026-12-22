@@ -28,7 +28,7 @@ No se copian las imágenes de terceros: se enlazan.
 
 ## Tamaño de letra
 
-La letra de cajas y flechas es de 20 (`fontSize` en la plantilla). Con 24, el valor por defecto de Structurizr, se ve grande respecto de las formas y las descripciones se cortan en dos líneas.
+La letra de cajas, flechas y marcos es de 20 (`fontSize` en la plantilla). Con 24, el valor por defecto de Structurizr, se ve grande respecto de las formas y las descripciones largas se cortan en dos líneas.
 
 ## Tablas
 
