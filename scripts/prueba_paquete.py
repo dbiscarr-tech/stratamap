@@ -150,6 +150,38 @@ with tempfile.TemporaryDirectory() as tmp:
     vacia = tmp / "vacia"; vacia.mkdir()
     mencion = tmp / "mencion"; mencion.mkdir()
     (mencion / "a.md").write_text("Los diagramas usan ```mermaid``` en el texto.\n")
+    ver = str(RAIZ / "scripts/verificar_salidas.py")
+    NS = 'xmlns="http://www.w3.org/2000/svg"'
+    for i, cuerpo in enumerate(("<image href='https://x.test/a.png'/>", '<image href="//x.test/a.png"/>', '<image href="logo.png"/>',
+                                '<style>@import url(https://x.test/a.css);</style>', '<script>alert(1)</script>', '<rect onload="x()"/>',
+                                '<a href="https://x.test/?drawio.com/doc"><text>x</text></a>', '<a href="java&#9;script:x()"><text>x</text></a>',
+                                '<rect style="fill:url(https://x.test/a)"/>', '<set attributeName="href" to="x"/>', '<rect')):
+        d = tmp / f"v01-{i}"; d.mkdir(); (d / "a.svg").write_text(f"<svg {NS}>{cuerpo}</svg>")
+        r = correr(PY + [ver, str(d)])
+        caso(f"V01 FALLA con {cuerpo[:45]}", r.returncode == 1 and "V01" in r.stdout, r.stdout + r.stderr)
+    d = tmp / "v01-bueno"; d.mkdir()
+    (d / "a.svg").write_text(f'<svg {NS}><style>a{{fill:url(#g)}}</style><image href="data:image/png;base64,AA=="/><use href="#g"/>'
+                             '<a href="L2.md"><text>x</text></a><a href="https://www.drawio.com/doc/faq"><text>y</text></a></svg>')
+    r = correr(PY + [ver, str(d)])
+    caso("V01 acepta lo que va dentro del archivo", r.returncode == 0, r.stdout + r.stderr)
+    (d / "B.SVG").write_text("")
+    r = correr(PY + [ver, str(d)])
+    caso("un .SVG vacío se revisa y FALLA", r.returncode == 1 and "B.SVG" in r.stdout, r.stdout)
+    (tmp / "enlazado").mkdir(); (tmp / "enlazado" / "a.svg").write_text(f"<svg {NS}/>"); os.symlink(d, tmp / "enlazado" / "otra")
+    r = correr(PY + [ver, str(tmp / "enlazado")])
+    caso("una carpeta enlazada FALLA", r.returncode == 1 and "enlace" in r.stdout, r.stdout)
+    r = correr(PY + [ver, str(tmp / "enlazado"), "--sin-mermiad"])
+    caso("una opción mal escrita FALLA", r.returncode == 1 and "desconocida" in r.stdout, r.stdout)
+
+    # the hook must run even when the only staged file has an accent in its name
+    g = tmp / "gancho"; (g / "docs/arquitectura-por-capas").mkdir(parents=True); (g / "tools/stratamap/scripts").mkdir(parents=True)
+    (g / "tools/stratamap/scripts/verificar_paquete.py").write_text("raise SystemExit(1)\n")
+    (g / "docs/arquitectura-por-capas/función.md").write_text("x\n", encoding="utf-8")
+    for orden in (["init", "-q"], ["add", "docs"]):
+        subprocess.run(["git", "-C", str(g), *orden], check=True)
+    r = subprocess.run(["bash", str(RAIZ / "ci/pre-commit.sh")], cwd=g, capture_output=True, text=True)
+    caso("el gancho corre con un nombre con tilde", r.returncode == 1 and "no pasa la verificación" in r.stderr, r.stdout + r.stderr)
+
     solo = tmp / "solo-mermaid"; solo.mkdir()
     (solo / "a.md").write_text("```mermaid\nflowchart LR\n  a -->\n```\n")
     paquete = tmp / "sin-diagramas"; paquete.mkdir(); (paquete / "inventario.json").write_text("{}")
