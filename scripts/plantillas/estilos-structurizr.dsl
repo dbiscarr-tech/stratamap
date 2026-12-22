@@ -50,6 +50,7 @@
                 color #b45309
             }
             element "Group" {
+                fontSize 20
                 stroke #9ca3af
                 color #6b7280
                 strokeWidth 2
