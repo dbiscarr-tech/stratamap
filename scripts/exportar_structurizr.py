@@ -17,11 +17,11 @@ if not (d / "workspace.dsl").exists():
     sys.exit(f"No workspace.dsl in {d}")
 
 if sys.version_info < (3, 10):
-    sys.exit("Se necesita Python 3.10 o más")
+    sys.exit("Python 3.10 or newer is required")
 try:
     LIMITE = int(os.environ.get("STRATAMAP_LIMITE_SEGUNDOS", "600"))  # a model can loop forever inside the container
 except ValueError:
-    sys.exit("STRATAMAP_LIMITE_SEGUNDOS debe ser un número entero de segundos")
+    sys.exit("STRATAMAP_LIMITE_SEGUNDOS must be a whole number of seconds")
 MAXIMO = 50 * 1024 * 1024  # per output file: a model can create a huge one instantly, as a sparse file
 
 def run(*cmd):
@@ -34,7 +34,7 @@ def run(*cmd):
     except subprocess.TimeoutExpired:
         if nombre:
             subprocess.run(["docker", "rm", "-f", nombre], capture_output=True)
-        sys.exit(f"FAIL: el contenedor no terminó en {LIMITE} s")
+        sys.exit(f"FAIL: the container did not finish within {LIMITE} s")
     if r.returncode:
         sys.exit(f"FAIL: {' '.join(cmd[-4:])}\n{r.stdout}{r.stderr}")
     return r.stdout
@@ -46,7 +46,7 @@ for sub in SALIDAS:
     carpeta = d / sub
     enlaces = [carpeta] if carpeta.is_symlink() else [p for p in carpeta.rglob("*") if p.is_symlink()]
     if enlaces:
-        sys.exit(f"FAIL: {enlaces[0].relative_to(d)} es un enlace simbólico; bórralo y vuelve a exportar")
+        sys.exit(f"FAIL: {enlaces[0].relative_to(d)} is a symbolic link; delete it and export again")
 temporal = tempfile.TemporaryDirectory(prefix="stratamap-", ignore_cleanup_errors=True)
 w = Path(temporal.name).resolve() / "modelo"
 
@@ -64,7 +64,7 @@ try:
     shutil.copytree(d, w, symlinks=True, ignore=lambda carpeta, nombres: [
         n for n in nombres if n in (".git", "node_modules") or (Path(carpeta) == d and n in SALIDAS)])
 except (shutil.Error, OSError) as error:
-    sys.exit(f"FAIL: no se pudo copiar el modelo (¿un archivo especial o sin permiso de lectura?): {str(error)[:300]}")
+    sys.exit(f"FAIL: the model could not be copied (a special file or no read permission?): {str(error)[:300]}")
 w.chmod(0o755)
 
 for p in (w, *w.rglob("*")):  # the containers run as other users: readable whatever the umask; the parent is private
@@ -86,7 +86,7 @@ def solo_archivos():
     """The container may leave anything behind: links, pipes or folders that cannot be listed. Accept plain files and
     folders only, and check that everything could be listed, before this script reads a single one."""
     def rechazar(motivo):
-        sys.exit(f"FAIL: el modelo dejó en la exportación {motivo}: no se usa nada de ella")
+        sys.exit(f"FAIL: the model left {motivo} in the export: none of it is used")
     pendientes = [w / sub for sub in SALIDAS]
     while pendientes:
         ruta = pendientes.pop()
@@ -95,15 +95,15 @@ def solo_archivos():
             if stat.S_ISDIR(modo):
                 pendientes += [ruta / n for n in os.listdir(ruta)]
             elif stat.S_ISLNK(modo):
-                rechazar(f"un enlace simbólico ({ruta.relative_to(w)})")
+                rechazar(f"a symbolic link ({ruta.relative_to(w)})")
             elif not stat.S_ISREG(modo) or not modo & stat.S_IRUSR:
-                rechazar(f"un archivo especial o ilegible ({ruta.relative_to(w)})")
+                rechazar(f"a special or unreadable file ({ruta.relative_to(w)})")
             elif stat.S_ISREG(modo) and os.lstat(ruta).st_size > MAXIMO:
-                rechazar(f"un archivo de más de {MAXIMO // (1024 * 1024)} MB ({ruta.relative_to(w)})")
+                rechazar(f"a file larger than {MAXIMO // (1024 * 1024)} MB ({ruta.relative_to(w)})")
         except FileNotFoundError:
             continue
         except OSError:
-            rechazar(f"una carpeta o archivo que no se puede revisar ({ruta.relative_to(w)})")
+            rechazar(f"a folder or file that cannot be checked ({ruta.relative_to(w)})")
 
 base = ["docker", "run", "--rm", "--network", "none", "-v", f"{w}:/usr/local/structurizr", CLI]
 run(*base, "validate", "-workspace", "workspace.dsl")
@@ -132,9 +132,27 @@ for f in (w / "puml").glob("*.puml"):
 # A dashed border alone does not say why: add the state in words (the tags travel inside each stereotype), and put
 # level, source, review date and state inside the image, so a copy of it does not lose them.
 modelo = json.load(open(w / "json" / "workspace.json", encoding="utf-8"))
-NIVELES = {"systemLandscapeViews": "Panorama", "systemContextViews": "Contexto", "containerViews": "Contenedores",
-           "componentViews": "Componentes", "deploymentViews": "Despliegue", "dynamicViews": "Secuencia"}
-niveles = {v.get("key"): nivel for clave, nivel in NIVELES.items() for v in modelo.get("views", {}).get(clave, [])}
+props = modelo.get("properties", {})
+# The words written into the image follow the model's `language` property ("en"; anything else is "es").
+# The tags and properties are recognised in both languages, so a model may use either one.
+IDIOMA = "en" if props.get("language") == "en" else "es"
+PALABRAS = {
+    "es": {"nivel": "Nivel", "fuente": "Fuente", "revisado": "Revisado", "estado": "Estado", "borrador": "borrador",
+           "por confirmar": "por confirmar", "propuesto": "propuesto",
+           "niveles": {"systemLandscapeViews": "Panorama", "systemContextViews": "Contexto",
+                       "containerViews": "Contenedores", "componentViews": "Componentes",
+                       "deploymentViews": "Despliegue", "dynamicViews": "Secuencia"}},
+    "en": {"nivel": "Level", "fuente": "Source", "revisado": "Reviewed", "estado": "Status", "borrador": "draft",
+           "por confirmar": "unconfirmed", "propuesto": "proposed",
+           "niveles": {"systemLandscapeViews": "Landscape", "systemContextViews": "Context",
+                       "containerViews": "Containers", "componentViews": "Components",
+                       "deploymentViews": "Deployment", "dynamicViews": "Sequence"}},
+}[IDIOMA]
+# Tag (in either language) -> the word written for it in the declared language.
+ETIQUETAS = {"unconfirmed": "por confirmar", "por confirmar": "por confirmar",
+             "proposed": "propuesto", "propuesto": "propuesto"}
+niveles = {v.get("key"): PALABRAS["niveles"][clave] for clave in PALABRAS["niveles"]
+           for v in modelo.get("views", {}).get(clave, [])}
 
 def limpio(valor):  # model text ends up in PlantUML source: keep it to one plain line
     return re.sub(r"[^\w .,:/()-]", "", str(valor))[:80].strip()
@@ -153,22 +171,26 @@ def estado_en_palabras(linea):
             etiquetas = base64.b64decode(m[1]).decode("utf-8", errors="replace").split(",")
         except ValueError:
             return linea
-        agregado = "".join(f"\\n«{p.lower()}»" for p in ("Por confirmar", "Propuesto") if p in etiquetas)
+        palabras = {ETIQUETAS[e.strip().lower()] for e in etiquetas if e.strip().lower() in ETIQUETAS}
+        agregado = "".join(f"\\n«{PALABRAS[p]}»" for p in ("por confirmar", "propuesto") if p in palabras)
         donde = m.start() if indice == 0 else m.end()  # just before the closing quote of the label
         return linea[:donde] + agregado + linea[donde:]
     return linea
 
-props = modelo.get("properties", {})
-fuente = " ".join(limpio(props[k]) for k in ("rama", "commit") if props.get(k))
+def propiedad(*claves):
+    return next((props[c] for c in claves if props.get(c)), "")
+
+fuente = " ".join(limpio(v) for v in (propiedad("branch", "rama"), propiedad("commit")) if v)
 for f in (w / "puml").glob("*.puml"):
     original = f.read_text(encoding="utf-8")
     if f.stem.endswith("-key") or re.search(r"(?m)^footer ", original):  # left over from an earlier export
         continue
     t = "\n".join(estado_en_palabras(l) for l in original.split("\n"))
     nivel = niveles.get(f.stem.removeprefix("structurizr-"))
-    pie = [f"Nivel: {nivel}" if nivel else "", f"Fuente: {fuente}" if fuente else "",
-           f"Revisado: {limpio(props['revisado'])}" if props.get("revisado") else "",
-           f"Estado: {limpio(props.get('estado') or 'borrador')}"]
+    revisado = limpio(propiedad("reviewed", "revisado"))
+    pie = [f"{PALABRAS['nivel']}: {nivel}" if nivel else "", f"{PALABRAS['fuente']}: {fuente}" if fuente else "",
+           f"{PALABRAS['revisado']}: {revisado}" if revisado else "",
+           f"{PALABRAS['estado']}: {limpio(propiedad('status', 'estado') or PALABRAS['borrador'])}"]
     t = re.sub(r"(?m)^@enduml", lambda _: f"skinparam footerFontSize 14\nfooter {' · '.join(p for p in pie if p)}\n@enduml", t, count=1)
     reescribir(f, t)
 # The legend image Structurizr generates is as big as the diagram and repeats what a line of text says: not kept.
@@ -181,14 +203,14 @@ for sub, extensiones in SALIDAS.items():
         if not f.is_file() or f.suffix not in extensiones or f.stem.endswith("-key"):
             continue
         if (d / sub).exists() and not (d / sub).is_dir():
-            sys.exit(f"FAIL: {sub} existe y no es una carpeta")
+            sys.exit(f"FAIL: {sub} exists and is not a folder")
         try:
             (d / sub).mkdir(exist_ok=True)
         except OSError as error:
-            sys.exit(f"FAIL: no se pudo crear {sub}/ (¿existe con otras mayúsculas?): {error}")
+            sys.exit(f"FAIL: could not create {sub}/ (does a folder exist with different capitals?): {error}")
         destino = d / sub / f.name
         if destino.is_symlink():
-            sys.exit(f"FAIL: {sub}/{f.name} es un enlace simbólico; bórralo y vuelve a exportar")
+            sys.exit(f"FAIL: {sub}/{f.name} is a symbolic link; delete it and export again")
         destino.unlink(missing_ok=True)
         shutil.copyfile(f, destino)
 limpiar_enlaces()  # before the removal, never after

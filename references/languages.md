@@ -76,6 +76,12 @@ language only decides the words a tool writes.
 | `Reviewed:`, `draft` | `Revisado:`, `borrador` |
 | Levels: `Landscape`, `Context`, `Containers`, `Components`, `Deployment`, `Sequence` | `Panorama`, `Contexto`, `Contenedores`, `Componentes`, `Despliegue`, `Secuencia` |
 
+## draw.io generator input
+
+`scripts/drawio_from_json.py` accepts English keys and values as aliases of the Spanish ones (`title`/`titulo`,
+`nodes`/`nodos`, `links`/`enlaces`…); if both are given, the Spanish one wins. `"language": "en"` writes the header and
+legend in English.
+
 ## Scripts and options
 
 The English name is the real file; the Spanish one stays as a shim until 2.0, so installed pipelines keep working.

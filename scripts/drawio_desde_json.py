@@ -3,6 +3,9 @@
 
 Usage: python3 -I scripts/drawio_desde_json.py datos.json salida.drawio
 
+The input accepts the English keys and values (title, nodes, risk...) as aliases of the Spanish ones, and an optional
+top-level "language": "en" to write the header and legend in English (anything else, or no key, means "es").
+
 The icon whitelist below was checked against draw.io's `img/lib/azure2` catalog
 (jgraph/drawio, src/main/webapp/img/lib/azure2). An icon that is not in the whitelist is
 an error: icon names must never be invented.
@@ -25,6 +28,32 @@ COLOR = {  # stroke, fill
 }
 ICON = 56
 HALO_W, HALO_H = 140, 140
+
+# English key -> the Spanish key the code reads. The Spanish key wins when both are present.
+ALIAS = {
+    "title": "titulo", "purpose": "proposito", "level": "nivel", "source": "fuente", "date": "fecha",
+    "status": "estado", "nodes": "nodos", "groups": "grupos", "links": "enlaces", "externals": "externos",
+    "keys": "claves", "width": "ancho", "height": "alto", "label": "etiqueta", "dashed": "punteado",
+    "fill": "relleno", "border": "borde", "icon": "icono", "service": "servicio", "name": "nombre",
+    "detail": "detalle", "from": "de", "to": "a", "points": "puntos", "shape": "forma",
+}
+# English value -> the Spanish value of the `estado` key (only where it is a state, not a text such as the meta status).
+VALORES = {"risk": "riesgo", "neutral": "neutro", "external": "externo", "inferred": "inferido"}
+LISTAS = ("grupos", "nodos", "externos", "enlaces")
+
+# Words written into the diagram, by declared language.
+PALABRAS = {
+    "es": {"proposito": "Propósito", "nivel": "Nivel", "fuente": "Fuente", "fecha": "Fecha", "estado": "Estado",
+           "leyenda": "<b>Leyenda</b><br>Borde rojo: hallazgo · borde verde: sin hallazgo · gris punteado: externo o "
+                      "por confirmar · flecha roja punteada: exposición riesgosa · flecha gris punteada: relación "
+                      "inferida de la configuración",
+           "claves": "Claves"},
+    "en": {"proposito": "Purpose", "nivel": "Level", "fuente": "Source", "fecha": "Date", "estado": "Status",
+           "leyenda": "<b>Legend</b><br>Red border: finding · green border: no finding · grey dashed: external or "
+                      "unconfirmed · red dashed arrow: risky exposure · grey dashed arrow: relation inferred from the "
+                      "configuration",
+           "claves": "Keys"},
+}
 
 
 class Doc:
@@ -51,16 +80,45 @@ class Doc:
         )
 
 
+def traducir(item, con_estado):
+    """Returns a copy of one JSON object with the English keys renamed (and the state values, if the object has one)."""
+    salida = {}
+    for clave, valor in item.items():
+        espanola = ALIAS.get(clave, clave)
+        if espanola != clave and espanola in item:  # both given: the Spanish key wins
+            continue
+        salida[espanola] = valor
+    if con_estado and isinstance(salida.get("estado"), str):
+        salida["estado"] = VALORES.get(salida["estado"], salida["estado"])
+    return salida
+
+
+def normalizar(d):
+    """Renames the English keys and values to the Spanish ones the drawing code reads. The input is not changed."""
+    salida = {}
+    for clave, valor in d.items():
+        espanola = ALIAS.get(clave, clave)
+        if espanola != clave and espanola in d:
+            continue
+        if espanola in LISTAS:
+            valor = [traducir(x, con_estado=True) for x in valor]
+        elif espanola == "meta":
+            valor = traducir(valor, con_estado=False)
+        salida[espanola] = valor
+    return salida
+
+
 def main(entrada, salida):
-    d = json.load(open(entrada, encoding="utf-8"))
+    d = normalizar(json.load(open(entrada, encoding="utf-8")))
     m = d["meta"]
+    t = PALABRAS["en" if d.get("language") == "en" else "es"]  # unknown languages are written in Spanish
     doc = Doc()
     ids = {}
 
     # Metadata box (purpose, scope, source, date): required on every diagram.
     meta = (
-        f"<b>{m['titulo']}</b><br>Propósito: {m['proposito']}<br>Nivel: {m['nivel']} · "
-        f"Fuente: {m['fuente']} · Fecha: {m['fecha']} · Estado: {m['estado']}"
+        f"<b>{m['titulo']}</b><br>{t['proposito']}: {m['proposito']}<br>{t['nivel']}: {m['nivel']} · "
+        f"{t['fuente']}: {m['fuente']} · {t['fecha']}: {m['fecha']} · {t['estado']}: {m['estado']}"
     )
     doc.add(meta, "rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#EEF4F7;strokeColor=#CDD6DF;fontSize=12;",
             20, 20, m["ancho"] - 40, 70)
@@ -73,12 +131,12 @@ def main(entrada, salida):
         ids[g["id"]] = doc.add(g["etiqueta"], style, g["x"], g["y"], g["w"], g["h"])
         if g.get("icono"):
             if g["icono"] not in ICONOS:
-                sys.exit(f"Ícono no verificado: {g['icono']}")
+                sys.exit(f"Icon not verified: {g['icono']}")
             doc.add("", f"image;aspect=fixed;html=1;image=img/lib/azure2/{g['icono']}.svg;", g["x"] + 8, g["y"] + 6, 28, 28)
 
     for n in d.get("nodos", []):
         if n["icono"] not in ICONOS:
-            sys.exit(f"Ícono no verificado: {n['icono']}")
+            sys.exit(f"Icon not verified: {n['icono']}")
         stroke, fill = COLOR[n.get("estado", "neutro")]
         dash = "dashed=1;" if n.get("estado") == "externo" else ""
         hx, hy = n["x"] - (HALO_W - ICON) // 2, n["y"] - 10
@@ -106,16 +164,14 @@ def main(entrada, salida):
     # Legend
     lx, ly = 20, m["alto"] - 96
     claves = d.get("claves", "")
-    doc.add("<b>Leyenda</b><br>Borde rojo: hallazgo · borde verde: sin hallazgo · gris punteado: externo o por confirmar · "
-            "flecha roja punteada: exposición riesgosa · flecha gris punteada: relación inferida de la configuración"
-            + (f"<br><b>Claves:</b> {claves}" if claves else ""),
+    doc.add(t["leyenda"] + (f"<br><b>{t['claves']}:</b> {claves}" if claves else ""),
             "rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#FFFFFF;strokeColor=#CDD6DF;fontSize=11;", lx, ly, m["ancho"] - 40, 76)
 
     xml = (f'<mxfile host="stratamap"><diagram name="{m["titulo"]}"><mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" '
            f'page="1" pageScale="1" pageWidth="{m["ancho"]}" pageHeight="{m["alto"]}" math="0" shadow="0"><root>'
            f'<mxCell id="0"/><mxCell id="1" parent="0"/>' + "".join(doc.cells) + "</root></mxGraphModel></diagram></mxfile>")
     open(salida, "w", encoding="utf-8").write(xml)
-    print(f"{salida}: {len(d.get('nodos', []))} nodos, {len(d.get('enlaces', []))} enlaces")
+    print(f"{salida}: {len(d.get('nodos', []))} nodes, {len(d.get('enlaces', []))} links")
 
 
 if __name__ == "__main__":

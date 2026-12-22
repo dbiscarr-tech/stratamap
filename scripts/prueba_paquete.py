@@ -349,7 +349,7 @@ with tempfile.TemporaryDirectory() as tmp:
     el = tmp / "exp-enlace"; (el / "puml").mkdir(parents=True); (el / "workspace.dsl").write_text("workspace {}")
     os.symlink(ajeno / "reglas.md", el / "puml/a.puml")
     r = correr(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(el)])
-    caso("el exportador rechaza un enlace entre sus salidas", r.returncode != 0 and "enlace" in r.stderr, r.stdout + r.stderr)
+    caso("el exportador rechaza un enlace entre sus salidas", r.returncode != 0 and "symbolic link" in r.stderr, r.stdout + r.stderr)
     ag2 = tmp / "repo-git-enlace"; (ag2 / ".git").mkdir(parents=True); (ag2 / ".git/config").write_text("[core]\n"); os.symlink(".git/config", ag2 / "AGENTS.md")
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(ag2), "--agente", "agents"])
     caso("un adaptador no escribe dentro de .git", (ag2 / ".git/config").read_text() == "[core]\n" and "sin escribir" in r.stderr, r.stdout + r.stderr)
@@ -411,14 +411,49 @@ if "export" in a:
     r = subprocess.run(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(exp)], capture_output=True, text=True,
                        env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
     caso("un enlace creado durante la exportación no toca nada fuera",
-         r.returncode != 0 and "enlace" in r.stderr and sorted(p.name for p in ajeno.iterdir()) == antes, r.stdout[-200:] + r.stderr[-200:])
-    for modo, texto in (("enorme", "más de 50 MB"), ("tuberia", "especial"), ("ilegible", "no se puede revisar" if os.geteuid() else "enlace")):
+         r.returncode != 0 and "symbolic link" in r.stderr and sorted(p.name for p in ajeno.iterdir()) == antes, r.stdout[-200:] + r.stderr[-200:])
+    for modo, texto in (("enorme", "larger than 50 MB"), ("tuberia", "special"), ("ilegible", "cannot be checked" if os.geteuid() else "symbolic link")):
         (exp / "trampa").write_text(modo)
         r = subprocess.run(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(exp)], capture_output=True, text=True, timeout=60,
                            env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
         nombre = {"enorme": "gigante", "tuberia": "con una tubería", "ilegible": "que no se puede listar"}[modo]
         caso(f"el exportador rechaza una salida {nombre}",
              r.returncode != 0 and texto in r.stderr, r.stdout[-200:] + r.stderr[-300:])
+    # a model with language "en" gets its footer and state words in English; without it they stay Spanish (above)
+    modelo_en = json.loads((semillas / "json/workspace.json").read_text(encoding="utf-8"))
+    modelo_en.setdefault("properties", {})["language"] = "en"
+    (semillas / "json/workspace.json").write_text(json.dumps(modelo_en), encoding="utf-8")
+    exp_en = tmp / "exp-en"; exp_en.mkdir(); (exp_en / "workspace.dsl").write_text("workspace {}")
+    r = subprocess.run(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(exp_en)], capture_output=True, text=True,
+                       env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
+    ctx_en = (exp_en / "puml/structurizr-Contexto.puml").read_text(encoding="utf-8") if (exp_en / "puml/structurizr-Contexto.puml").exists() else ""
+    caso("con language en el pie y las palabras van en inglés",
+         "footer Level: Context" in ctx_en and "Status: " in ctx_en and "Reviewed: " in ctx_en
+         and "«unconfirmed»" in ctx_en and "«proposed»" in ctx_en and "Nivel:" not in ctx_en and "«por confirmar»" not in ctx_en,
+         r.stdout[-200:] + r.stderr[-300:] + ctx_en)
+    # drawio: English keys and values give the same drawing as the Spanish ones; language "en" writes English words
+    dd = tmp / "dibujo"; dd.mkdir()
+    es_json = {"meta": {"titulo": "T", "proposito": "P", "nivel": "Contexto", "fuente": "main", "fecha": "2026-01-01",
+                        "estado": "borrador", "ancho": 900, "alto": 700},
+               "grupos": [{"id": "g1", "etiqueta": "Grupo", "x": 10, "y": 100, "w": 300, "h": 200, "estado": "riesgo"}],
+               "nodos": [{"id": "n1", "icono": "compute/Virtual_Machine", "estado": "externo", "servicio": "VM", "nombre": "vm1", "x": 100, "y": 150}],
+               "externos": [{"id": "x1", "etiqueta": "Ext", "forma": "cloud", "estado": "externo", "x": 500, "y": 100, "w": 120, "h": 60}],
+               "enlaces": [{"de": "n1", "a": "x1", "etiqueta": "usa", "estado": "riesgo", "puntos": [[1, 2]]}]}
+    en_json = {"meta": {"title": "T", "purpose": "P", "level": "Contexto", "source": "main", "date": "2026-01-01",
+                        "status": "borrador", "width": 900, "height": 700},
+               "groups": [{"id": "g1", "label": "Grupo", "x": 10, "y": 100, "w": 300, "h": 200, "status": "risk"}],
+               "nodes": [{"id": "n1", "icon": "compute/Virtual_Machine", "estado": "external", "service": "VM", "name": "vm1", "x": 100, "y": 150}],
+               "externals": [{"id": "x1", "label": "Ext", "shape": "cloud", "estado": "external", "x": 500, "y": 100, "w": 120, "h": 60}],
+               "links": [{"from": "n1", "to": "x1", "label": "usa", "estado": "risk", "points": [[1, 2]]}]}
+    dibujo = RAIZ / "scripts/drawio_desde_json.py"
+    for nombre, datos in (("es", es_json), ("en", en_json), ("en-idioma", {**en_json, "language": "en"})):
+        (dd / f"{nombre}.json").write_text(json.dumps(datos), encoding="utf-8")
+        correr(PY + [str(dibujo), str(dd / f"{nombre}.json"), str(dd / f"{nombre}.drawio")])
+    caso("drawio: las claves y valores en inglés dan el mismo dibujo",
+         (dd / "es.drawio").exists() and (dd / "es.drawio").read_bytes() == (dd / "en.drawio").read_bytes(), "")
+    en_txt = (dd / "en-idioma.drawio").read_text(encoding="utf-8") if (dd / "en-idioma.drawio").exists() else ""
+    caso("drawio: con language en el encabezado y la leyenda van en inglés",
+         "Purpose: P" in en_txt and "Legend" in en_txt and "Propósito" not in en_txt, en_txt[:300])
     nodo = json.loads((RAIZ / "ejemplos/demo-biblioteca/workspace.json").read_text(encoding="utf-8"))
     nodo["model"]["deploymentNodes"] = [{"id": "900", "name": "Servidor suelto", "tags": "Element,Deployment Node"}]
     estilos = nodo["views"]["configuration"]["styles"]
