@@ -155,7 +155,11 @@ with tempfile.TemporaryDirectory() as tmp:
     for i, cuerpo in enumerate(("<image href='https://x.test/a.png'/>", '<image href="//x.test/a.png"/>', '<image href="logo.png"/>',
                                 '<style>@import url(https://x.test/a.css);</style>', '<script>alert(1)</script>', '<rect onload="x()"/>',
                                 '<a href="https://x.test/?drawio.com/doc"><text>x</text></a>', '<a href="java&#9;script:x()"><text>x</text></a>',
-                                '<rect style="fill:url(https://x.test/a)"/>', '<set attributeName="href" to="x"/>', '<rect')):
+                                '<rect style="fill:url(https://x.test/a)"/>', '<set attributeName="href" to="x"/>', '<rect',
+                                '<foreignObject><iframe xmlns="http://www.w3.org/1999/xhtml" srcdoc="x"/></foreignObject>',
+                                '<foreignObject><img xmlns="http://www.w3.org/1999/xhtml" srcset="//x.test/a 1x"/></foreignObject>',
+                                '<style>a{background:url(" http://x.test/a")}</style>', '<style>a{background:image-set("//x.test/a" 1x)}</style>',
+                                '<a href="/&#92;x.test/"><text>x</text></a>', '<use href="data:image/svg+xml,x"/>')):
         d = tmp / f"v01-{i}"; d.mkdir(); (d / "a.svg").write_text(f"<svg {NS}>{cuerpo}</svg>")
         r = correr(PY + [ver, str(d)])
         caso(f"V01 FALLA con {cuerpo[:45]}", r.returncode == 1 and "V01" in r.stdout, r.stdout + r.stderr)
@@ -164,6 +168,14 @@ with tempfile.TemporaryDirectory() as tmp:
                              '<a href="L2.md"><text>x</text></a><a href="https://www.drawio.com/doc/faq"><text>y</text></a></svg>')
     r = correr(PY + [ver, str(d)])
     caso("V01 acepta lo que va dentro del archivo", r.returncode == 0, r.stdout + r.stderr)
+    (d / "c.svg").write_text(f'<svg {NS} aria-label="parse_url(s)" content="getUrl(id)"/>', encoding="utf-8")
+    r = correr(PY + [ver, str(d)])
+    caso("V01 no confunde un nombre con url( con un estilo", r.returncode == 0, r.stdout + r.stderr)
+    for nombre, datos in (("en UTF-16", f'<?xml version="1.0"?><svg {NS}/>'.encode("utf-16")), ("con node_modules", None)):
+        u = tmp / f"v01 {nombre}"; u.mkdir(); (u / "ok.svg").write_text(f"<svg {NS}/>")
+        (u / "a.svg").write_bytes(datos) if datos else (u / "node_modules").mkdir()
+        r = correr(PY + [ver, str(u)])
+        caso(f"V01 FALLA {nombre}", r.returncode == 1 and "FAIL" in r.stdout, r.stdout + r.stderr)
     (d / "B.SVG").write_text("")
     r = correr(PY + [ver, str(d)])
     caso("un .SVG vacío se revisa y FALLA", r.returncode == 1 and "B.SVG" in r.stdout, r.stdout)

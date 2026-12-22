@@ -7,9 +7,5 @@ cd "$(git rev-parse --show-toplevel)"
 git diff --cached --quiet -- docs/arquitectura-por-capas && exit 0
 T=tools/stratamap/scripts
 python3 -I "$T/verificar_paquete.py" docs/arquitectura-por-capas --fuente . || { echo "pre-commit: el paquete de documentación no pasa la verificación." >&2; exit 1; }
-opcion=""
-if [ ! -d "$T/mermaid-check/node_modules" ]; then
-  opcion="--sin-mermaid"
-  echo "pre-commit: Mermaid no se revisa (falta npm install en $T/mermaid-check)." >&2
-fi
-python3 -I "$T/verificar_salidas.py" docs/arquitectura-por-capas $opcion || { echo "pre-commit: las salidas no pasan la verificación." >&2; exit 1; }
+# without `npm install` in mermaid-check/ the SVG files are still checked, and a package with Mermaid fails saying so
+python3 -I "$T/verificar_salidas.py" docs/arquitectura-por-capas || { echo "pre-commit: las salidas no pasan la verificación." >&2; exit 1; }

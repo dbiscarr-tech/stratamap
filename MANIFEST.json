@@ -1,7 +1,7 @@
 {
  "version": "0.7.1",
  "archivos": {
-  "CHANGELOG.md": "8943fc886504c18bfb3ae090d9d5c2e56b614ffba8ce398b182dd33714f5de9a",
+  "CHANGELOG.md": "4cb35bfc2fad1a4634805962cead4ae5bcb79d92d81e75d38a439ecd976ec125",
   "LICENSE": "a20c633dc18f8c71166ae1138515ebe4a90bce76c03e0af466ec6c6146a8b3c9",
   "README.md": "4c9f95f6b2134559d90d5872682798707a65e6a8647963ec5750f6a1b4def81b",
   "SKILL.md": "36d64c4ac8069f66682dce47add8ffbe4f40eb7777f0485410f67623568bd862",
@@ -9,7 +9,7 @@
   "ci/azure-pipelines.yml": "2d94ba51561fb6a25b2eefa73bdc211409fc84fe46d59d02132fdcff659b9e11",
   "ci/forgejo-actions.yml": "5ea4e3a34ca857650bed20f62fa340a42fbe37f298703fad518a8f46065144a4",
   "ci/github-actions.yml": "5428431b7a87f70708057d2aba7f61bc178271ffbd4fad1732b61df8e36f1342",
-  "ci/pre-commit.sh": "ae61f9d98bf0ac58a4a053248b9af17866429bd8ff152529f23e42c6be88d9ec",
+  "ci/pre-commit.sh": "4e7c0c121c16ebac15ab12e9f60512351163be3c25860b8ca2568feab760ade0",
   "ejemplos/demo-biblioteca/L1-funcion.md": "e3236a9a9fd42225f746c951564aea151d2deb8ebc87cce39ecaaaa554523154",
   "ejemplos/demo-biblioteca/L2-aplicacion.md": "4dcac655a44b61bd13911a6606ab8b5672f74441b3bd41d417ac23e22adf9563",
   "ejemplos/demo-biblioteca/README.md": "69cccacaba638669e7b720265698b4e8ad7d951617e033f4ef695dad9e0fa3c4",
@@ -35,12 +35,12 @@
   "scripts/exportar_drawio.py": "971ab8a2a75b2b552f0580f1e97789603d0f1209ce92f06a653df4f27a7b0c6f",
   "scripts/exportar_structurizr.py": "1deb41cc5f21182d23c2b6f6cf07a39af258ebf8c6492fa18a9edaad1eb0b09e",
   "scripts/lint_diagramas.py": "ce014b0f075e21ce246d871c20f795963eb466af951f5d3f37c8a8c4d3da09b8",
-  "scripts/mermaid-check/chk.mjs": "02d3e30a2cb6080c78552b649c16bd34332c1cf63833ea4e60750a6ca61e2aa3",
+  "scripts/mermaid-check/chk.mjs": "35a2184281844f5f7c6e3c239f7f5437921844f52cfe4d66e629ad09945f9a7c",
   "scripts/mermaid-check/package-lock.json": "386945a9e2c0d6803f375f539cc9317ab3323913cfdd194e69dc545a450274fb",
   "scripts/mermaid-check/package.json": "08649ded125c2fd71abec6fd560423d960d51d45a235f04864a04d8f6be5c1f1",
   "scripts/plantillas/estilos-structurizr.dsl": "7c3bcd0118e03f0d29fefe7a406319de60728f1e6dd92a6428f96573071d29b7",
-  "scripts/prueba_paquete.py": "3900648b2a98ec3b12c5d1da13851df4314a8ea4776e67fa94688f38d227fa73",
+  "scripts/prueba_paquete.py": "88fbaabf927d8f50d5d8b8c20577c2014826d161bbdb51ec33c33931b373507b",
   "scripts/verificar_paquete.py": "409b1945bd0c6eacf894625b91800d9b1c4a62c032c2fb043501c5673ceae1ea",
-  "scripts/verificar_salidas.py": "e1bf5d02c0f7d5876d3e418320b4e2186d5866fd29ce97db38cb394e3f9c3823"
+  "scripts/verificar_salidas.py": "7970e40e90bdc2fae32d5b8eb4ff2f912f0e59151232e56ca3b17e22dcf4b840"
  }
 }

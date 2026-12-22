@@ -35,56 +35,93 @@ for base in objetivos:
     elif base.is_file():
         todos.append(base)
     else:
-        for raiz, carpetas, nombres in os.walk(base):
+        def ilegible(error):
+            global fallos
+            fallos += 1; print(f"FAIL: no se puede leer {error.filename}")
+        for raiz, carpetas, nombres in os.walk(base, onerror=ilegible):
+            if "node_modules" in carpetas:  # dependencies do not belong in documentation, and nothing there is reviewed
+                carpetas.remove("node_modules"); fallos += 1
+                print(f"FAIL: {rel(Path(raiz) / 'node_modules')} no debe estar en la documentación")
             for n in carpetas + nombres:
                 q = Path(raiz) / n
-                if q.is_symlink() and "node_modules" not in q.parts:
+                if q.is_symlink():
                     fallos += 1; print(f"FAIL: {rel(q)} es un enlace simbólico y no se revisa")
             todos += [Path(raiz) / n for n in nombres if not (Path(raiz) / n).is_symlink()]
 
 def archivos(*extensiones):
-    return [p for p in todos if p.suffix.lower() in extensiones and "node_modules" not in p.parts]
+    return [p for p in todos if p.suffix.lower() in extensiones]
 
 svgs = archivos(".svg")
 
-# V01: an SVG must be well formed, carry no script and load nothing from outside itself.
+# V01: an SVG must be well formed UTF-8, carry no script and load nothing from outside itself. It is an allow list
+# (what PlantUML, draw.io and Mermaid write): anything else fails, so a new trick does not need a new rule.
+ELEMENTOS = set("""svg g defs symbol use a path rect ellipse circle line polyline polygon text tspan textpath title desc
+    metadata style switch foreignobject image lineargradient radialgradient stop marker clippath mask pattern filter
+    fegaussianblur feoffset femerge femergenode feflood fecomposite fecolormatrix feblend fedropshadow
+    div span br b i u s strike em strong font p ul ol li table tbody thead tfoot tr td th hr sub sup h1 h2 h3 h4 h5 h6
+    blockquote pre code small big center img""".split())
+ATRIBUTOS = set("""class id style transform transform-origin x y x1 y1 x2 y2 cx cy r rx ry dx dy width height d points
+    viewbox preserveaspectratio version zoomandpan contentstyletype content type lang space role target rel title alt
+    href src fill fill-opacity fill-rule stroke stroke-width stroke-dasharray stroke-dashoffset stroke-linecap
+    stroke-linejoin stroke-miterlimit stroke-opacity opacity color font-family font-size font-weight font-style
+    font-variant font-stretch text-anchor text-decoration dominant-baseline alignment-baseline baseline-shift
+    letter-spacing word-spacing textlength lengthadjust pointer-events requiredfeatures requiredextensions visibility
+    display overflow clip-path clip-rule mask filter marker marker-start marker-mid marker-end markerwidth
+    markerheight markerunits refx refy orient offset stop-color stop-opacity gradientunits gradienttransform
+    spreadmethod fx fy patternunits patterncontentunits patterntransform clippathunits maskunits maskcontentunits
+    filterunits primitiveunits in in2 result stddeviation flood-color flood-opacity mode operator values k1 k2 k3 k4
+    shape-rendering text-rendering image-rendering vector-effect paint-order cursor startoffset method spacing rotate
+    align valign face size bgcolor border cellpadding cellspacing colspan rowspan start nowrap""".split())
+CON_CSS = {"style", "fill", "stroke", "filter", "mask", "clip-path", "marker", "marker-start", "marker-mid",
+           "marker-end", "cursor", "color", "bgcolor"}
 AYUDA_DRAWIO = "https://www.drawio.com/doc/"  # help link draw.io adds to every export
 
 def destino_externo(etiqueta, valor):
-    v = re.sub(r"[\x00-\x20]", "", valor)  # browsers ignore blanks inside a scheme
-    if v.startswith("#") or v.lower().startswith("data:image/"):
+    v = re.sub(r"[\x00-\x20]", "", valor).replace("\\", "/")  # browsers ignore blanks and read \ as /
+    if v.startswith("#"):
         return False
+    if etiqueta in ("image", "img"):
+        return not v.lower().startswith("data:image/")
     if etiqueta != "a":
-        return True  # anything a viewer loads by itself must be inside the file
-    return not v.startswith(AYUDA_DRAWIO) and bool(re.match(r"(?:[A-Za-z][A-Za-z0-9+.-]*:|//|\\\\)", v))
+        return True
+    return not v.startswith(AYUDA_DRAWIO) and bool(re.match(r"(?:[A-Za-z][A-Za-z0-9+.-]*:|//)", v))
 
 def css_externo(css):
-    return bool(re.search(r"""@import|\\|url\(\s*['"]?(?!\s|['"]|#|data:)""", css, re.I))
+    if "\\" in css or re.search(r"@import|image-set\(|image\(|cross-fade\(|src\(", css, re.I):
+        return True
+    # every url() must point inside the file or carry its data
+    return any(not m.strip(" \t\r\n\f'\"").lower().startswith(("#", "data:"))
+               for m in re.findall(r"url\(([^)]*)", css, re.I))
 
 def problemas_svg(ruta):
-    t = ruta.read_text(encoding="utf-8-sig", errors="replace")
+    crudo = ruta.read_bytes()
+    try:
+        t = crudo.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return ["no está en UTF-8"]
+    declarada = re.match(r"""<\?xml[^>]*?encoding\s*=\s*["']([^"']+)""", t)
+    if "\x00" in t or (declarada and declarada[1].lower() != "utf-8"):
+        return ["no está en UTF-8"]
     if "<!ENTITY" in t:
         return ["declara entidades"]
     try:
-        raiz = ET.fromstring(ruta.read_bytes())
+        raiz = ET.fromstring(crudo)
     except (ET.ParseError, ValueError, LookupError) as e:
         return [f"no es un SVG legible ({e})"]
     malos = ["hoja de estilo externa"] if "<?xml-stylesheet" in t else []
     for el in raiz.iter():
         etiqueta = str(el.tag).rsplit("}", 1)[-1].lower()
-        if etiqueta == "script":
-            malos.append("contiene <script>")
-        if etiqueta == "style" and css_externo("".join(el.itertext())):
+        if etiqueta not in ELEMENTOS:
+            malos.append(f"elemento no permitido <{etiqueta}>")
+        if etiqueta == "style" and (len(el) or css_externo(el.text or "")):
             malos.append("estilo que carga recursos de fuera")
         for nombre, valor in el.attrib.items():
             a = nombre.rsplit("}", 1)[-1].lower()
-            if a.startswith("on"):
-                malos.append(f"atributo {a}")
+            if a not in ATRIBUTOS and not a.startswith(("data-", "aria-")):
+                malos.append(f"atributo no permitido {a}")
             elif a in ("href", "src") and destino_externo(etiqueta, valor):
                 malos.append(f"referencia externa {valor[:60]}")
-            elif a == "attributename" and re.search(r"href|^on", valor, re.I):
-                malos.append(f"animación que cambia {valor}")
-            elif (a == "style" or "url(" in valor.lower()) and css_externo(valor):
+            elif a in CON_CSS and css_externo(valor):
                 malos.append("estilo que carga recursos de fuera")
     return malos
 
