@@ -32,7 +32,7 @@ La letra de cajas, flechas y marcos es de 20 (`fontSize` en la plantilla). Con 2
 
 ## Separación
 
-El exportador deja al menos 35 px entre elementos y 55 px entre niveles: con lo que Structurizr deriva de `autolayout`, las cajas y los rótulos quedan apretados.
+El exportador deja al menos 55 px entre niveles y 25 entre elementos en los diagramas de izquierda a derecha, y 40 entre niveles y 35 entre elementos en los de arriba abajo (la separación vertical es menor): con lo que Structurizr deriva de `autolayout`, las cajas y los rótulos quedan apretados.
 
 ## Tablas
 
