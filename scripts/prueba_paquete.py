@@ -147,6 +147,11 @@ with tempfile.TemporaryDirectory() as tmp:
     (svgs / "a.svg").write_text('<svg><image xlink:href="file:///opt/drawio/icono.svg"/></svg>')
     r = correr(PY + [str(RAIZ / "scripts/verificar_salidas.py"), str(svgs)])
     caso("un SVG con referencia externa FALLA", r.returncode != 0)
+    vacia = tmp / "vacia"; vacia.mkdir()
+    for nombre, args in (("una carpeta sin nada que revisar", [str(vacia)]), ("una ruta que no existe", [str(tmp / "no-existe")]),
+                         ("sin argumentos y sin paquete", [])):
+        r = subprocess.run(PY + [str(RAIZ / "scripts/verificar_salidas.py"), *args], capture_output=True, text=True, cwd=vacia)
+        caso(f"verificar_salidas FALLA con {nombre}", r.returncode == 1 and "FAIL" in r.stdout, r.stdout + r.stderr)
 
     # delivery into a system's repository: local branch and commit only, never a push
     ENT = [sys.executable, "-I", str(RAIZ / "scripts/entregar_en_repo.py")]

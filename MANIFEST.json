@@ -1,11 +1,11 @@
 {
- "version": "0.6.0",
+ "version": "0.6.1",
  "archivos": {
-  "CHANGELOG.md": "74c36eff1637666eefae6b68a681e9b3acc43e6380c9da8a86088647783a90ef",
+  "CHANGELOG.md": "138b34d6966a966b6ac5aa16120790b60eeee09a71b9e317680baaaf1042a140",
   "LICENSE": "a20c633dc18f8c71166ae1138515ebe4a90bce76c03e0af466ec6c6146a8b3c9",
   "README.md": "4c9f95f6b2134559d90d5872682798707a65e6a8647963ec5750f6a1b4def81b",
   "SKILL.md": "36d64c4ac8069f66682dce47add8ffbe4f40eb7777f0485410f67623568bd862",
-  "VERSION": "97a5d6e540a6120d09c39ddb667e0e8e2bac7fcc2ffef813b82e08fd60365bce",
+  "VERSION": "87b241b275c591694846560e9879f50c9da3150f854efdabd782c539772f3033",
   "ci/azure-pipelines.yml": "2d94ba51561fb6a25b2eefa73bdc211409fc84fe46d59d02132fdcff659b9e11",
   "ci/forgejo-actions.yml": "8cc9b785d3a107527e04f3342cbf393866b3facea58e1c776b2fbae532cd2f5e",
   "ci/github-actions.yml": "5428431b7a87f70708057d2aba7f61bc178271ffbd4fad1732b61df8e36f1342",
@@ -39,8 +39,8 @@
   "scripts/mermaid-check/package-lock.json": "386945a9e2c0d6803f375f539cc9317ab3323913cfdd194e69dc545a450274fb",
   "scripts/mermaid-check/package.json": "08649ded125c2fd71abec6fd560423d960d51d45a235f04864a04d8f6be5c1f1",
   "scripts/plantillas/estilos-structurizr.dsl": "be62107520f705a2bc579bd720c33a1ec1e15dce46ed80bd291c1cdb75169665",
-  "scripts/prueba_paquete.py": "4dc39b53bfdb6d3d51c86f16ccbc5f74c45ad5ff23fd6bc7dc377e072fa2be10",
+  "scripts/prueba_paquete.py": "210c79a963618d62fa7e80a18652526b822e9b9858b796559e6316c00e0a1d5f",
   "scripts/verificar_paquete.py": "409b1945bd0c6eacf894625b91800d9b1c4a62c032c2fb043501c5673ceae1ea",
-  "scripts/verificar_salidas.py": "fbf2ab56ff67c14b897468b8d1394acf3a942cbf2b796d1379be377ccbdebfef"
+  "scripts/verificar_salidas.py": "4e6b3dfd8a071c37b1f32242b635bbdf3dd2f2738b7a3f9f19283960fb6e1c7f"
  }
 }
