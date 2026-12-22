@@ -8,7 +8,7 @@ import hashlib, json, sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-FUERA = {".git", ".github", ".gitignore", ".instalado", "desarrollo", "node_modules", "__pycache__", "dist", "MANIFEST.json"}
+FUERA = {".git", ".github", ".gitignore", ".instalado", "desarrollo", "node_modules", "__pycache__", "dist", "MANIFEST.json", ".DS_Store"}
 
 
 def manifiesto():

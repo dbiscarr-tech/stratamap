@@ -2,7 +2,7 @@
  "version": "0.4.7",
  "archivos": {
   "CHANGELOG.md": "29b050c6e4211973fc13d6c31e86cf70d56a4352415ad855348fb3248daa60de",
-  "README.md": "c9a9434efa6cfd46892b05c1e565bea8e263d455791f8068f31a89b7b98787ce",
+  "README.md": "3e7440fa609c5d80e177164e2193854dbcf03bf1d22e2bcc3355e36ed79560bc",
   "SKILL.md": "36d64c4ac8069f66682dce47add8ffbe4f40eb7777f0485410f67623568bd862",
   "VERSION": "b908034df92dbedd142741ee10b5da8ac50837c4994e15c0840b47b022e8e263",
   "ci/azure-pipelines.yml": "2d94ba51561fb6a25b2eefa73bdc211409fc84fe46d59d02132fdcff659b9e11",
@@ -15,7 +15,7 @@
   "ejemplos/demo-biblioteca/inventario.json": "0acf4ee3675413474b1fcb96aa777d455efb0cdd982202b2424e018f980870ed",
   "ejemplos/demo-biblioteca/workspace.dsl": "052a81dbca012810a858890ec39f65c965f787a6bcd0f2a1b9c817522d0a763d",
   "ejemplos/demo-biblioteca/workspace.json": "3db2ef763f66a9c7af214333955d979bbccd0e64fc8a81769f494ad384ee4e88",
-  "instalar.sh": "6a197c512f137364a329be57dd35aea7a726945389d6da2740617836f35b6e58",
+  "instalar.sh": "fc7ba94d4bc77c65c0efed0392a7e9fb90081d54fc4af119b04b8ead63e4887f",
   "plantillas/paquete/L-capa.md": "1ea159c299452fb8e146746d208dd6ba5e63bb3b099434c0a4c741ceae9b9e94",
   "plantillas/paquete/README.md": "79bdd315798d5db993176e2555c7f6b3a6333bb0a1e24fd6343a812efbe5fa05",
   "plantillas/paquete/inventario.json": "00c340ee6d98e2629b8f2f04347c631cd13ffd904ed25efcadd8961cef71dcc5",

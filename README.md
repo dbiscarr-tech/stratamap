@@ -90,7 +90,7 @@ El runner **no escribe** la documentación: comprueba que lo escrito sigue siend
 
 ## Desarrollar
 
-Este repositorio es la fuente. Los cambios entran por pull request: editar, subir `VERSION` con su entrada en `CHANGELOG.md`, correr `python3 -I desarrollo/manifiesto.py` y `python3 -I scripts/prueba_paquete.py`. La prueba de extremo a extremo y sus resultados están en `desarrollo/pruebas/`.
+El repositorio de stratamap es la fuente (lo que sigue no aplica a una copia instalada). Los cambios entran por pull request: editar, subir `VERSION` con su entrada en `CHANGELOG.md`, correr `python3 -I desarrollo/manifiesto.py` y `python3 -I scripts/prueba_paquete.py`. La prueba de extremo a extremo y sus resultados están en `desarrollo/pruebas/`.
 
 ## Actualizar y versionar
 

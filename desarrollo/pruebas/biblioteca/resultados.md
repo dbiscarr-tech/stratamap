@@ -37,3 +37,5 @@ Cambios sobre copias, con `verificar_paquete.py`. La base ya tiene 1 falla (corc
 2. P06: si el ancla sigue en el archivo, reubicarla en vez de fallar.
 3. Control de cobertura: elementos del código que no están en el inventario.
 4. Generar las tablas desde `inventario.json`.
+
+Los puntos 1 y 2 se resolvieron en la 0.4.6; el 3 y el 4 siguen pendientes.
