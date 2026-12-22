@@ -199,7 +199,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     repo = tmp / "repo"; repo.mkdir()
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(repo)])
-    caso("instalar.sh --repo instala", r.returncode == 0 and (repo / "tools/stratamap/.instalado").exists() and (repo / "tools/stratamap/SKILL.md").exists(), r.stderr[-200:])
+    caso("instalar.sh --repo instala", r.returncode == 0 and (repo / "tools/stratamap/.instalado").exists() and (repo / "tools/stratamap/SKILL.md").exists() and (repo / "tools/stratamap/LICENSE").exists(), r.stderr[-200:])
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(repo)])
     caso("reinstalar la misma versión no falla", r.returncode == 0, r.stderr[-200:])
     marca = repo / "tools/stratamap/.instalado"; marca.write_text("version=0.0.0\n")
@@ -231,6 +231,27 @@ with tempfile.TemporaryDirectory() as tmp:
     caso("un archivo del equipo sin marca no se pisa", (ag / ".cursor/rules/stratamap.mdc").read_text() == "regla propia del equipo\n")
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--destino", str(tmp / "s2"), "--agente", "cursor"])
     caso("un agente que no es Claude exige --repo", r.returncode != 0)
+    r = correr(["bash", str(RAIZ / "instalar.sh"), "--destino", str(tmp / "s3")])
+    caso("como skill no copia lo que es solo del repositorio", r.returncode == 0 and (tmp / "s3/stratamap/SKILL.md").exists()
+         and not any((tmp / "s3/stratamap" / n).exists() for n in (".git", ".github", "desarrollo")), r.stderr[-200:])
+    origen = tmp / "origen"
+    for a in [*json.loads((RAIZ / "MANIFEST.json").read_text())["archivos"], "MANIFEST.json"]:
+        (origen / a).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(RAIZ / a, origen / a)
+    for a in (".env", "notas.txt", "scripts/secreto.local"):
+        (origen / a).write_text("local")
+    (tmp / "s4/stratamap/.git").mkdir(parents=True)
+    r = correr(["bash", str(origen / "instalar.sh"), "--destino", str(tmp / "s4")])
+    caso("copia solo lo del manifiesto", r.returncode == 0 and (tmp / "s4/stratamap/MANIFEST.json").exists()
+         and not any((tmp / "s4/stratamap" / a).exists() for a in (".env", "notas.txt", "scripts/secreto.local")), r.stderr[-200:])
+    caso("avisa de un .git anterior", "carpeta .git" in r.stderr, r.stderr[-200:])
+    (origen / "SKILL.md").chmod(0o444)
+    correr(["bash", str(origen / "instalar.sh"), "--destino", str(tmp / "s5")])
+    r = correr(["bash", str(origen / "instalar.sh"), "--destino", str(tmp / "s5")])
+    caso("reinstala aunque el origen sea de solo lectura", r.returncode == 0, r.stderr[-200:])
+    (tmp / "repo-manifiesto").mkdir()
+    r = correr(["bash", str(origen / "instalar.sh"), "--repo", str(tmp / "repo-manifiesto")])
+    caso("--repo tampoco copia archivos locales", r.returncode == 0 and (tmp / "repo-manifiesto/tools/stratamap/scripts").is_dir()
+         and not (tmp / "repo-manifiesto/tools/stratamap/scripts/secreto.local").exists(), r.stderr[-200:])
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--destino", str(tmp / "skills"), "--dry-run"])
     caso("--dry-run no copia nada", r.returncode == 0 and not (tmp / "skills").exists())
 

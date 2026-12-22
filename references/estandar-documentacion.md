@@ -49,7 +49,7 @@ La ficha (L0) no es un archivo aparte: es la primera sección del `README.md`.
    - Fuentes: <archivos, comandos y consultas de los que se derivó>.
    ```
 8. **Español** en el texto; los identificadores, comandos y nombres técnicos tal cual. Cada término propio se explica la primera vez.
-9. **Identificadores estables.** Cada elemento tiene un ID `<capa>-<nombre-corto>` (por ejemplo `L5-vm-obs-01`) que no cambia aunque el elemento se renombre. Los documentos y los diagramas se refieren a los IDs; así se arma la cadena de trazabilidad entre capas.
+9. **Identificadores estables.** Cada elemento tiene un ID `<capa>-<nombre-corto>` (por ejemplo `L5-vm-ejemplo-01`) que no cambia aunque el elemento se renombre. Los documentos y los diagramas se refieren a los IDs; así se arma la cadena de trazabilidad entre capas.
 10. **Tablas legibles.** Las tablas son el cuerpo de la documentación y se escriben para leerse sin esfuerzo:
     - Hasta **6 columnas**; con más, se divide la tabla o el detalle pasa a un párrafo.
     - Una celda no pasa de **260 caracteres**; si pasa, es un párrafo.
@@ -78,12 +78,12 @@ Siempre el mismo orden, para que el lector sepa dónde buscar:
 {
  "sistema": "mi-sistema",
  "elementos": [
-  {"id": "L5-vm-obs-01", "capa": "L5", "tipo": "maquina-virtual", "nombre": "vm-obs-01",
+  {"id": "L5-vm-ejemplo-01", "capa": "L5", "tipo": "maquina-virtual", "nombre": "vm-ejemplo-01",
    "tecnologia": "Ubuntu 24.04, 4 vCPU", "estado": "verificado",
-   "evidencia": ["infra/azure/main.tf:112", "az vm show, 2026-12-19"]}
+   "evidencia": ["infra/azure/main.tf:112", "az vm show, AAAA-MM-DD"]}
  ],
  "relaciones": [
-  {"desde": "L5-vm-obs-01", "hacia": "L5-subred-lab", "que": "Interfaz de red en la subred del laboratorio",
+  {"desde": "L5-vm-ejemplo-01", "hacia": "L5-subred-ejemplo", "que": "Interfaz de red en la subred de ejemplo",
    "protocolo": "—", "estado": "verificado", "evidencia": ["infra/azure/main.tf:140"]}
  ]
 }
