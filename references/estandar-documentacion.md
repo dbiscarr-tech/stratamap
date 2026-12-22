@@ -141,7 +141,7 @@ Automática, antes de revisar el contenido (`scripts/verificar_paquete.py <paque
 3. Todo elemento del inventario tiene ID único, estado válido y, si es `verificado`, al menos una evidencia.
 4. Todo ID citado en un documento o diagrama existe en el inventario, y todo elemento del inventario aparece en alguna tabla.
 5. Los enlaces entre documentos resuelven; no hay rutas fuera del repositorio (salvo el campo «Repositorio» de la ficha, que puede dar la ruta local de un sistema sin remoto) ni patrones de credenciales.
-6. Cada evidencia `archivo:línea` existe en el sistema y, si lleva un ancla `«texto»`, el texto aparece en esas líneas (P06). Los diagramas pasan `lint_diagramas.py` y `verificar_salidas.py`.
+6. Cada evidencia `archivo:línea` existe en el sistema y, si lleva un ancla `«texto»`, el texto aparece en esas líneas (P06); si está en otra línea del mismo archivo, y solo en una, es un aviso que `--reparar` corrige. Los diagramas pasan `lint_diagramas.py` y `verificar_salidas.py`.
 7. Las tablas cumplen la regla 10: hasta 6 columnas y celdas de hasta 260 caracteres (P07, aviso).
 8. Los conteos del texto coinciden con el inventario: los totales del README (P08, falla) y las filas de la tabla de cada capa frente a los elementos de esa capa en `inventario.json` (P08, aviso).
 9. Si la ficha dice que es una **plataforma**, L3 tiene la sección «Cómo integrar una aplicación externa» (P09, falla).

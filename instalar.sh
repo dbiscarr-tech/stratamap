@@ -22,7 +22,7 @@ command -v python3 >/dev/null || { echo "Falta python3" >&2; exit 1; }
 python3 -I "$ORIGEN/scripts/doctor.py" --manifiesto "$ORIGEN" || { echo "El paquete no coincide con su MANIFEST.json: no se instala." >&2; exit 1; }
 
 if [ -n "$REPO" ]; then
-  RAIZ="$REPO/tools/stratamap"; QUE="scripts plantillas ci ejemplos references VERSION CHANGELOG.md README.md"
+  RAIZ="$REPO/tools/stratamap"; QUE="SKILL.md scripts plantillas ci ejemplos references VERSION CHANGELOG.md README.md"
 else
   RAIZ="$DESTINO/stratamap"; QUE="."
   [ -z "$AGENTE" ] || [ "$AGENTE" = "claude" ] || { echo "Sin --repo solo se instala como skill de Claude (carpeta --destino); para otro agente usa --repo." >&2; exit 2; }
@@ -34,6 +34,9 @@ if [ -f "$RAIZ/.instalado" ]; then
   fi
 fi
 echo "Instalando stratamap $VERSION en $RAIZ"
+if [ -n "$REPO" ] && [ -f "$REPO/docs/arquitectura/inventario.json" ]; then
+  echo "Aviso: el paquete de documentación está en $REPO/docs/arquitectura/; desde la 0.4.2 las comprobaciones miran docs/arquitectura-por-capas/. Muévelo (git mv) y vuelve a copiar las plantillas de CI y el gancho: si no, el gancho termina sin verificar nada." >&2
+fi
 if [ -n "$REPO" ] && [ -f "$REPO/tools/documentar-heredado/.instalado" ]; then
   echo "Aviso: hay una instalación con el nombre anterior en $REPO/tools/documentar-heredado. Los adaptadores se migran solos; esa carpeta no se borra: elimínala cuando confirmes que todo funciona." >&2
 fi

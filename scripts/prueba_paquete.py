@@ -60,6 +60,81 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(PY + [str(RAIZ / "scripts/verificar_paquete.py"), str(plat)])
     caso("P09: una plataforma sin la sección «Cómo integrar una aplicación externa» FALLA", r.returncode != 0 and "P09" in r.stdout, r.stdout[-200:])
 
+    # P06: paths with brackets, moved anchors (warn and repair) and anchors that are gone or ambiguous (fail)
+    def paquete_con_cita(nombre, codigo, ancla):
+        base = tmp / nombre; shutil.copytree(RAIZ / "ejemplos/demo-biblioteca", base / "p")
+        inv = base / "p/inventario.json"; d = json.loads(inv.read_text())
+        for x in d["elementos"] + d["relaciones"]:
+            x["estado"] = "inferido"; x["evidencia"] = []
+        cita = "app/(a)/[id]/route.ts:1"
+        d["elementos"][0]["evidencia"] = [f"{cita} «{ancla}»"]; inv.write_text(json.dumps(d))
+        md = base / "p/L1-funcion.md"; md.write_text(md.read_text().replace("`src/rutas.py:12`", f"`{cita}`", 1))
+        src = base / "src/app/(a)/[id]"; src.mkdir(parents=True); (src / "route.ts").write_text(codigo)
+        args = PY + [str(RAIZ / "scripts/verificar_paquete.py"), str(base / "p"), "--fuente", str(base / "src")]
+        return base / "p", args
+    _, args = paquete_con_cita("quieta", "export function GET() {}\n", "function GET")
+    r = correr(args)
+    caso("P06: una ruta con corchetes y paréntesis se comprueba", r.returncode == 0 and "WARN P06" not in r.stdout, r.stdout[-300:])
+    p, args = paquete_con_cita("movida", "// a\n// b\nexport function GET() {}\n", "function GET")
+    antes = (p / "inventario.json").read_text(); r = correr(args)
+    caso("P06: una cita movida avisa, no falla y no escribe nada", r.returncode == 0 and "WARN P06" in r.stdout and (p / "inventario.json").read_text() == antes, r.stdout[-300:])
+    r = correr(args + ["--reparar"])
+    caso("--reparar corrige el inventario y el documento", r.returncode == 0 and "route.ts:3 " in (p / "inventario.json").read_text() and "route.ts:3`" in (p / "L1-funcion.md").read_text(), r.stdout[-300:])
+    _, args = paquete_con_cita("borrada", "export {};\n", "function GET")
+    caso("P06: un ancla que ya no está FALLA", correr(args).returncode != 0)
+    _, args = paquete_con_cita("ambigua", "// x\nfunction GET\nfunction GET\n", "function GET")
+    caso("P06: un ancla movida y repetida FALLA", correr(args).returncode != 0)
+
+    p, args = paquete_con_cita("formato", "// a\nfunction GET\n", "function GET")
+    lineas_antes = (p / "inventario.json").read_text().count("\n"); correr(args + ["--reparar"])
+    caso("--reparar conserva el formato del inventario", (p / "inventario.json").read_text().count("\n") == lineas_antes)
+    p, args = paquete_con_cita("rango", "// a\n// b\n// c\nfunction GET\n", "function GET")
+    iv = p / "inventario.json"; iv.write_text(iv.read_text().replace("route.ts:1 ", "route.ts:1-2 "))
+    r = correr(args + ["--reparar"])
+    caso("P06: un rango que no contiene su ancla FALLA y no se reubica", r.returncode != 0 and "route.ts:1-2 " in iv.read_text(), r.stdout[-200:])
+    p, args = paquete_con_cita("ajena", "// a\nfunction GET\n", "function GET")
+    iv = p / "inventario.json"; iv.write_text(iv.read_text().replace("route.ts:1 ", "route.ts:1; otra/x.ts:1 "))
+    correr(args + ["--reparar"])
+    caso("P06: una cita sin ancla no toma la de la cita siguiente", "route.ts:1; otra/x.ts:1" in iv.read_text())
+    p, args = paquete_con_cita("lista", "// a\nfunction GET\n", "function GET")
+    md = p / "L1-funcion.md"; md.write_text(md.read_text() + "\nver app/(a)/[id]/route.ts:1,7\n")
+    iv = p / "inventario.json"; iv.write_text(iv.read_text().replace("app/(a)/[id]/route.ts:1 ", "ver(app/(a)/[id]/route.ts:1) "))
+    r = correr(args + ["--reparar"])
+    caso("--reparar no toca «archivo:1,7» y P06 ignora un paréntesis pegado", r.returncode == 0 and "route.ts:1,7" in md.read_text() and "route.ts:2) " in iv.read_text(), r.stdout[-200:])
+
+    p, args = paquete_con_cita("usos", "uno\ndos\n", "dos")
+    iv = p / "inventario.json"; d = json.loads(iv.read_text())
+    d["elementos"][1]["evidencia"] = ["app/(a)/[id]/route.ts:1 «uno»"]; iv.write_text(json.dumps(d))
+    md = p / "L1-funcion.md"; antes = md.read_text(); r = correr(args + ["--reparar"])
+    caso("--reparar no cambia en los documentos una cita con otros usos", r.returncode == 0 and md.read_text() == antes and "route.ts:2 " in iv.read_text(), r.stdout[-300:])
+
+    p, args = paquete_con_cita("enlace", "// a\nfunction GET\n", "function GET")
+    md = p / "L1-funcion.md"; externo = tmp / "externo.md"; externo.write_text(md.read_text()); md.unlink(); md.symlink_to(externo)
+    antes = externo.read_text(); r = correr(args + ["--reparar"])
+    caso("--reparar no escribe a través de un enlace que sale del paquete", r.returncode != 0 and externo.read_text() == antes)
+
+    p, args = paquete_con_cita("crlf", "// a\nfunction GET\n", "function GET")
+    md = p / "L1-funcion.md"; md.write_bytes(md.read_bytes().replace(b"\n", b"\r\n")); correr(args + ["--reparar"])
+    caso("--reparar conserva los finales de línea", b"\r\n" in md.read_bytes() and b"route.ts:2`" in md.read_bytes())
+
+    def con_evidencia(nombre, evidencia):
+        p, args = paquete_con_cita(nombre, "uno\n", "uno")
+        iv = p / "inventario.json"; d = json.loads(iv.read_text())
+        d["elementos"][0]["estado"] = "verificado"; d["elementos"][0]["evidencia"] = evidencia; iv.write_text(json.dumps(d))
+        (p.parent / "fuera.txt").write_text("uno\n"); (p.parent / "src/Dockerfile").write_text("FROM x\n")
+        return correr(args)
+    for nombre, evidencia in (("texto", "app.py:1"), ("sin-cita", ["lo vi"]), ("cero", ["app/(a)/[id]/route.ts:0"]),
+                              ("invertido", ["app/(a)/[id]/route.ts:9-1"]), ("fuera", ["../fuera.txt:1 «uno»"])):
+        r = con_evidencia(nombre, evidencia)
+        caso(f"P06: evidencia {nombre} FALLA", r.returncode != 0 and "P06" in r.stdout, r.stdout[-200:])
+    for n, archivo in enumerate(("deploy.ps1", ".env.example", "Gemfile", "web-Dockerfile", "app.conf.j2")):
+        p, args = paquete_con_cita(f"nombre{n}", "uno\n", "uno")
+        (p.parent / "src" / archivo).write_text("FROM x\n"); iv = p / "inventario.json"; d = json.loads(iv.read_text())
+        d["elementos"][0].update(estado="verificado", evidencia=[f"{archivo}:1 «FROM x»"]); iv.write_text(json.dumps(d))
+        r = correr(args)
+        caso(f"P06: reconoce {archivo}", r.returncode == 0 and "WARN P06" not in r.stdout, r.stdout[-200:])
+    caso("P06: reconoce Dockerfile", con_evidencia("docker", ["Dockerfile:1 «FROM x»"]).returncode == 0)
+
     svgs = tmp / "svgs"; svgs.mkdir()
     (svgs / "a.svg").write_text('<svg><image xlink:href="file:///opt/drawio/icono.svg"/></svg>')
     r = correr(PY + [str(RAIZ / "scripts/verificar_salidas.py"), str(svgs)])
@@ -90,6 +165,13 @@ with tempfile.TemporaryDirectory() as tmp:
     caso("entregar_en_repo crea rama y commit locales con PROCEDENCIA.md", r.returncode == 0 and (r2 / "docs/arquitectura-por-capas/PROCEDENCIA.md").exists() and "arquitectura por capas" in log, r.stdout + r.stderr)
     r = subprocess.run(ENT + [str(sin_evidencia), str(r2)], capture_output=True, text=True, env=GENV)
     caso("no pisa una entrega que ya existe", r.returncode != 0)
+    r3 = repo_nuevo("r3"); (r3 / "a.txt").write_text("// nueva\nancla\n")
+    for c in (["add", "a.txt"], ["commit", "-q", "-m", "a"]):
+        subprocess.run(["git", "-C", str(r3), *c], capture_output=True, env=GENV)
+    movida = tmp / "movida-entrega"; shutil.copytree(sin_evidencia, movida)
+    iv = movida / "inventario.json"; d = json.loads(iv.read_text()); d["elementos"][0]["evidencia"] = ["a.txt:1 «ancla»"]; iv.write_text(json.dumps(d))
+    r = subprocess.run(ENT + [str(movida), str(r3)], capture_output=True, text=True, env=GENV)
+    caso("no entrega un paquete con citas movidas", r.returncode != 0 and "WARN P06" in r.stdout and not (r3 / "docs").exists(), r.stdout + r.stderr)
     (r1 / "sucio.txt").write_text("x")
     r = subprocess.run(ENT + [str(sin_evidencia), str(r1)], capture_output=True, text=True, env=GENV)
     caso("rechaza un repositorio con cambios sin guardar", r.returncode != 0)
@@ -117,7 +199,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     repo = tmp / "repo"; repo.mkdir()
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(repo)])
-    caso("instalar.sh --repo instala", r.returncode == 0 and (repo / "tools/stratamap/.instalado").exists(), r.stderr[-200:])
+    caso("instalar.sh --repo instala", r.returncode == 0 and (repo / "tools/stratamap/.instalado").exists() and (repo / "tools/stratamap/SKILL.md").exists(), r.stderr[-200:])
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(repo)])
     caso("reinstalar la misma versión no falla", r.returncode == 0, r.stderr[-200:])
     marca = repo / "tools/stratamap/.instalado"; marca.write_text("version=0.0.0\n")

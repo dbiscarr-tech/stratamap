@@ -1,9 +1,14 @@
 # Example for Azure Pipelines. Adjust the paths. Assumes the tools were installed in the repository with
 #   instalar.sh --repo <repo>      (they live in tools/stratamap/)
 trigger: none
+# The job runs the pull request's own scripts and renders its workspace.dsl: use an isolated runner with no secrets, and
+# review by hand any change under tools/stratamap/, to this file or under the package's diagramas/, even when the check is green.
+# Azure Repos Git IGNORES the «pr:» block: add a «Build validation» branch policy on the main branch, or this never runs.
+# No path filter on purpose: the evidence points at code files, so the documentation goes stale when the CODE changes,
+# not only when the docs do. A red check on a code pull request means "update docs/arquitectura-por-capas/".
 pr:
-  paths:
-    include: [docs/arquitectura-por-capas/**, tools/stratamap/**]
+  branches:
+    include: ['*']
 
 pool:
   vmImage: ubuntu-latest
@@ -25,6 +30,7 @@ steps:
       for d in $(PAQUETE)/diagramas/*/; do
         [ -f "$d/workspace.dsl" ] && python3 -I $(TOOLS)/exportar_structurizr.py "$d"
       done
+      git add --intent-to-add -- $(PAQUETE)   # so that new, uncommitted exports also count
       git diff --exit-code -- $(PAQUETE)/diagramas
     displayName: Exportar los diagramas y comprobar que están al día
 

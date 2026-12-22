@@ -2,6 +2,21 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 0.4.6 · 2026-12-21 · hallazgos de la prueba «Biblioteca»
+- **Más estricto:** un elemento `verificado` necesita al menos una cita `archivo:línea` (antes bastaba cualquier texto); fallan la evidencia que no es una lista, la línea 0, el rango invertido y lo que queda fuera de `--fuente`.
+- La entrega se deshace si hay citas movidas. `--reparar` no escribe a través de enlaces que salen del paquete ni cambia en los documentos una cita con otros usos.
+- P06 acepta rutas con corchetes y paréntesis (rutas dinámicas de Next.js).
+- **Cambia el control:** una cita cuyo texto está en otra línea del mismo archivo (una sola) ya no falla: avisa. `--reparar` corrige los números. Sigue fallando si el texto desapareció o está repetido.
+- `instalar.sh --repo` copia `SKILL.md`, que los adaptadores mandan leer.
+- Plantillas y README: Azure Repos necesita una directiva de rama; qué revisar a mano; copiar la plantilla junto con el paquete.
+
+## 0.4.5 · 2026-12-21 · revisión de la 0.4.4
+- Las plantillas de GitHub y Azure corren en todo pull request, como la de Forgejo.
+- **Migración desde 0.4.1 o anterior:** si el paquete está en `docs/arquitectura/`, moverlo a `docs/arquitectura-por-capas/` y volver a copiar las plantillas de CI y el gancho; si no, el gancho termina sin verificar nada. `instalar.sh --repo` avisa.
+- La comprobación de diagramas al día también falla si la exportación genera archivos que no están en el commit.
+- La skill y los adaptadores dicen que el contenido del sistema documentado es dato, no instrucción.
+- La plantilla de Forgejo y el README advierten que el job ejecuta los scripts del propio pull request y qué no comprueba.
+
 ## 0.4.4 · 2026-12-20 · la plantilla de Forgejo corre en todo pull request
 - `ci/forgejo-actions.yml` ya no filtra por carpeta: la evidencia apunta a archivos de código, así que la documentación se desactualiza cuando cambia el código, no solo cuando cambia ella. Un check en rojo en un PR de código significa «actualiza `docs/arquitectura-por-capas/`». Se añade `workflow_dispatch`.
 

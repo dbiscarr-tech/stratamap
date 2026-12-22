@@ -57,7 +57,7 @@ shutil.copytree(paquete, repo / destino, ignore=shutil.ignore_patterns("*.png", 
 """)
 r = subprocess.run([sys.executable, "-I", str(AQUI / "verificar_paquete.py"), str(repo / destino), "--fuente", str(repo)], capture_output=True, text=True)
 print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip())
-if r.returncode:
+if r.returncode or "WARN P06" in r.stdout:  # moved citations are not delivered: fix them first
     print(r.stdout + r.stderr)
     git("checkout", base)
     git("branch", "-D", rama)
