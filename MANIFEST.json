@@ -1,13 +1,13 @@
 {
- "version": "0.6.0",
+ "version": "0.6.1",
  "archivos": {
-  "CHANGELOG.md": "74c36eff1637666eefae6b68a681e9b3acc43e6380c9da8a86088647783a90ef",
+  "CHANGELOG.md": "27ff3d708b890230022917133aa5cf62f9e87e68887880f944142d9eb0f9b344",
   "LICENSE": "a20c633dc18f8c71166ae1138515ebe4a90bce76c03e0af466ec6c6146a8b3c9",
   "README.md": "4c9f95f6b2134559d90d5872682798707a65e6a8647963ec5750f6a1b4def81b",
   "SKILL.md": "36d64c4ac8069f66682dce47add8ffbe4f40eb7777f0485410f67623568bd862",
-  "VERSION": "97a5d6e540a6120d09c39ddb667e0e8e2bac7fcc2ffef813b82e08fd60365bce",
+  "VERSION": "87b241b275c591694846560e9879f50c9da3150f854efdabd782c539772f3033",
   "ci/azure-pipelines.yml": "2d94ba51561fb6a25b2eefa73bdc211409fc84fe46d59d02132fdcff659b9e11",
-  "ci/forgejo-actions.yml": "8cc9b785d3a107527e04f3342cbf393866b3facea58e1c776b2fbae532cd2f5e",
+  "ci/forgejo-actions.yml": "5ea4e3a34ca857650bed20f62fa340a42fbe37f298703fad518a8f46065144a4",
   "ci/github-actions.yml": "5428431b7a87f70708057d2aba7f61bc178271ffbd4fad1732b61df8e36f1342",
   "ci/pre-commit.sh": "84e2c96e07d5e7d44a04c7481f529739e78b1f62c78c2730fb449230856f635f",
   "ejemplos/demo-biblioteca/L1-funcion.md": "e3236a9a9fd42225f746c951564aea151d2deb8ebc87cce39ecaaaa554523154",
@@ -35,12 +35,12 @@
   "scripts/exportar_drawio.py": "971ab8a2a75b2b552f0580f1e97789603d0f1209ce92f06a653df4f27a7b0c6f",
   "scripts/exportar_structurizr.py": "9de34e4f2bde5418e6ac95703e754a029dfe399f8f8e495cbf757151ac29201b",
   "scripts/lint_diagramas.py": "327dedbceae4c58aa437ed7e262c60c71ce8009c0562f233148928be11a42792",
-  "scripts/mermaid-check/chk.mjs": "7f061a57a0edce2e9accada320025e667fe3aa98661cd57da711e075f773d84f",
+  "scripts/mermaid-check/chk.mjs": "45825b220597de670928b37e55d351b7056701c469ac40a1f22e774f23227204",
   "scripts/mermaid-check/package-lock.json": "386945a9e2c0d6803f375f539cc9317ab3323913cfdd194e69dc545a450274fb",
   "scripts/mermaid-check/package.json": "08649ded125c2fd71abec6fd560423d960d51d45a235f04864a04d8f6be5c1f1",
   "scripts/plantillas/estilos-structurizr.dsl": "be62107520f705a2bc579bd720c33a1ec1e15dce46ed80bd291c1cdb75169665",
-  "scripts/prueba_paquete.py": "4dc39b53bfdb6d3d51c86f16ccbc5f74c45ad5ff23fd6bc7dc377e072fa2be10",
+  "scripts/prueba_paquete.py": "96af902fb0abce007f8277c7b07d52dc96287420639a908bba6212470ff0b688",
   "scripts/verificar_paquete.py": "409b1945bd0c6eacf894625b91800d9b1c4a62c032c2fb043501c5673ceae1ea",
-  "scripts/verificar_salidas.py": "fbf2ab56ff67c14b897468b8d1394acf3a942cbf2b796d1379be377ccbdebfef"
+  "scripts/verificar_salidas.py": "7caba927ead34a2e11f8e9c47b9b0d35823e73b5bed18b2bcade1e3e23407cc0"
  }
 }

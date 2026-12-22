@@ -147,6 +147,25 @@ with tempfile.TemporaryDirectory() as tmp:
     (svgs / "a.svg").write_text('<svg><image xlink:href="file:///opt/drawio/icono.svg"/></svg>')
     r = correr(PY + [str(RAIZ / "scripts/verificar_salidas.py"), str(svgs)])
     caso("un SVG con referencia externa FALLA", r.returncode != 0)
+    vacia = tmp / "vacia"; vacia.mkdir()
+    mencion = tmp / "mencion"; mencion.mkdir()
+    (mencion / "a.md").write_text("Los diagramas usan ```mermaid``` en el texto.\n")
+    solo = tmp / "solo-mermaid"; solo.mkdir()
+    (solo / "a.md").write_text("```mermaid\nflowchart LR\n  a -->\n```\n")
+    paquete = tmp / "sin-diagramas"; paquete.mkdir(); (paquete / "inventario.json").write_text("{}")
+    r = correr(PY + [str(RAIZ / "scripts/verificar_salidas.py"), str(paquete)])
+    caso("verificar_salidas: un paquete sin diagramas pasa sin decir OK",
+         r.returncode == 0 and "nada revisado" in r.stdout and "OK" not in r.stdout, r.stdout + r.stderr)
+    for i, valla in enumerate(("```mermaid", "``` mermaid", "````mermaid", "~~~mermaid", "```mermaid título", "> ```mermaid", "- ```mermaid", "-\t```mermaid", "\ufeff```mermaid")):
+        d = tmp / f"valla{i}"; d.mkdir(); (d / "inventario.json").write_text("{}")
+        (d / "a.md").write_text(f"{valla}\nflowchart LR\n  a -->\n", encoding="utf-8")
+        r = correr(PY + [str(RAIZ / "scripts/verificar_salidas.py"), str(d), "--sin-mermaid"])
+        caso(f"verificar_salidas reconoce la valla «{valla}»", r.returncode == 1 and "solo hay Mermaid" in r.stdout, r.stdout + r.stderr)
+    for nombre, args in (("solo Mermaid y --sin-mermaid", [str(solo), "--sin-mermaid"]),
+                         ("una mención que no es un diagrama", [str(mencion)]), ("una carpeta sin nada que revisar", [str(vacia)]), ("una ruta que no existe", [str(tmp / "no-existe")]),
+                         ("sin argumentos y sin paquete", [])):
+        r = subprocess.run(PY + [str(RAIZ / "scripts/verificar_salidas.py"), *args], capture_output=True, text=True, cwd=vacia)
+        caso(f"verificar_salidas FALLA con {nombre}", r.returncode == 1 and "FAIL" in r.stdout, r.stdout + r.stderr)
 
     # delivery into a system's repository: local branch and commit only, never a push
     ENT = [sys.executable, "-I", str(RAIZ / "scripts/entregar_en_repo.py")]
