@@ -52,6 +52,8 @@ def archivos(*extensiones):
     return [p for p in todos if p.suffix.lower() in extensiones]
 
 svgs = archivos(".svg")
+for comprimido in archivos(".svgz"):
+    fallos += 1; print(f"FAIL: {rel(comprimido)} es un SVG comprimido y no se revisa; exportar como .svg")
 
 # V01: an SVG must be well formed UTF-8, carry no script and load nothing from outside itself. It is an allow list
 # (what PlantUML, draw.io and Mermaid write): anything else fails, so a new trick does not need a new rule.
@@ -71,10 +73,11 @@ ATRIBUTOS = set("""class id style transform transform-origin x y x1 y1 x2 y2 cx 
     spreadmethod fx fy patternunits patterncontentunits patterntransform clippathunits maskunits maskcontentunits
     filterunits primitiveunits in in2 result stddeviation flood-color flood-opacity mode operator values k1 k2 k3 k4
     shape-rendering text-rendering image-rendering vector-effect paint-order cursor startoffset method spacing rotate
-    align valign face size bgcolor border cellpadding cellspacing colspan rowspan start nowrap""".split())
+    align valign face size bgcolor border cellpadding cellspacing colspan rowspan start nowrap
+    name text-height actuate show codeline""".split())
 CON_CSS = {"style", "fill", "stroke", "filter", "mask", "clip-path", "marker", "marker-start", "marker-mid",
            "marker-end", "cursor", "color", "bgcolor"}
-AYUDA_DRAWIO = "https://www.drawio.com/doc/"  # help link draw.io adds to every export
+AYUDA_DRAWIO = ("https://www.drawio.com/doc/", "https://www.diagrams.net/doc/")  # help link draw.io adds to every export
 
 def destino_externo(etiqueta, valor):
     v = re.sub(r"[\x00-\x20]", "", valor).replace("\\", "/")  # browsers ignore blanks and read \ as /
@@ -89,9 +92,14 @@ def destino_externo(etiqueta, valor):
 def css_externo(css):
     if "\\" in css or re.search(r"@import|image-set\(|image\(|cross-fade\(|src\(", css, re.I):
         return True
-    # every url() must point inside the file or carry its data
-    return any(not m.strip(" \t\r\n\f'\"").lower().startswith(("#", "data:"))
-               for m in re.findall(r"url\(([^)]*)", css, re.I))
+    # every url( is checked on its own, wherever it is: a comment or a string cannot swallow the one that follows
+    for m in re.finditer(r"url\(", css, re.I):
+        destino = css[m.end():].lstrip(" \t\r\n\f")
+        if destino[:1] in ("'", '"'):
+            destino = destino[1:].lstrip(" \t\r\n\f")
+        if not destino.lower().startswith(("#", "data:")):
+            return True
+    return False
 
 def problemas_svg(ruta):
     crudo = ruta.read_bytes()
@@ -169,6 +177,8 @@ if mm:
 if mm:
     r = subprocess.run(["node", str(chk / "chk.mjs"), *mm], capture_output=True, text=True)
     print(r.stdout.strip())
+    if r.returncode and r.stderr.strip():
+        print(r.stderr.strip()[-600:])
     if r.returncode:
         fallos += 1
 

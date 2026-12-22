@@ -13,10 +13,16 @@ const APERTURA = /^(`{3,}(?=[^`]*$)|~{3,})[ \t]*\{?\.?mermaid(?![\w-])/i;
 // The closing fence: only indentation (and the quote mark if the block is quoted), never a list marker, and no more
 // than three columns deeper than the opening. Anything else is content, so a block cannot be cut on purpose.
 // Tabs count up to the next multiple of four, and only spaces and tabs may follow (not a non-breaking space).
-function cierra(linea, valla, cita, margen) {
-  let l = linea;
+function columnas(texto) {
+  let l = texto;
   while (l.includes('\t')) l = l.replace('\t', ' '.repeat(4 - (l.indexOf('\t') % 4)));
-  const antes = l.match(cita ? /^ {0,3}(?:> ?)+ {0,3}/ : /^ */)[0], resto = l.slice(antes.length).replace(/ +$/, '');
+  return l;
+}
+
+function cierra(linea, valla, cita, margen) {
+  const l = columnas(linea), marca = l.match(cita ? /^ {0,3}(?:> ?)+ {0,3}/ : /^ */);
+  if (!marca) return false;
+  const antes = marca[0], resto = l.slice(antes.length).replace(/ +$/, '');
   return (cita || antes.length <= margen + 3) && resto.startsWith(valla) && [...resto].every(c => c === valla[0]);
 }
 
@@ -26,7 +32,7 @@ function extraer(texto) {
     const antes = linea.match(PREFIJO)[0], resto = linea.slice(antes.length);
     if (valla === null) {
       const m = resto.match(APERTURA);
-      if (m) { valla = m[1]; cita = antes.includes('>'); margen = antes.length; cuerpo = []; }
+      if (m) { valla = m[1]; cita = antes.includes('>'); margen = columnas(antes).length; cuerpo = []; }
     } else if (cierra(linea, valla, cita, margen)) {
       bloques.push(cuerpo.join('\n')); valla = null;
     } else cuerpo.push(cita ? linea.replace(/^[ \t]*(?:>[ \t]?)+/, '') : linea);

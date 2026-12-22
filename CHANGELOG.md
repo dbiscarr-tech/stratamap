@@ -3,7 +3,7 @@
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
 ## 0.7.1 · 2026-12-22 · huecos de la verificación de salidas
-- V01 lee el SVG como XML y solo admite los elementos y atributos que generan las herramientas; falla con scripts, con cualquier cosa que cargue algo de fuera, y con SVG vacíos, ilegibles o que no estén en UTF-8 (#17).
+- V01 lee el SVG como XML y solo admite los elementos y atributos que generan las herramientas; falla con scripts, con cualquier cosa que cargue algo de fuera, y con SVG vacíos, ilegibles, comprimidos (`.svgz`) o que no estén en UTF-8 (#17).
 - Falla ante enlaces simbólicos, carpetas `node_modules` y opciones desconocidas; revisa también `.SVG`; ya no excluye rutas `litho-piloto`.
 - Un bloque Mermaid solo se cierra con una línea de cierre válida.
 - El gancho ya no se salta en silencio; sin `node_modules` revisa los SVG y falla si hay Mermaid.

@@ -1,7 +1,7 @@
 {
  "version": "0.7.1",
  "archivos": {
-  "CHANGELOG.md": "4cb35bfc2fad1a4634805962cead4ae5bcb79d92d81e75d38a439ecd976ec125",
+  "CHANGELOG.md": "328558cf7d840ce1bb2b9c5725e22931e244b8a8c518b6544f57a4797b6faff0",
   "LICENSE": "a20c633dc18f8c71166ae1138515ebe4a90bce76c03e0af466ec6c6146a8b3c9",
   "README.md": "4c9f95f6b2134559d90d5872682798707a65e6a8647963ec5750f6a1b4def81b",
   "SKILL.md": "36d64c4ac8069f66682dce47add8ffbe4f40eb7777f0485410f67623568bd862",
@@ -35,12 +35,12 @@
   "scripts/exportar_drawio.py": "971ab8a2a75b2b552f0580f1e97789603d0f1209ce92f06a653df4f27a7b0c6f",
   "scripts/exportar_structurizr.py": "1deb41cc5f21182d23c2b6f6cf07a39af258ebf8c6492fa18a9edaad1eb0b09e",
   "scripts/lint_diagramas.py": "ce014b0f075e21ce246d871c20f795963eb466af951f5d3f37c8a8c4d3da09b8",
-  "scripts/mermaid-check/chk.mjs": "35a2184281844f5f7c6e3c239f7f5437921844f52cfe4d66e629ad09945f9a7c",
+  "scripts/mermaid-check/chk.mjs": "ba41b11551bcb57db23f5f725061ab5a97ffa6f8fd737ab12570d64475eb8673",
   "scripts/mermaid-check/package-lock.json": "386945a9e2c0d6803f375f539cc9317ab3323913cfdd194e69dc545a450274fb",
   "scripts/mermaid-check/package.json": "08649ded125c2fd71abec6fd560423d960d51d45a235f04864a04d8f6be5c1f1",
   "scripts/plantillas/estilos-structurizr.dsl": "7c3bcd0118e03f0d29fefe7a406319de60728f1e6dd92a6428f96573071d29b7",
-  "scripts/prueba_paquete.py": "88fbaabf927d8f50d5d8b8c20577c2014826d161bbdb51ec33c33931b373507b",
+  "scripts/prueba_paquete.py": "0a64f49ac61b95004860ea049dc0a10c62b82ddc30979971899336cc8977a61c",
   "scripts/verificar_paquete.py": "409b1945bd0c6eacf894625b91800d9b1c4a62c032c2fb043501c5673ceae1ea",
-  "scripts/verificar_salidas.py": "7970e40e90bdc2fae32d5b8eb4ff2f912f0e59151232e56ca3b17e22dcf4b840"
+  "scripts/verificar_salidas.py": "2df56833530b82183b262903c4d31d035f3e88c3ae4aa9866fb127f9781d98a9"
  }
 }

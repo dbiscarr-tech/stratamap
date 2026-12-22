@@ -159,13 +159,17 @@ with tempfile.TemporaryDirectory() as tmp:
                                 '<foreignObject><iframe xmlns="http://www.w3.org/1999/xhtml" srcdoc="x"/></foreignObject>',
                                 '<foreignObject><img xmlns="http://www.w3.org/1999/xhtml" srcset="//x.test/a 1x"/></foreignObject>',
                                 '<style>a{background:url(" http://x.test/a")}</style>', '<style>a{background:image-set("//x.test/a" 1x)}</style>',
-                                '<a href="/&#92;x.test/"><text>x</text></a>', '<use href="data:image/svg+xml,x"/>')):
+                                '<a href="/&#92;x.test/"><text>x</text></a>', '<use href="data:image/svg+xml,x"/>',
+                                '<style>/*url(#*/ a{background:url(//x.test/a)}</style>',
+                                '<style>a{content:"url(#"} b{background:url(//x.test/a)}</style>',
+                                '<rect style="/*url(#*/background:url(//x.test/a)"/>')):
         d = tmp / f"v01-{i}"; d.mkdir(); (d / "a.svg").write_text(f"<svg {NS}>{cuerpo}</svg>")
         r = correr(PY + [ver, str(d)])
         caso(f"V01 FALLA con {cuerpo[:45]}", r.returncode == 1 and "V01" in r.stdout, r.stdout + r.stderr)
     d = tmp / "v01-bueno"; d.mkdir()
     (d / "a.svg").write_text(f'<svg {NS}><style>a{{fill:url(#g)}}</style><image href="data:image/png;base64,AA=="/><use href="#g"/>'
-                             '<a href="L2.md"><text>x</text></a><a href="https://www.drawio.com/doc/faq"><text>y</text></a></svg>')
+                             '<a href="L2.md" name="x" text-height="1" codeLine="2"><text>x</text></a><a href="https://www.drawio.com/doc/faq"><text>y</text></a>'
+                             '<a href="https://www.diagrams.net/doc/faq"><text>z</text></a><rect style="fill:url( \'#g\' )"/></svg>')
     r = correr(PY + [ver, str(d)])
     caso("V01 acepta lo que va dentro del archivo", r.returncode == 0, r.stdout + r.stderr)
     (d / "c.svg").write_text(f'<svg {NS} aria-label="parse_url(s)" content="getUrl(id)"/>', encoding="utf-8")
@@ -176,6 +180,9 @@ with tempfile.TemporaryDirectory() as tmp:
         (u / "a.svg").write_bytes(datos) if datos else (u / "node_modules").mkdir()
         r = correr(PY + [ver, str(u)])
         caso(f"V01 FALLA {nombre}", r.returncode == 1 and "FAIL" in r.stdout, r.stdout + r.stderr)
+    (d / "z.svgz").write_bytes(b"x")
+    r = correr(PY + [ver, str(d)])
+    caso("un .svgz FALLA", r.returncode == 1 and "comprimido" in r.stdout, r.stdout)
     (d / "B.SVG").write_text("")
     r = correr(PY + [ver, str(d)])
     caso("un .SVG vacío se revisa y FALLA", r.returncode == 1 and "B.SVG" in r.stdout, r.stdout)
