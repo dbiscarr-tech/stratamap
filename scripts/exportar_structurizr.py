@@ -18,7 +18,11 @@ if not (d / "workspace.dsl").exists():
 
 if sys.version_info < (3, 10):
     sys.exit("Se necesita Python 3.10 o más")
-LIMITE = int(os.environ.get("STRATAMAP_LIMITE_SEGUNDOS", "600"))  # a model can loop forever inside the container
+try:
+    LIMITE = int(os.environ.get("STRATAMAP_LIMITE_SEGUNDOS", "600"))  # a model can loop forever inside the container
+except ValueError:
+    sys.exit("STRATAMAP_LIMITE_SEGUNDOS debe ser un número entero de segundos")
+MAXIMO = 50 * 1024 * 1024  # per output file: a model can create a huge one instantly, as a sparse file
 
 def run(*cmd):
     nombre = None
@@ -63,6 +67,9 @@ except (shutil.Error, OSError) as error:
     sys.exit(f"FAIL: no se pudo copiar el modelo (¿un archivo especial o sin permiso de lectura?): {str(error)[:300]}")
 w.chmod(0o755)
 
+for p in (w, *w.rglob("*")):  # the containers run as other users: readable whatever the umask; the parent is private
+    if not p.is_symlink():
+        p.chmod(p.stat().st_mode | (0o755 if p.is_dir() else 0o644))
 # The containers run as their own users, not as the person exporting. The output folders are created here, so they
 # belong to that person, and are open to the container; nothing else in the copy is. The parent folder is private.
 for sub in SALIDAS:
@@ -73,6 +80,7 @@ def reescribir(f, texto):
     """A file written by a container belongs to another user on Linux: replace it instead of writing into it."""
     f.unlink()
     f.write_text(texto, encoding="utf-8")
+    f.chmod(0o644)
 
 def solo_archivos():
     """The container may leave anything behind: links, pipes or folders that cannot be listed. Accept plain files and
@@ -90,6 +98,8 @@ def solo_archivos():
                 rechazar(f"un enlace simbólico ({ruta.relative_to(w)})")
             elif not stat.S_ISREG(modo) or not modo & stat.S_IRUSR:
                 rechazar(f"un archivo especial o ilegible ({ruta.relative_to(w)})")
+            elif stat.S_ISREG(modo) and os.lstat(ruta).st_size > MAXIMO:
+                rechazar(f"un archivo de más de {MAXIMO // (1024 * 1024)} MB ({ruta.relative_to(w)})")
         except FileNotFoundError:
             continue
         except OSError:
@@ -170,12 +180,18 @@ for sub, extensiones in SALIDAS.items():
     for f in (w / sub).glob("*"):
         if not f.is_file() or f.suffix not in extensiones or f.stem.endswith("-key"):
             continue
-        (d / sub).mkdir(exist_ok=True)
+        if (d / sub).exists() and not (d / sub).is_dir():
+            sys.exit(f"FAIL: {sub} existe y no es una carpeta")
+        try:
+            (d / sub).mkdir(exist_ok=True)
+        except OSError as error:
+            sys.exit(f"FAIL: no se pudo crear {sub}/ (¿existe con otras mayúsculas?): {error}")
         destino = d / sub / f.name
         if destino.is_symlink():
             sys.exit(f"FAIL: {sub}/{f.name} es un enlace simbólico; bórralo y vuelve a exportar")
         destino.unlink(missing_ok=True)
         shutil.copyfile(f, destino)
+limpiar_enlaces()  # before the removal, never after
 temporal.cleanup()
 lint = Path(__file__).resolve().parent / "lint_diagramas.py"
 print(run(sys.executable, "-I", str(lint), "structurizr", str(d / "json" / "workspace.json")))

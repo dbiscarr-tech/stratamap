@@ -38,8 +38,9 @@ if [ -d "$RAIZ" ] && [ -n "$(cd "$RAIZ" && find . -type d -name node_modules -pr
 fi
 # dependencies that arrive committed with a repository would run as code: they are only ever installed with npm
 if [ -d "$RAIZ" ]; then
-  if ! VERSIONADO="$(git -C "$RAIZ" ls-files -- ':(icase)*node_modules/*' 2>&1)"; then
-    case "$VERSIONADO" in
+  # only stdout is the list of files: git may warn on stderr and still succeed
+  if ! VERSIONADO="$(git -C "$RAIZ" ls-files -- ':(icase)*node_modules/*' 2>/dev/null)"; then
+    case "$(LC_ALL=C git -C "$RAIZ" rev-parse --git-dir 2>&1)" in
       *"not a git repository"*) ;;
       *) echo "Aviso: git no pudo revisar si hay un node_modules versionado en $RAIZ." >&2 ;;
     esac

@@ -385,6 +385,9 @@ if "export" in a:
         modo = open(os.path.join(carpeta, "trampa")).read()
         if modo == "tuberia":
             os.mkfifo(os.path.join(carpeta, "puml", "z.puml"))
+        elif modo == "enorme":
+            with open(os.path.join(carpeta, "mermaid", "z.mmd"), "wb") as h:
+                h.truncate(60 * 1024 * 1024)
         elif modo == "ilegible":
             os.unlink(os.path.join(carpeta, "json", "workspace.json")); os.symlink({str(ajeno / "reglas.md")!r}, os.path.join(carpeta, "json", "workspace.json")); os.chmod(os.path.join(carpeta, "json"), 0o311)
         else:
@@ -409,11 +412,12 @@ if "export" in a:
                        env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
     caso("un enlace creado durante la exportación no toca nada fuera",
          r.returncode != 0 and "enlace" in r.stderr and sorted(p.name for p in ajeno.iterdir()) == antes, r.stdout[-200:] + r.stderr[-200:])
-    for modo, texto in (("tuberia", "especial"), ("ilegible", "no se puede revisar" if os.geteuid() else "enlace")):
+    for modo, texto in (("enorme", "más de 50 MB"), ("tuberia", "especial"), ("ilegible", "no se puede revisar" if os.geteuid() else "enlace")):
         (exp / "trampa").write_text(modo)
         r = subprocess.run(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(exp)], capture_output=True, text=True, timeout=60,
                            env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
-        caso(f"el exportador rechaza una salida {'con una tubería' if modo == 'tuberia' else 'que no se puede listar'}",
+        nombre = {"enorme": "gigante", "tuberia": "con una tubería", "ilegible": "que no se puede listar"}[modo]
+        caso(f"el exportador rechaza una salida {nombre}",
              r.returncode != 0 and texto in r.stderr, r.stdout[-200:] + r.stderr[-300:])
     nodo = json.loads((RAIZ / "ejemplos/demo-biblioteca/workspace.json").read_text(encoding="utf-8"))
     nodo["model"]["deploymentNodes"] = [{"id": "900", "name": "Servidor suelto", "tags": "Element,Deployment Node"}]
