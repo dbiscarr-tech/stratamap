@@ -1,11 +1,11 @@
 {
- "version": "0.4.8",
+ "version": "0.5.0",
  "archivos": {
-  "CHANGELOG.md": "a012f0c3b493760e160cf9aa9bdd53cc3816f10e6a02e1ed89754c68e1f9f611",
+  "CHANGELOG.md": "310fc53ddda1655969ef63a6dc72a5920f0bced2805c74b40793d39dc2bfb23a",
   "LICENSE": "a20c633dc18f8c71166ae1138515ebe4a90bce76c03e0af466ec6c6146a8b3c9",
   "README.md": "4c9f95f6b2134559d90d5872682798707a65e6a8647963ec5750f6a1b4def81b",
   "SKILL.md": "36d64c4ac8069f66682dce47add8ffbe4f40eb7777f0485410f67623568bd862",
-  "VERSION": "8dc19b59c6f48b20d0e0a6c88776e3ba06ec397e58c41694a785ad610ba67df2",
+  "VERSION": "a0ad50640139a524f86591157145bf1d4674ea9c065bfea21558f0f7b04430c8",
   "ci/azure-pipelines.yml": "2d94ba51561fb6a25b2eefa73bdc211409fc84fe46d59d02132fdcff659b9e11",
   "ci/forgejo-actions.yml": "8cc9b785d3a107527e04f3342cbf393866b3facea58e1c776b2fbae532cd2f5e",
   "ci/github-actions.yml": "5428431b7a87f70708057d2aba7f61bc178271ffbd4fad1732b61df8e36f1342",
