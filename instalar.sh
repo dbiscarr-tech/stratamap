@@ -58,8 +58,7 @@ for a in archivos:
     d.parent.mkdir(parents=True, exist_ok=True)
     if d.exists() and s.samefile(d) and not d.is_symlink():
         continue
-    if d.is_symlink():
-        d.unlink()
+    d.unlink(missing_ok=True)  # a read-only or symlinked file is replaced, not written through
     shutil.copy2(s, d)
 PY
 if [ -e "$RAIZ/.git" ]; then
