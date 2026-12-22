@@ -2,6 +2,11 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 0.7.0 · 2026-12-22 · estilo de despliegue y datos dentro de la imagen
+- Nodos de despliegue e infraestructura con estilo (antes, cajas negras) y revisados por S16. Un modelo propio debe copiar de nuevo los estilos.
+- Cada imagen lleva un pie con nivel, fuente, fecha de revisión y estado, y las cajas y flechas sin confirmar lo dicen con palabras.
+- La plantilla base usa orientación vertical y trae un ejemplo de marcos.
+
 ## 0.6.1 · 2026-12-22 · verificar_salidas no aprueba sin revisar
 - Falla si la ruta no existe o no se pudo revisar nada (también con `--sin-mermaid` cuando solo hay Mermaid), y el OK dice cuánto revisó (#7).
 - Un paquete sin diagramas pasa, diciendo «nada revisado» en vez de OK.
