@@ -4,6 +4,7 @@ Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor
 
 ## 0.6.1 · 2026-12-22 · verificar_salidas no aprueba sin revisar
 - Falla si la ruta no existe o no hay SVG ni Mermaid que revisar, y el OK dice cuánto revisó (#7).
+- Un bloque Mermaid con finales de línea de Windows o sin cerrar ya no pasa sin analizarse.
 - Sin argumentos revisa `docs/arquitectura-por-capas/` del directorio actual (antes, carpetas dentro de la propia herramienta).
 
 ## 0.6.0 · 2026-12-22 · formas para archivos y colas

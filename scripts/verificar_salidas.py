@@ -48,7 +48,8 @@ for svg in archivos("structurizr-*.svg"):
 
 # V02: every Mermaid block (.md fences or .mmd files) must parse.
 mm = [str(p) for pat in ("*.md", "*.mmd") for p in archivos(pat) if "node_modules" not in p.parts]
-mm = [p for p in mm if p.endswith(".mmd") or "```mermaid" in Path(p).read_text(errors="ignore")]
+# the fence has to end its line: a mention of it inside a sentence is not a diagram
+mm = [p for p in mm if p.endswith(".mmd") or re.search(r"(?m)^[^`\n]*```mermaid[ \t]*$", Path(p).read_text(errors="ignore"))]
 mm = [p for p in mm if "litho-piloto" not in p]  # raw output of the tool under evaluation: a measured defect, not ours
 if not svgs and not mm:
     print(f"FAIL: no hay SVG ni bloques Mermaid en {', '.join(map(str, objetivos))}; no se revisó nada"); sys.exit(1)

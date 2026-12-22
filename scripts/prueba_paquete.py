@@ -148,7 +148,9 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(PY + [str(RAIZ / "scripts/verificar_salidas.py"), str(svgs)])
     caso("un SVG con referencia externa FALLA", r.returncode != 0)
     vacia = tmp / "vacia"; vacia.mkdir()
-    for nombre, args in (("una carpeta sin nada que revisar", [str(vacia)]), ("una ruta que no existe", [str(tmp / "no-existe")]),
+    mencion = tmp / "mencion"; mencion.mkdir()
+    (mencion / "a.md").write_text("Los diagramas usan ```mermaid``` en el texto.\n")
+    for nombre, args in (("una mención que no es un diagrama", [str(mencion)]), ("una carpeta sin nada que revisar", [str(vacia)]), ("una ruta que no existe", [str(tmp / "no-existe")]),
                          ("sin argumentos y sin paquete", [])):
         r = subprocess.run(PY + [str(RAIZ / "scripts/verificar_salidas.py"), *args], capture_output=True, text=True, cwd=vacia)
         caso(f"verificar_salidas FALLA con {nombre}", r.returncode == 1 and "FAIL" in r.stdout, r.stdout + r.stderr)
