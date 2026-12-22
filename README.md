@@ -8,10 +8,12 @@ The method is in `SKILL.md` and in `references/`. The tools are in `scripts/`.
 
 ## How it works
 
-- **Evidence.** Every statement points to the code: `file:line «anchor»`. Each statement has one of four states: *verified* (checked in the code), *inferred*, *to confirm* (a person must decide), or *proposed* (a change, not a fact).
+- **Evidence.** Every statement points to the code: `file:line «anchor»`. Each statement has one of four states: *verified* (checked in the code), *inferred*, *unconfirmed* (a person must confirm it), or *proposed* (a change, not a fact).
 - **Layers.** The documentation is split into layers, from the business function (L1) to the implementation (L2 onward), with an inventory (`inventory.json`) that lists the evidence.
 - **Diagrams.** C4 diagrams are written as Structurizr DSL and PlantUML, and draw.io is supported. The exporters render them to SVG, and a linter checks the model.
-- **Checks.** Scripts verify that the package is well formed, that the evidence points to real lines, and that the rendered outputs match the model.
+- **Checks.** Scripts verify that the package is well formed, that the evidence points to real lines, and that the rendered outputs are self-contained and legible.
+
+![Context diagram of the example in ejemplos/demo-library](ejemplos/demo-library/context.svg)
 
 ## Quick start
 
@@ -53,7 +55,7 @@ The old Spanish names (`instalar.sh`, `--destino`, `--agente`, `--forzar`) still
 3. The agent writes the package under `docs/architecture-layers/` (or `docs/arquitectura-por-capas/` if the package is in Spanish).
 4. Run the checks described below until they pass.
 
-A person reviews the result. The statements marked *to confirm* are decisions for the owner of the system.
+A person reviews the result. The statements marked *unconfirmed* are decisions for the owner of the system.
 
 ### Export and verify
 
@@ -89,7 +91,7 @@ It runs offline and without Docker.
 | `export_structurizr.py` | The model is validated, and the JSON, Mermaid and PlantUML outputs and the SVG are produced from it in a container with no network. | Anything about the content of the model beyond its syntax. |
 | `lint_diagrams.py` | The model meets the linter's rules, including the age of the review date (`--max-dias`, 180 days by default). | The accuracy of each element. |
 | `doctor.py --manifest` | The installed files match `MANIFEST.json`. | That the manifest itself was produced by a trusted author. |
-| `test_package.py` | The scripts, the installer and the adapters behave as described in their tests. | Behaviour that the tests do not cover, and the exporters with real containers (see `desarrollo/pruebas/`). |
+| `test_package.py` | The scripts, the installer and the adapters behave as described in their tests. | Behaviour that the tests do not cover, and draw.io with a real container (the CI of this repository exports the example with real Structurizr and PlantUML containers). |
 
 ## Security
 
@@ -154,7 +156,7 @@ cd stratamap
 ./install.sh --repo /path/to/your/repo --agent all --force
 ```
 
-Read `CHANGELOG.md` first. Changes that alter the package format are a major version. Check the changelog entry for the version you install.
+Read `CHANGELOG.md` first. Check the entry of the version you install.
 
 ## Contributing
 
@@ -164,5 +166,3 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 MIT. See [LICENSE](LICENSE).
 
-
-![Example context diagram](ejemplos/demo-library/context.svg)
