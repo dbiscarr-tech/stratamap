@@ -1,0 +1,563 @@
+{
+ "sistema": "biblioteca-prueba",
+ "commit": "3ad86d8",
+ "revisado": "2026-12-21",
+ "elementos": [
+  {
+   "id": "L1-sistema",
+   "capa": "L1",
+   "tipo": "sistema",
+   "nombre": "biblioteca-prueba",
+   "tecnologia": "API local de préstamos",
+   "estado": "verificado",
+   "evidencia": [
+    "README.md:3 «préstamos y devoluciones»"
+   ]
+  },
+  {
+   "id": "L1-lector",
+   "capa": "L1",
+   "tipo": "actor",
+   "nombre": "Lector",
+   "tecnologia": "rol `lector`",
+   "estado": "verificado",
+   "evidencia": [
+    "src/modules/loans/loans.ts:5 «\"lector\" | \"bibliotecario\"»"
+   ]
+  },
+  {
+   "id": "L1-bibliotecario",
+   "capa": "L1",
+   "tipo": "actor",
+   "nombre": "Bibliotecario",
+   "tecnologia": "rol `bibliotecario`",
+   "estado": "verificado",
+   "evidencia": [
+    "src/modules/loans/loans.ts:7 «role === \"bibliotecario\"»"
+   ]
+  },
+  {
+   "id": "L1-operador-avisos",
+   "capa": "L1",
+   "tipo": "actor",
+   "nombre": "Quien ejecuta los avisos",
+   "tecnologia": "persona o programador de tareas",
+   "estado": "por confirmar",
+   "evidencia": [
+    "package.json:12 «\"avisos\"»"
+   ]
+  },
+  {
+   "id": "L1-f-sesion",
+   "capa": "L1",
+   "tipo": "funcion",
+   "nombre": "Iniciar sesión de prueba",
+   "tecnologia": "sin contraseña",
+   "estado": "verificado",
+   "evidencia": [
+    "src/infrastructure/auth/session.ts:3 «there are no passwords»",
+    "src/app/api/sesion/route.ts:12 «Set-Cookie»"
+   ]
+  },
+  {
+   "id": "L1-f-buscar",
+   "capa": "L1",
+   "tipo": "funcion",
+   "nombre": "Buscar libros y ver disponibilidad",
+   "tecnologia": "con sesión, cualquier rol",
+   "estado": "verificado",
+   "evidencia": [
+    "src/app/api/libros/route.ts:7 «currentPerson»",
+    "src/modules/loans/server.ts:11 «searchBooks»"
+   ]
+  },
+  {
+   "id": "L1-f-prestar",
+   "capa": "L1",
+   "tipo": "funcion",
+   "nombre": "Prestar un libro",
+   "tecnologia": "solo bibliotecario; 14 días",
+   "estado": "verificado",
+   "evidencia": [
+    "src/modules/loans/server.ts:28 «canManageLoans»",
+    "src/modules/loans/loans.ts:1 «LOAN_DAYS = 14»"
+   ]
+  },
+  {
+   "id": "L1-f-devolver",
+   "capa": "L1",
+   "tipo": "funcion",
+   "nombre": "Registrar devolución",
+   "tecnologia": "solo bibliotecario",
+   "estado": "verificado",
+   "evidencia": [
+    "src/modules/loans/server.ts:40 «canManageLoans»"
+   ]
+  },
+  {
+   "id": "L1-f-avisar",
+   "capa": "L1",
+   "tipo": "funcion",
+   "nombre": "Avisar préstamos por vencer",
+   "tecnologia": "2 días o menos, vencidos incluidos",
+   "estado": "verificado",
+   "evidencia": [
+    "src/modules/loans/loans.ts:2 «NOTICE_DAYS = 2»",
+    "src/modules/loans/loans.ts:13 «<= NOTICE_DAYS * DAY»"
+   ]
+  },
+  {
+   "id": "L2-api",
+   "capa": "L2",
+   "tipo": "contenedor",
+   "nombre": "API web",
+   "tecnologia": "Next.js ^16.5.3, Node >=24",
+   "estado": "verificado",
+   "evidencia": [
+    "package.json:10 «next start -H 127.0.0.1»",
+    "package.json:19 «\"next\"»",
+    "package.json:7 «>=24»"
+   ],
+   "donde": "equipo local (127.0.0.1); despliegue no definido"
+  },
+  {
+   "id": "L2-avisos",
+   "capa": "L2",
+   "tipo": "contenedor",
+   "nombre": "Tarea de avisos",
+   "tecnologia": "script Node (TypeScript)",
+   "estado": "verificado",
+   "evidencia": [
+    "package.json:12 «node scripts/avisos.ts»"
+   ],
+   "donde": "proceso aparte en el mismo equipo (I)"
+  },
+  {
+   "id": "L2-base",
+   "capa": "L2",
+   "tipo": "contenedor",
+   "nombre": "Base de datos",
+   "tecnologia": "SQLite (`node:sqlite`)",
+   "estado": "verificado",
+   "evidencia": [
+    "src/infrastructure/database/database.ts:3 «node:sqlite»",
+    "src/infrastructure/database/database.ts:25 «data/biblioteca.db»"
+   ],
+   "donde": "archivo local `data/biblioteca.db`"
+  },
+  {
+   "id": "L2-buzon",
+   "capa": "L2",
+   "tipo": "contenedor",
+   "nombre": "Correo simulado",
+   "tecnologia": "archivo de líneas JSON",
+   "estado": "verificado",
+   "evidencia": [
+    "src/integrations/mail/mail.ts:8 «data/correos.log»"
+   ],
+   "donde": "archivo local `data/correos.log`"
+  },
+  {
+   "id": "L2-guardia",
+   "capa": "L2",
+   "tipo": "componente",
+   "nombre": "Guardia de la API (proxy)",
+   "tecnologia": "filtro Host, Origin, tipo",
+   "estado": "verificado",
+   "evidencia": [
+    "src/proxy.ts:11 «export function proxy»",
+    "src/proxy.ts:22 «/api/:path*»"
+   ]
+  },
+  {
+   "id": "L2-rutas",
+   "capa": "L2",
+   "tipo": "componente",
+   "nombre": "Rutas HTTP",
+   "tecnologia": "Next.js App Router",
+   "estado": "verificado",
+   "evidencia": [
+    "src/app/api/libros/route.ts:6 «export function GET»",
+    "src/app/api/request.ts:5 «currentPerson»"
+   ]
+  },
+  {
+   "id": "L2-casos-uso",
+   "capa": "L2",
+   "tipo": "componente",
+   "nombre": "Casos de uso y consultas",
+   "tecnologia": "módulo loans (server)",
+   "estado": "verificado",
+   "evidencia": [
+    "src/modules/loans/server.ts:27 «export function lend»"
+   ]
+  },
+  {
+   "id": "L2-dominio",
+   "capa": "L2",
+   "tipo": "componente",
+   "nombre": "Reglas de préstamo",
+   "tecnologia": "módulo loans (dominio puro)",
+   "estado": "verificado",
+   "evidencia": [
+    "src/modules/loans/loans.ts:12 «needsNotice»"
+   ]
+  },
+  {
+   "id": "L2-sesion",
+   "capa": "L2",
+   "tipo": "componente",
+   "nombre": "Sesión",
+   "tecnologia": "cookie con HMAC-SHA256",
+   "estado": "verificado",
+   "evidencia": [
+    "src/infrastructure/auth/session.ts:6 «createHmac(\"sha256\"»"
+   ]
+  },
+  {
+   "id": "L3-sesion",
+   "capa": "L3",
+   "tipo": "endpoint",
+   "nombre": "POST /api/sesion",
+   "tecnologia": "JSON `{personaId}`",
+   "estado": "verificado",
+   "evidencia": [
+    "src/app/api/sesion/route.ts:7 «export async function POST»",
+    "src/app/api/sesion/route.ts:8 «personaId»"
+   ]
+  },
+  {
+   "id": "L3-libros",
+   "capa": "L3",
+   "tipo": "endpoint",
+   "nombre": "GET /api/libros?q=",
+   "tecnologia": "respuesta JSON",
+   "estado": "verificado",
+   "evidencia": [
+    "src/app/api/libros/route.ts:8 «searchParams.get(\"q\")»"
+   ]
+  },
+  {
+   "id": "L3-prestamos",
+   "capa": "L3",
+   "tipo": "endpoint",
+   "nombre": "POST /api/prestamos",
+   "tecnologia": "JSON `{libroId, personaId}`",
+   "estado": "verificado",
+   "evidencia": [
+    "src/app/api/prestamos/route.ts:9 «\"libroId\", \"personaId\"»"
+   ]
+  },
+  {
+   "id": "L3-devolucion",
+   "capa": "L3",
+   "tipo": "endpoint",
+   "nombre": "POST /api/prestamos/{id}/devolucion",
+   "tecnologia": "204 sin cuerpo",
+   "estado": "verificado",
+   "evidencia": [
+    "src/app/api/prestamos/[id]/devolucion/route.ts:13 «status: 204»"
+   ]
+  },
+  {
+   "id": "L3-correo",
+   "capa": "L3",
+   "tipo": "integracion",
+   "nombre": "Envío de avisos (simulado)",
+   "tecnologia": "escritura en archivo",
+   "estado": "verificado",
+   "evidencia": [
+    "src/integrations/mail/mail.ts:7 «nothing leaves the machine»"
+   ]
+  },
+  {
+   "id": "L4-libro",
+   "capa": "L4",
+   "tipo": "tabla",
+   "nombre": "libro",
+   "tecnologia": "id, titulo",
+   "estado": "verificado",
+   "evidencia": [
+    "src/infrastructure/database/database.ts:6 «CREATE TABLE IF NOT EXISTS libro»"
+   ]
+  },
+  {
+   "id": "L4-persona",
+   "capa": "L4",
+   "tipo": "tabla",
+   "nombre": "persona (dato personal: nombre)",
+   "tecnologia": "id, nombre, rol",
+   "estado": "verificado",
+   "evidencia": [
+    "src/infrastructure/database/database.ts:7 «CREATE TABLE IF NOT EXISTS persona»"
+   ]
+  },
+  {
+   "id": "L4-prestamo",
+   "capa": "L4",
+   "tipo": "tabla",
+   "nombre": "prestamo",
+   "tecnologia": "libro, persona, vence, devuelto, avisado",
+   "estado": "verificado",
+   "evidencia": [
+    "src/infrastructure/database/database.ts:8 «CREATE TABLE IF NOT EXISTS prestamo»"
+   ]
+  },
+  {
+   "id": "L4-correos",
+   "capa": "L4",
+   "tipo": "almacen",
+   "nombre": "Registro de correos (nombre y título)",
+   "tecnologia": "`data/correos.log`",
+   "estado": "verificado",
+   "evidencia": [
+    "src/integrations/mail/mail.ts:10 «appendFileSync»",
+    "src/modules/loans/server.ts:56 «to: r.nombre»"
+   ]
+  },
+  {
+   "id": "L4-secreto",
+   "capa": "L4",
+   "tipo": "almacen",
+   "nombre": "Clave de firma de sesión",
+   "tecnologia": "32 bytes aleatorios en memoria",
+   "estado": "verificado",
+   "evidencia": [
+    "src/infrastructure/auth/session.ts:5 «randomBytes(32)»"
+   ]
+  }
+ ],
+ "relaciones": [
+  {
+   "desde": "L1-lector",
+   "hacia": "L1-f-sesion",
+   "que": "Abre sesión con su identificador",
+   "protocolo": "HTTP",
+   "estado": "verificado",
+   "evidencia": [
+    "src/app/api/sesion/route.ts:10 «findPerson»"
+   ]
+  },
+  {
+   "desde": "L1-bibliotecario",
+   "hacia": "L1-f-sesion",
+   "que": "Abre sesión con su identificador",
+   "protocolo": "HTTP",
+   "estado": "verificado",
+   "evidencia": [
+    "src/app/api/sesion/route.ts:10 «findPerson»"
+   ]
+  },
+  {
+   "desde": "L1-lector",
+   "hacia": "L1-f-buscar",
+   "que": "Busca libros",
+   "protocolo": "HTTP",
+   "estado": "verificado",
+   "evidencia": [
+    "src/app/api/libros/route.ts:7 «currentPerson»"
+   ]
+  },
+  {
+   "desde": "L1-bibliotecario",
+   "hacia": "L1-f-buscar",
+   "que": "Busca libros",
+   "protocolo": "HTTP",
+   "estado": "verificado",
+   "evidencia": [
+    "src/app/api/libros/route.ts:7 «currentPerson»"
+   ]
+  },
+  {
+   "desde": "L1-bibliotecario",
+   "hacia": "L1-f-prestar",
+   "que": "Presta a una persona",
+   "protocolo": "HTTP",
+   "estado": "verificado",
+   "evidencia": [
+    "src/modules/loans/server.ts:28 «forbidden»"
+   ]
+  },
+  {
+   "desde": "L1-bibliotecario",
+   "hacia": "L1-f-devolver",
+   "que": "Registra la devolución",
+   "protocolo": "HTTP",
+   "estado": "verificado",
+   "evidencia": [
+    "src/modules/loans/server.ts:40 «forbidden»"
+   ]
+  },
+  {
+   "desde": "L1-operador-avisos",
+   "hacia": "L1-f-avisar",
+   "que": "Ejecuta `npm run avisos`; no hay programación en el repositorio",
+   "protocolo": "CLI",
+   "estado": "por confirmar",
+   "evidencia": [
+    "package.json:12 «avisos»"
+   ]
+  },
+  {
+   "desde": "L2-guardia",
+   "hacia": "L2-rutas",
+   "que": "Deja pasar las peticiones válidas a /api",
+   "protocolo": "en proceso",
+   "estado": "verificado",
+   "evidencia": [
+    "src/proxy.ts:22 «matcher»"
+   ]
+  },
+  {
+   "desde": "L2-rutas",
+   "hacia": "L2-sesion",
+   "que": "Lee y emite la cookie",
+   "protocolo": "llamada",
+   "estado": "verificado",
+   "evidencia": [
+    "src/app/api/request.ts:6 «sessionPersonId»",
+    "src/app/api/sesion/route.ts:12 «sessionCookie»"
+   ]
+  },
+  {
+   "desde": "L2-rutas",
+   "hacia": "L2-casos-uso",
+   "que": "Invoca casos de uso",
+   "protocolo": "llamada",
+   "estado": "verificado",
+   "evidencia": [
+    "src/app/api/prestamos/route.ts:12 «lend(connection()»"
+   ]
+  },
+  {
+   "desde": "L2-casos-uso",
+   "hacia": "L2-dominio",
+   "que": "Aplica permisos y plazos",
+   "protocolo": "llamada",
+   "estado": "verificado",
+   "evidencia": [
+    "src/modules/loans/server.ts:3 «from \"./loans.ts\"»"
+   ]
+  },
+  {
+   "desde": "L2-api",
+   "hacia": "L2-base",
+   "que": "Lee y escribe",
+   "protocolo": "SQLite en archivo",
+   "estado": "verificado",
+   "evidencia": [
+    "src/infrastructure/database/connection.ts:5 «openDatabase()»"
+   ]
+  },
+  {
+   "desde": "L2-avisos",
+   "hacia": "L2-base",
+   "que": "Lee préstamos abiertos y marca avisados",
+   "protocolo": "SQLite en archivo",
+   "estado": "verificado",
+   "evidencia": [
+    "scripts/avisos.ts:5 «openDatabase()»"
+   ]
+  },
+  {
+   "desde": "L2-avisos",
+   "hacia": "L2-buzon",
+   "que": "Añade un aviso por préstamo",
+   "protocolo": "archivo",
+   "estado": "verificado",
+   "evidencia": [
+    "scripts/avisos.ts:5 «fileMail()»"
+   ]
+  },
+  {
+   "desde": "L3-sesion",
+   "hacia": "L4-persona",
+   "que": "Busca la persona",
+   "protocolo": "SQL",
+   "estado": "verificado",
+   "evidencia": [
+    "src/modules/loans/server.ts:8 «FROM persona»"
+   ]
+  },
+  {
+   "desde": "L3-sesion",
+   "hacia": "L4-secreto",
+   "que": "Firma la cookie",
+   "protocolo": "HMAC",
+   "estado": "verificado",
+   "evidencia": [
+    "src/infrastructure/auth/session.ts:6 «secret()»"
+   ]
+  },
+  {
+   "desde": "L3-libros",
+   "hacia": "L4-libro",
+   "que": "Lee títulos",
+   "protocolo": "SQL",
+   "estado": "verificado",
+   "evidencia": [
+    "src/modules/loans/server.ts:15 «FROM libro»"
+   ]
+  },
+  {
+   "desde": "L3-libros",
+   "hacia": "L4-prestamo",
+   "que": "Calcula disponibilidad",
+   "protocolo": "SQL",
+   "estado": "verificado",
+   "evidencia": [
+    "src/modules/loans/server.ts:14 «FROM prestamo»"
+   ]
+  },
+  {
+   "desde": "L3-prestamos",
+   "hacia": "L4-prestamo",
+   "que": "Inserta el préstamo",
+   "protocolo": "SQL",
+   "estado": "verificado",
+   "evidencia": [
+    "src/modules/loans/server.ts:33 «INSERT OR IGNORE INTO prestamo»"
+   ]
+  },
+  {
+   "desde": "L3-prestamos",
+   "hacia": "L4-libro",
+   "que": "Comprueba que existe",
+   "protocolo": "SQL",
+   "estado": "verificado",
+   "evidencia": [
+    "src/modules/loans/server.ts:29 «FROM libro»"
+   ]
+  },
+  {
+   "desde": "L3-devolucion",
+   "hacia": "L4-prestamo",
+   "que": "Marca devuelto",
+   "protocolo": "SQL",
+   "estado": "verificado",
+   "evidencia": [
+    "src/modules/loans/server.ts:41 «UPDATE prestamo SET devuelto»"
+   ]
+  },
+  {
+   "desde": "L3-correo",
+   "hacia": "L4-prestamo",
+   "que": "Lee abiertos y marca avisado",
+   "protocolo": "SQL",
+   "estado": "verificado",
+   "evidencia": [
+    "src/modules/loans/server.ts:57 «SET avisado»"
+   ]
+  },
+  {
+   "desde": "L3-correo",
+   "hacia": "L4-correos",
+   "que": "Escribe el mensaje",
+   "protocolo": "archivo",
+   "estado": "verificado",
+   "evidencia": [
+    "src/integrations/mail/mail.ts:10 «appendFileSync»"
+   ]
+  }
+ ]
+}

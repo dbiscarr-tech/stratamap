@@ -2,6 +2,10 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 0.4.7 · 2026-12-21 · la fuente pasa a este repositorio
+- El desarrollo se hace aquí, con CI propio y `desarrollo/manifiesto.py`.
+- `instalar.sh` ya no copia `.git`, `.github` ni `desarrollo/` al instalar como skill desde un clon.
+
 ## 0.4.6 · 2026-12-21 · hallazgos de la prueba «Biblioteca»
 - **Más estricto:** un elemento `verificado` necesita al menos una cita `archivo:línea` (antes bastaba cualquier texto); fallan la evidencia que no es una lista, la línea 0, el rango invertido y lo que queda fuera de `--fuente`.
 - La entrega se deshace si hay citas movidas. `--reparar` no escribe a través de enlaces que salen del paquete ni cambia en los documentos una cita con otros usos.

@@ -88,6 +88,10 @@ El runner **no escribe** la documentación: comprueba que lo escrito sigue siend
    El job ejecuta los scripts de `tools/stratamap/` tal como vienen en el pull request: el runner debe estar aislado y sin secretos, y un cambio en esa carpeta, en el archivo del job o en `diagramas/` (no solo en los `workspace.dsl`) se revisa a mano aunque el check esté verde.
 5. Para dejar la documentación en el repositorio de un sistema ya analizado: `python3 -I tools/stratamap/scripts/entregar_en_repo.py <paquete> <repositorio>` deja una rama y un commit locales; el `push` y el PR los decide el dueño.
 
+## Desarrollar
+
+Este repositorio es la fuente. Los cambios entran por pull request: editar, subir `VERSION` con su entrada en `CHANGELOG.md`, correr `python3 -I desarrollo/manifiesto.py` y `python3 -I scripts/prueba_paquete.py`. La prueba de extremo a extremo y sus resultados están en `desarrollo/pruebas/`.
+
 ## Actualizar y versionar
 
 - La versión está en `VERSION` y se sube con cada cambio de `CHANGELOG.md`.

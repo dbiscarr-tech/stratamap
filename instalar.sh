@@ -46,7 +46,7 @@ if [ "$DRY" -eq 1 ]; then
 fi
 mkdir -p "$RAIZ"
 if [ "$QUE" = "." ]; then
-  ( cd "$ORIGEN" && tar --exclude='node_modules' --exclude='__pycache__' -cf - . ) | ( cd "$RAIZ" && tar -xf - )
+  ( cd "$ORIGEN" && tar --exclude='node_modules' --exclude='__pycache__' --exclude='.git' --exclude='.github' --exclude='.gitignore' --exclude='./desarrollo' -cf - . ) | ( cd "$RAIZ" && tar -xf - )
 else
   for q in $QUE; do cp -R "$ORIGEN/$q" "$RAIZ/"; done
   find "$RAIZ" -name node_modules -prune -o -name __pycache__ -prune -o -type f -name '*.pyc' -delete 2>/dev/null || true

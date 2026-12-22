@@ -231,6 +231,9 @@ with tempfile.TemporaryDirectory() as tmp:
     caso("un archivo del equipo sin marca no se pisa", (ag / ".cursor/rules/stratamap.mdc").read_text() == "regla propia del equipo\n")
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--destino", str(tmp / "s2"), "--agente", "cursor"])
     caso("un agente que no es Claude exige --repo", r.returncode != 0)
+    r = correr(["bash", str(RAIZ / "instalar.sh"), "--destino", str(tmp / "s3")])
+    caso("como skill no copia lo que es solo del repositorio", r.returncode == 0 and (tmp / "s3/stratamap/SKILL.md").exists()
+         and not any((tmp / "s3/stratamap" / n).exists() for n in (".git", ".github", "desarrollo")), r.stderr[-200:])
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--destino", str(tmp / "skills"), "--dry-run"])
     caso("--dry-run no copia nada", r.returncode == 0 and not (tmp / "skills").exists())
 
