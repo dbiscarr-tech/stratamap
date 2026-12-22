@@ -1,8 +1,15 @@
 #!/usr/bin/env python3
-"""Check a docs/arquitectura package against estandar-documentacion.md, section 6 (checks P01 to P10).
+"""Check a docs/arquitectura-por-capas package against estandar-documentacion.md, section 6 (checks P01 to P10).
 
-Usage: python3 -I scripts/verificar_paquete.py <package folder> [--fuente <source repo folder>]
-With --fuente, every `file:line` evidence in inventario.json must point to an existing line of that file.
+Usage: python3 -I scripts/verificar_paquete.py <package folder> [--fuente <source repo folder>] [--reparar]
+With --fuente, every `file:line` evidence in inventario.json must point to an existing line of that file. If the line no
+longer holds its «anchor» but exactly one other line of the same file does, that is a WARN (the code moved), not a FAIL;
+--reparar rewrites those line numbers in inventario.json and the layer documents.
+What this does not cover: an anchor that survives in another line (a comment, say) after the real code is gone only
+warns, and after --reparar it passes silently; evidence without an anchor is not checked for moves or content; ranges are
+never relocated; the `file:line` citations written in the documents are not checked (only those in inventario.json); in a
+`verificado` item one recognizable reference is enough, other text in its evidence is ignored; new code that nobody
+documented, or a change of behavior that keeps the anchored text, is not detected.
 Exit code 1 if any check fails. Standard library only.
 """
 import json, re, sys
@@ -10,6 +17,9 @@ from pathlib import Path
 
 args = sys.argv[1:]
 fuente = None
+reparar = "--reparar" in args
+if reparar:
+    args.remove("--reparar")
 if "--fuente" in args:
     i = args.index("--fuente"); fuente = Path(args[i + 1]).expanduser(); del args[i:i + 2]
 d = Path(args[0]).resolve()
@@ -75,22 +85,91 @@ for f in [readme, *capas_md.values()]:
     if re.search(r"(?:~/|/Users/|/home/)", sin_repo): fail("P05", f"{f.name}: ruta fuera del repositorio")
     if re.search(r"(?i)(password|passwd|secret|token)\s*[:=]\s*[^\s`]{6,}|postgres://[^ ]*:[^ ]*@", t): fail("P05", f"{f.name}: posible credencial")
 
-# P6 (needs --fuente): each `file:line` evidence points to an existing line.
+# P6 (needs --fuente): each `file:line` evidence points to an existing line, and that line holds its «anchor».
+if reparar and not fuente:
+    sys.exit("--reparar necesita --fuente")
 if fuente:
-    evid = [ev for x in inv["elementos"] + inv["relaciones"] for ev in x.get("evidencia", [])]
+    # brackets and parentheses are part of real paths (Next.js: app/(admin)/items/[id]/route.ts)
+    REF = re.compile(r"((?:[\w./@+()\[\]-])*\.[A-Za-z][A-Za-z0-9]*|(?:[\w./@+()\[\]-])*(?:Dockerfile|Makefile|Jenkinsfile|Procfile|Gemfile|Rakefile|Vagrantfile)):(\d+)(?:-(\d+))?")
     n = 0
-    for ev in evid:
-        for m in re.finditer(r"([\w./-]+\.[a-z]+):(\d+)(?:-(\d+))?", ev):
-            n += 1; ruta = fuente / m.group(1)
-            if not ruta.exists(): fail("P06", f"evidencia a un archivo inexistente: {m.group(0)}"); continue
-            lineas = ruta.read_text(errors="ignore").splitlines()
-            ini, fin = int(m.group(2)), int(m.group(3) or m.group(2))
-            if fin > len(lineas): fail("P06", f"{m.group(0)}: el archivo solo tiene {len(lineas)} líneas"); continue
-            # optional anchor «text»: it must appear in the cited lines, so a shifted line number is caught
-            ancla = re.match(r"\s*(?:[^«]*?)«([^»]+)»", ev[m.end():])
-            if ancla and ancla.group(1) not in "\n".join(lineas[ini - 1:fin]):
-                fail("P06", f"{m.group(0)}: la línea no contiene «{ancla.group(1)}»")
+    reemplazos = {}  # evidence string as written -> repaired
+    movidas = {}  # "file:line" as written -> set of "file:line" where the anchor is now
+    quietas = set()  # citations used somewhere without having moved: never rewritten in the documents
+    raiz = fuente.resolve()
+    for x in inv["elementos"] + inv["relaciones"]:
+        evidencia = x.get("evidencia", [])
+        quien = x.get("id") or f"{x.get('desde')}→{x.get('hacia')}"
+        if not isinstance(evidencia, list) or not all(isinstance(e, str) for e in evidencia):
+            fail("P06", f"{quien}: «evidencia» debe ser una lista de textos"); continue
+        if x.get("estado") == "verificado" and evidencia and not any(REF.search(e) for e in evidencia):
+            fail("P06", f"{quien}: verificado sin ninguna cita archivo:línea en su evidencia")
+        for k, ev in enumerate(evidencia):
+            cambios = []
+            for m in REF.finditer(ev):
+                escrita = m.group(1).split("](")[-1]  # a markdown link «[text](path» is not part of the path
+                for abre, cierra in ("()", "[]"):
+                    while escrita.count(abre) > escrita.count(cierra):
+                        escrita = escrita.split(abre, 1)[1]
+                cita = escrita + m.group(0)[len(m.group(1)):]
+                n += 1; ruta = fuente / escrita
+                if not ruta.resolve().is_relative_to(raiz): quietas.add(cita); fail("P06", f"{cita}: la evidencia está fuera de --fuente"); continue
+                if not ruta.is_file(): quietas.add(cita); fail("P06", f"evidencia a un archivo inexistente: {cita}"); continue
+                lineas = ruta.read_text(errors="ignore").splitlines()
+                ini, fin = int(m.group(2)), int(m.group(3) or m.group(2))
+                if ini < 1 or fin < ini: quietas.add(cita); fail("P06", f"{cita}: número de línea o rango inválido"); continue
+                # optional anchor «text»: it must appear in the cited lines, so a shifted line number is caught
+                siguiente = REF.search(ev, m.end())
+                ancla = re.match(r"\s*(?:[^«]*?)«([^»]+)»", ev[m.end():siguiente.start() if siguiente else len(ev)])
+                if fin <= len(lineas) and (not ancla or ancla.group(1) in "\n".join(lineas[ini - 1:fin])):
+                    quietas.add(cita); continue
+                donde = [i for i, l in enumerate(lineas, 1) if ancla and not m.group(3) and ancla.group(1) in l]
+                if len(donde) == 1:
+                    nueva = f"{escrita}:{donde[0]}"
+                    movidas.setdefault(cita, set()).add(nueva)
+                    cambios.append((m.end() - len(cita), m.end(), nueva))
+                    print(f"WARN P06 {cita}: «{ancla.group(1)}» ahora está en la línea {donde[0]}")
+                elif fin > len(lineas):
+                    quietas.add(cita)
+                    fail("P06", f"{cita}: el archivo solo tiene {len(lineas)} líneas")
+                else:
+                    quietas.add(cita)
+                    fail("P06", f"{cita}: la línea no contiene «{ancla.group(1)}»" + (f" y el texto está en {len(donde)} líneas" if donde else ""))
+            if reparar and cambios:
+                for a, b, nueva in reversed(cambios):
+                    ev = ev[:a] + nueva + ev[b:]
+                reemplazos[x["evidencia"][k]] = ev
     print(f"P06: {n} referencias archivo:línea comprobadas")
+    if reparar and movidas:
+        destinos = [inv_path, readme, *capas_md.values()]
+        fuera = [f.name for f in destinos if not f.resolve().is_relative_to(d)]
+        if fuera:
+            sys.exit(f"--reparar no escribe a través de enlaces que salen del paquete: {', '.join(fuera)}")
+
+        def escribir(f, cambiar):
+            with f.open(newline="") as h:  # newline="" keeps CRLF files as they are
+                antes = h.read()
+            despues = cambiar(antes)
+            if despues != antes:
+                with f.open("w", newline="") as h:
+                    h.write(despues)
+
+        def en_inventario(crudo):
+            for antes, despues in reemplazos.items():
+                for ascii_ in (False, True):  # the file may escape non-ASCII characters
+                    crudo = crudo.replace(json.dumps(antes, ensure_ascii=ascii_), json.dumps(despues, ensure_ascii=ascii_))
+            return crudo
+
+        escribir(inv_path, en_inventario)
+        unicas = {a: next(iter(b)) for a, b in movidas.items() if len(b) == 1 and a not in quietas}
+        for a, b in movidas.items():
+            if a not in unicas:
+                print(f"WARN P06 {a}: en los documentos no se cambia porque tiene otros usos ({', '.join(sorted(b))}); revisar a mano")
+        if unicas:
+            # one pass, so that 8→10 and 10→12 do not chain
+            patron = re.compile(r"(?<![\w./@+-])(" + "|".join(map(re.escape, sorted(unicas, key=len, reverse=True))) + r")(?!\d|[,\-–—]\d)")
+            for f in [readme, *capas_md.values()]:
+                escribir(f, lambda texto: patron.sub(lambda m: unicas[m.group(1)], texto))
+        print(f"P06: {len(movidas)} cita(s) reubicada(s); revisar el diff antes de guardarlo")
 
 # P07 (warning only): readable tables. More than 6 columns or a cell over 260 characters means the table
 # should be split or the detail moved to a paragraph (style guide, "Tablas").
