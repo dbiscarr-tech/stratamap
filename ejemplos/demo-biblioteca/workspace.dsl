@@ -33,7 +33,7 @@ workspace "Biblioteca" "Préstamo de libros y avisos de devolución (sistema fic
         biblioteca.web -> biblioteca.api "Envía las operaciones" "JSON, HTTPS"
         biblioteca.api -> biblioteca.base "Lee y escribe préstamos" "SQL"
         biblioteca.api -> correo "Avisa de devoluciones" "SMTP"
-        biblioteca.web -> identidad "Valida el acceso" "OIDC"
+        biblioteca.web -> identidad "Valida el acceso" "OIDC" "Por confirmar"
     }
 
     views {

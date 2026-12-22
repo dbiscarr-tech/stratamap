@@ -5,7 +5,7 @@ Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor
 ## 0.4.8 · 2026-12-22 · estilo de contenedores, componentes y bases de datos
 - La plantilla da estilo a contenedores, componentes y bases de datos (cilindro); antes salían como cajas negras.
 - El ejemplo muestra contenedores, una base de datos y dos grupos, con las imágenes enlazadas.
-- El lint falla (S16) si un elemento no tiene el estilo de su tipo. **Un modelo que hoy pasa puede empezar a fallar:** copiar de nuevo los estilos.
+- El lint falla (S16) si una persona, sistema, contenedor o componente no tiene ningún estilo con color de borde; no revisa los nodos de despliegue. **Un modelo que hoy pasa puede empezar a fallar:** copiar de nuevo los estilos.
 
 ## 0.4.7 · 2026-12-21 · la fuente pasa a este repositorio
 - La instalación copia solo lo que lista `MANIFEST.json`, y avisa si el destino conserva un `.git`.

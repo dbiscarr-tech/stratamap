@@ -139,6 +139,46 @@
    "evidencia": [
     "src/datos.py:4"
    ]
+  },
+  {
+   "desde": "L1-lector",
+   "hacia": "L2-web",
+   "que": "Pide préstamos",
+   "protocolo": "HTTPS",
+   "estado": "verificado",
+   "evidencia": [
+    "src/rutas.py:12"
+   ]
+  },
+  {
+   "desde": "L1-bibliotecario",
+   "hacia": "L2-web",
+   "que": "Registra devoluciones",
+   "protocolo": "HTTPS",
+   "estado": "inferido",
+   "evidencia": [
+    "src/rutas.py:40"
+   ]
+  },
+  {
+   "desde": "L2-api",
+   "hacia": "L1-correo",
+   "que": "Avisa de devoluciones",
+   "protocolo": "SMTP",
+   "estado": "verificado",
+   "evidencia": [
+    "src/avisos.py:8"
+   ]
+  },
+  {
+   "desde": "L2-web",
+   "hacia": "L1-identidad",
+   "que": "Valida el acceso",
+   "protocolo": "OIDC",
+   "estado": "por confirmar",
+   "evidencia": [
+    "src/login.py:5"
+   ]
   }
  ]
 }

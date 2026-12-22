@@ -28,7 +28,7 @@ Tipo de sistema: **código propio**.
 | L6 Nube e IaC | no | Sin recursos propios | — |
 
 ## Archivos
-- `inventario.json`: fuente de hechos (8 elementos, 6 relaciones).
+- `inventario.json`: fuente de hechos (8 elementos, 10 relaciones).
 - `L1-funcion.md`: función y relaciones.
 - `L2-aplicacion.md`: contenedores.
-- `workspace.dsl`, `workspace.json` y `contexto.svg` y `contenedores.svg`: modelo de Structurizr con el estilo estándar, su exportación y los diagramas (para probar `lint_diagramas.py`).
+- `workspace.dsl`, `workspace.json`, `contexto.svg` y `contenedores.svg`: modelo de Structurizr con el estilo estándar, su exportación y los diagramas (para probar `lint_diagramas.py`).

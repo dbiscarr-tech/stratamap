@@ -34,6 +34,8 @@ Contexto ([fuente](workspace.dsl), [imagen](contexto.svg)).
 
 ![Contexto de la biblioteca](contexto.svg)
 
+Leyenda: verde, persona; azul, el sistema; gris, externo; línea o borde punteado, por confirmar.
+
 ## 6. Brechas y por confirmar
 - **Proveedor de identidad:** falta confirmar cuál es y quién lo administra.
 
