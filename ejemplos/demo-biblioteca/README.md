@@ -1,6 +1,6 @@
 # Biblioteca (sistema ficticio) · Documentación de arquitectura
 
-Estado del paquete: **iteración 1 (L0 y L1)**. Ejemplo **inventado** para mostrar el formato: el sistema no existe y su evidencia apunta a archivos imaginarios. Revisado: 2026-12-19 · Commit del sistema: `a1b2c3d` (rama `main`).
+Estado del paquete: **iteración 1 (L0 a L2)**. Ejemplo **inventado** para mostrar el formato: el sistema no existe y su evidencia apunta a archivos imaginarios. Revisado: 2026-12-19 · Commit del sistema: `a1b2c3d` (rama `main`).
 
 ## L0 · Ficha del sistema
 
@@ -21,13 +21,14 @@ Tipo de sistema: **código propio**.
 | Capa | Aplica | Razón o archivo | Estado |
 |---|---|---|---|
 | L1 Función | sí | `L1-funcion.md` | hecha |
-| L2 Aplicación | sí | Contenedores web y base de datos | pendiente |
+| L2 Aplicación | sí | `L2-aplicacion.md` | hecha |
 | L3 Integración | sí | Correo e inicio de sesión | pendiente |
 | L4 Datos | sí | Una base relacional | pendiente |
 | L5 Servidores y red | no | Lo opera otro equipo | — |
 | L6 Nube e IaC | no | Sin recursos propios | — |
 
 ## Archivos
-- `inventario.json`: fuente de hechos (5 elementos, 4 relaciones).
+- `inventario.json`: fuente de hechos (8 elementos, 6 relaciones).
 - `L1-funcion.md`: función y relaciones.
-- `workspace.dsl`, `workspace.json` y `contexto.svg`: modelo de Structurizr con el estilo estándar, su exportación y el diagrama (para probar `lint_diagramas.py`).
+- `L2-aplicacion.md`: contenedores.
+- `workspace.dsl`, `workspace.json` y `contexto.svg` y `contenedores.svg`: modelo de Structurizr con el estilo estándar, su exportación y los diagramas (para probar `lint_diagramas.py`).

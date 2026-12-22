@@ -30,7 +30,9 @@ Qué hace la biblioteca y con quién se relaciona. Cubre la aplicación web; dej
 | L1-biblioteca | L1-identidad | Valida el inicio de sesión | OIDC | por confirmar | `src/login.py:5` |
 
 ## 5. Diagramas
-Contexto: `workspace.dsl`, vista «Contexto» (5 elementos).
+Contexto ([fuente](workspace.dsl), [imagen](contexto.svg)).
+
+![Contexto de la biblioteca](contexto.svg)
 
 ## 6. Brechas y por confirmar
 - **Proveedor de identidad:** falta confirmar cuál es y quién lo administra.

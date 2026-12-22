@@ -6,6 +6,7 @@
   "model" : {
     "people" : [ {
       "description" : "Busca libros y pide préstamos.",
+      "group" : "Quién la usa",
       "id" : "1",
       "name" : "Lector",
       "properties" : {
@@ -13,15 +14,23 @@
       },
       "relationships" : [ {
         "description" : "Pide préstamos",
-        "destinationId" : "3",
-        "id" : "6",
+        "destinationId" : "4",
+        "id" : "9",
         "sourceId" : "1",
         "tags" : "Relationship",
+        "technology" : "HTTPS"
+      }, {
+        "description" : "Pide préstamos",
+        "destinationId" : "3",
+        "id" : "10",
+        "linkedRelationshipId" : "9",
+        "sourceId" : "1",
         "technology" : "HTTPS"
       } ],
       "tags" : "Element,Person"
     }, {
       "description" : "Registra devoluciones.",
+      "group" : "Quién la usa",
       "id" : "2",
       "name" : "Bibliotecario",
       "properties" : {
@@ -29,15 +38,86 @@
       },
       "relationships" : [ {
         "description" : "Registra devoluciones",
-        "destinationId" : "3",
-        "id" : "7",
+        "destinationId" : "4",
+        "id" : "11",
         "sourceId" : "2",
         "tags" : "Relationship",
+        "technology" : "HTTPS"
+      }, {
+        "description" : "Registra devoluciones",
+        "destinationId" : "3",
+        "id" : "12",
+        "linkedRelationshipId" : "11",
+        "sourceId" : "2",
         "technology" : "HTTPS"
       } ],
       "tags" : "Element,Person"
     } ],
     "softwareSystems" : [ {
+      "containers" : [ {
+        "description" : "Pantallas de búsqueda y préstamo.",
+        "documentation" : { },
+        "group" : "Aplicación",
+        "id" : "4",
+        "name" : "Aplicación web",
+        "properties" : {
+          "structurizr.dsl.identifier" : "biblioteca.web"
+        },
+        "relationships" : [ {
+          "description" : "Envía las operaciones",
+          "destinationId" : "5",
+          "id" : "13",
+          "sourceId" : "4",
+          "tags" : "Relationship",
+          "technology" : "JSON, HTTPS"
+        }, {
+          "description" : "Valida el acceso",
+          "destinationId" : "8",
+          "id" : "17",
+          "sourceId" : "4",
+          "tags" : "Relationship",
+          "technology" : "OIDC"
+        } ],
+        "tags" : "Element,Container",
+        "technology" : "Next.js"
+      }, {
+        "description" : "Reglas de préstamo y avisos.",
+        "documentation" : { },
+        "group" : "Aplicación",
+        "id" : "5",
+        "name" : "API",
+        "properties" : {
+          "structurizr.dsl.identifier" : "biblioteca.api"
+        },
+        "relationships" : [ {
+          "description" : "Lee y escribe préstamos",
+          "destinationId" : "6",
+          "id" : "14",
+          "sourceId" : "5",
+          "tags" : "Relationship",
+          "technology" : "SQL"
+        }, {
+          "description" : "Avisa de devoluciones",
+          "destinationId" : "7",
+          "id" : "15",
+          "sourceId" : "5",
+          "tags" : "Relationship",
+          "technology" : "SMTP"
+        } ],
+        "tags" : "Element,Container",
+        "technology" : "Node.js"
+      }, {
+        "description" : "Libros y préstamos.",
+        "documentation" : { },
+        "group" : "Datos",
+        "id" : "6",
+        "name" : "Base de datos",
+        "properties" : {
+          "structurizr.dsl.identifier" : "biblioteca.base"
+        },
+        "tags" : "Element,Container,Database",
+        "technology" : "PostgreSQL"
+      } ],
       "description" : "Préstamos y avisos de devolución.",
       "documentation" : { },
       "id" : "3",
@@ -47,24 +127,25 @@
       },
       "relationships" : [ {
         "description" : "Avisa de devoluciones",
-        "destinationId" : "4",
-        "id" : "8",
+        "destinationId" : "7",
+        "id" : "16",
+        "linkedRelationshipId" : "15",
         "sourceId" : "3",
-        "tags" : "Relationship",
         "technology" : "SMTP"
       }, {
         "description" : "Valida el acceso",
-        "destinationId" : "5",
-        "id" : "9",
+        "destinationId" : "8",
+        "id" : "18",
+        "linkedRelationshipId" : "17",
         "sourceId" : "3",
-        "tags" : "Relationship",
         "technology" : "OIDC"
       } ],
       "tags" : "Element,Software System"
     }, {
       "description" : "Envía los avisos.",
       "documentation" : { },
-      "id" : "4",
+      "group" : "Se integra con",
+      "id" : "7",
       "name" : "Servidor de correo",
       "properties" : {
         "structurizr.dsl.identifier" : "correo"
@@ -73,7 +154,8 @@
     }, {
       "description" : "Valida el inicio de sesión.",
       "documentation" : { },
-      "id" : "5",
+      "group" : "Se integra con",
+      "id" : "8",
       "name" : "Proveedor de identidad",
       "properties" : {
         "structurizr.dsl.identifier" : "identidad"
@@ -83,9 +165,9 @@
   },
   "name" : "Biblioteca",
   "properties" : {
-    "structurizr.inspection.error" : "1",
+    "structurizr.inspection.error" : "3",
     "rama" : "main",
-    "structurizr.dsl" : "Ly8gQmFzZSBkZSB1biBtb2RlbG8gZGUgU3RydWN0dXJpenIgY29uIGVsIGVzdGlsbyB2aXN1YWwgZXN0w6FuZGFyLiBSZWVtcGxhemFyIGxvcyA8Li4uPi4Kd29ya3NwYWNlICJCaWJsaW90ZWNhIiAiUHLDqXN0YW1vIGRlIGxpYnJvcyB5IGF2aXNvcyBkZSBkZXZvbHVjacOzbiAoc2lzdGVtYSBmaWN0aWNpbykuIiB7CgogICAgIWlkZW50aWZpZXJzIGhpZXJhcmNoaWNhbAoKICAgIHByb3BlcnRpZXMgewogICAgICAgICJyZXZpc2FkbyIgIjIwMjYtMTItMTkiCiAgICAgICAgImNvbW1pdCIgImExYjJjM2QiCiAgICAgICAgInJhbWEiICJtYWluIgogICAgfQoKICAgIG1vZGVsIHsKICAgICAgICBsZWN0b3IgPSBwZXJzb24gIkxlY3RvciIgIkJ1c2NhIGxpYnJvcyB5IHBpZGUgcHLDqXN0YW1vcy4iCiAgICAgICAgYmlibGlvdGVjYXJpbyA9IHBlcnNvbiAiQmlibGlvdGVjYXJpbyIgIlJlZ2lzdHJhIGRldm9sdWNpb25lcy4iCiAgICAgICAgYmlibGlvdGVjYSA9IHNvZnR3YXJlU3lzdGVtICJCaWJsaW90ZWNhIiAiUHLDqXN0YW1vcyB5IGF2aXNvcyBkZSBkZXZvbHVjacOzbi4iCiAgICAgICAgY29ycmVvID0gc29mdHdhcmVTeXN0ZW0gIlNlcnZpZG9yIGRlIGNvcnJlbyIgIkVudsOtYSBsb3MgYXZpc29zLiIgIkV4dGVybm8iCiAgICAgICAgaWRlbnRpZGFkID0gc29mdHdhcmVTeXN0ZW0gIlByb3ZlZWRvciBkZSBpZGVudGlkYWQiICJWYWxpZGEgZWwgaW5pY2lvIGRlIHNlc2nDs24uIiAiRXh0ZXJubyxQb3IgY29uZmlybWFyIgoKICAgICAgICBsZWN0b3IgLT4gYmlibGlvdGVjYSAiUGlkZSBwcsOpc3RhbW9zIiAiSFRUUFMiCiAgICAgICAgYmlibGlvdGVjYXJpbyAtPiBiaWJsaW90ZWNhICJSZWdpc3RyYSBkZXZvbHVjaW9uZXMiICJIVFRQUyIKICAgICAgICBiaWJsaW90ZWNhIC0+IGNvcnJlbyAiQXZpc2EgZGUgZGV2b2x1Y2lvbmVzIiAiU01UUCIKICAgICAgICBiaWJsaW90ZWNhIC0+IGlkZW50aWRhZCAiVmFsaWRhIGVsIGFjY2VzbyIgIk9JREMiCiAgICB9CgogICAgdmlld3MgewogICAgICAgIHN5c3RlbUNvbnRleHQgYmlibGlvdGVjYSAiQ29udGV4dG8iICJRdWnDqW4gdXNhIGxhIGJpYmxpb3RlY2EgeSBjb24gcXXDqSBzZSByZWxhY2lvbmEuIiB7CiAgICAgICAgICAgIHRpdGxlICJDb250ZXh0byDCtyBCaWJsaW90ZWNhIgogICAgICAgICAgICBpbmNsdWRlICoKICAgICAgICAgICAgYXV0b2xheW91dCBsciAyMjAgMTgwCiAgICAgICAgfQoKLy8gU3RhbmRhcmQgdmlzdWFsIHN0eWxlIGZvciBTdHJ1Y3R1cml6ciBDNCBtb2RlbHMgKHNlZSBwcm9wdWVzdGEtZXN0YW5kYXIvZXN0aWxvLXZpc3VhbC5tZCkuCi8vIFBhc3RlIGluc2lkZSBgdmlld3MgeyAuLi4gfWAuIFJlZmVyZW5jZSBleGFtcGxlOiBzYWxpZGEvb2JzZXJ2YWJpbGlkYWQtbGFiL3BsYXRhZm9ybWEvZGlhZ3JhbWFzL3dvcmtzcGFjZS5kc2wKLy8gUnVsZXMgYmFrZWQgaW46IHdoaXRlIGJveGVzIHdpdGggYSB0aGljayBjb2xvcmVkIG91dGxpbmUsIHRleHQgaW4gdGhlIG91dGxpbmUgY29sb3IsIHNvbGlkIGxpbmVzIGJ5IGRlZmF1bHQsCi8vIGRhc2hlZCBvbmx5IGZvciB0aGUgc3RhdGVzIMKrcG9yIGNvbmZpcm1hcsK7IGFuZCDCq3Byb3B1ZXN0b8K7LCBvbmUgY29sb3IgcGVyIGtpbmQgb2YgZWxlbWVudC4KICAgICAgICBzdHlsZXMgewogICAgICAgICAgICBlbGVtZW50ICJQZXJzb24iIHsKICAgICAgICAgICAgICAgIHNoYXBlIFBlcnNvbgogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAjZmZmZmZmCiAgICAgICAgICAgICAgICBzdHJva2UgIzJlN2QzMgogICAgICAgICAgICAgICAgY29sb3IgIzJlN2QzMgogICAgICAgICAgICAgICAgc3Ryb2tlV2lkdGggMwogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIlNvZnR3YXJlIFN5c3RlbSIgewogICAgICAgICAgICAgICAgc2hhcGUgUm91bmRlZEJveAogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAjZmZmZmZmCiAgICAgICAgICAgICAgICBzdHJva2UgIzExNjhiZAogICAgICAgICAgICAgICAgY29sb3IgIzExNjhiZAogICAgICAgICAgICAgICAgc3Ryb2tlV2lkdGggMwogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIkV4dGVybm8iIHsKICAgICAgICAgICAgICAgIHN0cm9rZSAjNmI3MjgwCiAgICAgICAgICAgICAgICBjb2xvciAjNGI1NTYzCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiUG9yIGNvbmZpcm1hciIgewogICAgICAgICAgICAgICAgYm9yZGVyIGRhc2hlZAogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIlByb3B1ZXN0byIgewogICAgICAgICAgICAgICAgYm9yZGVyIGRhc2hlZAogICAgICAgICAgICAgICAgc3Ryb2tlICNiNDUzMDkKICAgICAgICAgICAgICAgIGNvbG9yICNiNDUzMDkKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJHcm91cCIgewogICAgICAgICAgICAgICAgc3Ryb2tlICM5Y2EzYWYKICAgICAgICAgICAgICAgIGNvbG9yICM2YjcyODAKICAgICAgICAgICAgICAgIHN0cm9rZVdpZHRoIDIKICAgICAgICAgICAgICAgIGJvcmRlciBzb2xpZAogICAgICAgICAgICB9CiAgICAgICAgICAgIHJlbGF0aW9uc2hpcCAiUmVsYXRpb25zaGlwIiB7CiAgICAgICAgICAgICAgICBkYXNoZWQgZmFsc2UKICAgICAgICAgICAgICAgIHRoaWNrbmVzcyAzCiAgICAgICAgICAgICAgICBjb2xvciAjNDQ0NDQ0CiAgICAgICAgICAgIH0KICAgICAgICAgICAgcmVsYXRpb25zaGlwICJQb3IgY29uZmlybWFyIiB7CiAgICAgICAgICAgICAgICBkYXNoZWQgdHJ1ZQogICAgICAgICAgICB9CiAgICAgICAgICAgIHJlbGF0aW9uc2hpcCAiUHJvcHVlc3RvIiB7CiAgICAgICAgICAgICAgICBkYXNoZWQgdHJ1ZQogICAgICAgICAgICAgICAgY29sb3IgI2I0NTMwOQogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQp9",
+    "structurizr.dsl" : "Ly8gQmFzZSBkZSB1biBtb2RlbG8gZGUgU3RydWN0dXJpenIgY29uIGVsIGVzdGlsbyB2aXN1YWwgZXN0w6FuZGFyLiBSZWVtcGxhemFyIGxvcyA8Li4uPi4Kd29ya3NwYWNlICJCaWJsaW90ZWNhIiAiUHLDqXN0YW1vIGRlIGxpYnJvcyB5IGF2aXNvcyBkZSBkZXZvbHVjacOzbiAoc2lzdGVtYSBmaWN0aWNpbykuIiB7CgogICAgIWlkZW50aWZpZXJzIGhpZXJhcmNoaWNhbAoKICAgIHByb3BlcnRpZXMgewogICAgICAgICJyZXZpc2FkbyIgIjIwMjYtMTItMTkiCiAgICAgICAgImNvbW1pdCIgImExYjJjM2QiCiAgICAgICAgInJhbWEiICJtYWluIgogICAgfQoKICAgIG1vZGVsIHsKICAgICAgICBncm91cCAiUXVpw6luIGxhIHVzYSIgewogICAgICAgICAgICBsZWN0b3IgPSBwZXJzb24gIkxlY3RvciIgIkJ1c2NhIGxpYnJvcyB5IHBpZGUgcHLDqXN0YW1vcy4iCiAgICAgICAgICAgIGJpYmxpb3RlY2FyaW8gPSBwZXJzb24gIkJpYmxpb3RlY2FyaW8iICJSZWdpc3RyYSBkZXZvbHVjaW9uZXMuIgogICAgICAgIH0KICAgICAgICBiaWJsaW90ZWNhID0gc29mdHdhcmVTeXN0ZW0gIkJpYmxpb3RlY2EiICJQcsOpc3RhbW9zIHkgYXZpc29zIGRlIGRldm9sdWNpw7NuLiIgewogICAgICAgICAgICBncm91cCAiQXBsaWNhY2nDs24iIHsKICAgICAgICAgICAgICAgIHdlYiA9IGNvbnRhaW5lciAiQXBsaWNhY2nDs24gd2ViIiAiUGFudGFsbGFzIGRlIGLDunNxdWVkYSB5IHByw6lzdGFtby4iICJOZXh0LmpzIgogICAgICAgICAgICAgICAgYXBpID0gY29udGFpbmVyICJBUEkiICJSZWdsYXMgZGUgcHLDqXN0YW1vIHkgYXZpc29zLiIgIk5vZGUuanMiCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZ3JvdXAgIkRhdG9zIiB7CiAgICAgICAgICAgICAgICBiYXNlID0gY29udGFpbmVyICJCYXNlIGRlIGRhdG9zIiAiTGlicm9zIHkgcHLDqXN0YW1vcy4iICJQb3N0Z3JlU1FMIiAiRGF0YWJhc2UiCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICAgICAgZ3JvdXAgIlNlIGludGVncmEgY29uIiB7CiAgICAgICAgICAgIGNvcnJlbyA9IHNvZnR3YXJlU3lzdGVtICJTZXJ2aWRvciBkZSBjb3JyZW8iICJFbnbDrWEgbG9zIGF2aXNvcy4iICJFeHRlcm5vIgogICAgICAgICAgICBpZGVudGlkYWQgPSBzb2Z0d2FyZVN5c3RlbSAiUHJvdmVlZG9yIGRlIGlkZW50aWRhZCIgIlZhbGlkYSBlbCBpbmljaW8gZGUgc2VzacOzbi4iICJFeHRlcm5vLFBvciBjb25maXJtYXIiCiAgICAgICAgfQoKICAgICAgICBsZWN0b3IgLT4gYmlibGlvdGVjYS53ZWIgIlBpZGUgcHLDqXN0YW1vcyIgIkhUVFBTIgogICAgICAgIGJpYmxpb3RlY2FyaW8gLT4gYmlibGlvdGVjYS53ZWIgIlJlZ2lzdHJhIGRldm9sdWNpb25lcyIgIkhUVFBTIgogICAgICAgIGJpYmxpb3RlY2Eud2ViIC0+IGJpYmxpb3RlY2EuYXBpICJFbnbDrWEgbGFzIG9wZXJhY2lvbmVzIiAiSlNPTiwgSFRUUFMiCiAgICAgICAgYmlibGlvdGVjYS5hcGkgLT4gYmlibGlvdGVjYS5iYXNlICJMZWUgeSBlc2NyaWJlIHByw6lzdGFtb3MiICJTUUwiCiAgICAgICAgYmlibGlvdGVjYS5hcGkgLT4gY29ycmVvICJBdmlzYSBkZSBkZXZvbHVjaW9uZXMiICJTTVRQIgogICAgICAgIGJpYmxpb3RlY2Eud2ViIC0+IGlkZW50aWRhZCAiVmFsaWRhIGVsIGFjY2VzbyIgIk9JREMiCiAgICB9CgogICAgdmlld3MgewogICAgICAgIHN5c3RlbUNvbnRleHQgYmlibGlvdGVjYSAiQ29udGV4dG8iICJRdWnDqW4gdXNhIGxhIGJpYmxpb3RlY2EgeSBjb24gcXXDqSBzZSByZWxhY2lvbmEuIiB7CiAgICAgICAgICAgIHRpdGxlICJDb250ZXh0byDCtyBCaWJsaW90ZWNhIgogICAgICAgICAgICBpbmNsdWRlICoKICAgICAgICAgICAgYXV0b2xheW91dCB0YiAxNjAgMTIwCiAgICAgICAgfQoKICAgICAgICBjb250YWluZXIgYmlibGlvdGVjYSAiQ29udGVuZWRvcmVzIiAiUXXDqSBwaWV6YXMgZm9ybWFuIGxhIGJpYmxpb3RlY2EuIiB7CiAgICAgICAgICAgIHRpdGxlICJDb250ZW5lZG9yZXMgwrcgQmlibGlvdGVjYSIKICAgICAgICAgICAgaW5jbHVkZSAqCiAgICAgICAgICAgIGF1dG9sYXlvdXQgdGIgMTIwIDEwMAogICAgICAgIH0KCi8vIFN0YW5kYXJkIHZpc3VhbCBzdHlsZSBmb3IgU3RydWN0dXJpenIgQzQgbW9kZWxzIChzZWUgcHJvcHVlc3RhLWVzdGFuZGFyL2VzdGlsby12aXN1YWwubWQpLgovLyBQYXN0ZSBpbnNpZGUgYHZpZXdzIHsgLi4uIH1gLiBSZWZlcmVuY2UgZXhhbXBsZTogZWplbXBsb3MvZGVtby1iaWJsaW90ZWNhL3dvcmtzcGFjZS5kc2wKLy8gUnVsZXMgYmFrZWQgaW46IHdoaXRlIGJveGVzIHdpdGggYSB0aGljayBjb2xvcmVkIG91dGxpbmUsIHRleHQgaW4gdGhlIG91dGxpbmUgY29sb3IsIHNvbGlkIGxpbmVzIGJ5IGRlZmF1bHQsCi8vIGRhc2hlZCBvbmx5IGZvciB0aGUgc3RhdGVzIMKrcG9yIGNvbmZpcm1hcsK7IGFuZCDCq3Byb3B1ZXN0b8K7LCBvbmUgY29sb3IgcGVyIGtpbmQgb2YgZWxlbWVudC4KICAgICAgICBzdHlsZXMgewogICAgICAgICAgICBlbGVtZW50ICJQZXJzb24iIHsKICAgICAgICAgICAgICAgIHNoYXBlIFBlcnNvbgogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAjZmZmZmZmCiAgICAgICAgICAgICAgICBzdHJva2UgIzJlN2QzMgogICAgICAgICAgICAgICAgY29sb3IgIzJlN2QzMgogICAgICAgICAgICAgICAgc3Ryb2tlV2lkdGggMwogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIlNvZnR3YXJlIFN5c3RlbSIgewogICAgICAgICAgICAgICAgc2hhcGUgUm91bmRlZEJveAogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAjZmZmZmZmCiAgICAgICAgICAgICAgICBzdHJva2UgIzExNjhiZAogICAgICAgICAgICAgICAgY29sb3IgIzExNjhiZAogICAgICAgICAgICAgICAgc3Ryb2tlV2lkdGggMwogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIkNvbnRhaW5lciIgewogICAgICAgICAgICAgICAgc2hhcGUgUm91bmRlZEJveAogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAjZmZmZmZmCiAgICAgICAgICAgICAgICBzdHJva2UgIzExNjhiZAogICAgICAgICAgICAgICAgY29sb3IgIzExNjhiZAogICAgICAgICAgICAgICAgc3Ryb2tlV2lkdGggMwogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIkNvbXBvbmVudCIgewogICAgICAgICAgICAgICAgc2hhcGUgUm91bmRlZEJveAogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAjZmZmZmZmCiAgICAgICAgICAgICAgICBzdHJva2UgIzExNjhiZAogICAgICAgICAgICAgICAgY29sb3IgIzExNjhiZAogICAgICAgICAgICAgICAgc3Ryb2tlV2lkdGggMwogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIkRhdGFiYXNlIiB7CiAgICAgICAgICAgICAgICBzaGFwZSBDeWxpbmRlcgogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIkV4dGVybm8iIHsKICAgICAgICAgICAgICAgIHN0cm9rZSAjNmI3MjgwCiAgICAgICAgICAgICAgICBjb2xvciAjNGI1NTYzCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiUG9yIGNvbmZpcm1hciIgewogICAgICAgICAgICAgICAgYm9yZGVyIGRhc2hlZAogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIlByb3B1ZXN0byIgewogICAgICAgICAgICAgICAgYm9yZGVyIGRhc2hlZAogICAgICAgICAgICAgICAgc3Ryb2tlICNiNDUzMDkKICAgICAgICAgICAgICAgIGNvbG9yICNiNDUzMDkKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJHcm91cCIgewogICAgICAgICAgICAgICAgc3Ryb2tlICM5Y2EzYWYKICAgICAgICAgICAgICAgIGNvbG9yICM2YjcyODAKICAgICAgICAgICAgICAgIHN0cm9rZVdpZHRoIDIKICAgICAgICAgICAgICAgIGJvcmRlciBzb2xpZAogICAgICAgICAgICB9CiAgICAgICAgICAgIHJlbGF0aW9uc2hpcCAiUmVsYXRpb25zaGlwIiB7CiAgICAgICAgICAgICAgICBkYXNoZWQgZmFsc2UKICAgICAgICAgICAgICAgIHRoaWNrbmVzcyAzCiAgICAgICAgICAgICAgICBjb2xvciAjNDQ0NDQ0CiAgICAgICAgICAgIH0KICAgICAgICAgICAgcmVsYXRpb25zaGlwICJQb3IgY29uZmlybWFyIiB7CiAgICAgICAgICAgICAgICBkYXNoZWQgdHJ1ZQogICAgICAgICAgICB9CiAgICAgICAgICAgIHJlbGF0aW9uc2hpcCAiUHJvcHVlc3RvIiB7CiAgICAgICAgICAgICAgICBkYXNoZWQgdHJ1ZQogICAgICAgICAgICAgICAgY29sb3IgI2I0NTMwOQogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQp9",
     "commit" : "a1b2c3d",
     "structurizr.inspection.info" : "0",
     "structurizr.inspection.ignore" : "0",
@@ -96,6 +178,23 @@
     "configuration" : {
       "styles" : {
         "elements" : [ {
+          "background" : "#ffffff",
+          "color" : "#1168bd",
+          "shape" : "RoundedBox",
+          "stroke" : "#1168bd",
+          "strokeWidth" : 3,
+          "tag" : "Component"
+        }, {
+          "background" : "#ffffff",
+          "color" : "#1168bd",
+          "shape" : "RoundedBox",
+          "stroke" : "#1168bd",
+          "strokeWidth" : 3,
+          "tag" : "Container"
+        }, {
+          "shape" : "Cylinder",
+          "tag" : "Database"
+        }, {
           "color" : "#4b5563",
           "stroke" : "#6b7280",
           "tag" : "Externo"
@@ -144,12 +243,70 @@
       },
       "terminology" : { }
     },
+    "containerViews" : [ {
+      "automaticLayout" : {
+        "edgeSeparation" : 50,
+        "nodeSeparation" : 100,
+        "rankDirection" : "TopBottom",
+        "rankSeparation" : 120,
+        "vertices" : true
+      },
+      "description" : "Qué piezas forman la biblioteca.",
+      "elements" : [ {
+        "id" : "1",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "2",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "4",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "5",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "6",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "7",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "8",
+        "x" : 0,
+        "y" : 0
+      } ],
+      "externalSoftwareSystemBoundariesVisible" : false,
+      "key" : "Contenedores",
+      "name" : "Container View: Biblioteca",
+      "order" : 2,
+      "relationships" : [ {
+        "id" : "11"
+      }, {
+        "id" : "13"
+      }, {
+        "id" : "14"
+      }, {
+        "id" : "15"
+      }, {
+        "id" : "17"
+      }, {
+        "id" : "9"
+      } ],
+      "softwareSystemId" : "3",
+      "title" : "Contenedores · Biblioteca"
+    } ],
     "systemContextViews" : [ {
       "automaticLayout" : {
         "edgeSeparation" : 50,
-        "nodeSeparation" : 180,
-        "rankDirection" : "LeftRight",
-        "rankSeparation" : 220,
+        "nodeSeparation" : 120,
+        "rankDirection" : "TopBottom",
+        "rankSeparation" : 160,
         "vertices" : true
       },
       "description" : "Quién usa la biblioteca y con qué se relaciona.",
@@ -166,11 +323,11 @@
         "x" : 0,
         "y" : 0
       }, {
-        "id" : "4",
+        "id" : "7",
         "x" : 0,
         "y" : 0
       }, {
-        "id" : "5",
+        "id" : "8",
         "x" : 0,
         "y" : 0
       } ],
@@ -179,13 +336,13 @@
       "name" : "System Context View: Biblioteca",
       "order" : 1,
       "relationships" : [ {
-        "id" : "6"
+        "id" : "10"
       }, {
-        "id" : "7"
+        "id" : "12"
       }, {
-        "id" : "8"
+        "id" : "16"
       }, {
-        "id" : "9"
+        "id" : "18"
       } ],
       "softwareSystemId" : "3",
       "title" : "Contexto · Biblioteca"

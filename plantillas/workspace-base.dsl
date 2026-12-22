@@ -44,6 +44,23 @@ workspace "<Sistema>" "<Qué es, una línea.>" {
                 color #1168bd
                 strokeWidth 3
             }
+            element "Container" {
+                shape RoundedBox
+                background #ffffff
+                stroke #1168bd
+                color #1168bd
+                strokeWidth 3
+            }
+            element "Component" {
+                shape RoundedBox
+                background #ffffff
+                stroke #1168bd
+                color #1168bd
+                strokeWidth 3
+            }
+            element "Database" {
+                shape Cylinder
+            }
             element "Externo" {
                 stroke #6b7280
                 color #4b5563

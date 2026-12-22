@@ -37,6 +37,13 @@ with tempfile.TemporaryDirectory() as tmp:
 
     r = correr(PY + [str(RAIZ / "scripts/lint_diagramas.py"), "structurizr", str(RAIZ / "ejemplos/demo-biblioteca/workspace.json")])
     caso("el modelo de ejemplo pasa el lint sin FAIL", r.returncode == 0 and "0 FAIL" in r.stdout, r.stdout[-300:])
+    d = json.loads((RAIZ / "ejemplos/demo-biblioteca/workspace.json").read_text())
+    est = d["views"]["configuration"]["styles"]
+    est["elements"] = [x for x in est["elements"] if x.get("tag") != "Container"]
+    with tempfile.TemporaryDirectory() as t:
+        (Path(t) / "w.json").write_text(json.dumps(d))
+        r = correr(PY + [str(RAIZ / "scripts/lint_diagramas.py"), "structurizr", str(Path(t) / "w.json")])
+    caso("S16: falla si un contenedor no tiene estilo", r.returncode == 1 and "[FAIL] S16" in r.stdout, r.stdout[-300:])
 
     roto = tmp / "roto"; shutil.copytree(RAIZ / "ejemplos/demo-biblioteca", roto)
     md = roto / "L1-funcion.md"; md.write_text(md.read_text().split("## Pie de trazabilidad")[0])

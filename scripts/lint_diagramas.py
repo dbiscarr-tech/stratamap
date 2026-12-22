@@ -220,6 +220,12 @@ def lint_structurizr(ruta, max_dias):
     for s in m.get("softwareSystems", []):
         recorrer(s, "systems")
 
+    # S16: every element needs an outline color from the template; without it Structurizr draws a thin black box.
+    con_borde = {x.get("tag") for x in (((d.get("views") or {}).get("configuration") or {}).get("styles", {}).get("elements", []) or []) if x.get("stroke")}
+    sin_estilo = sorted({e.get("name", "?") for _, e in elems if not con_borde & set(str(e.get("tags", "")).split(","))})
+    (r.add("FAIL", "S16", f"elementos sin estilo de la plantilla (cajas negras): {sin_estilo}") if sin_estilo
+     else r.ok("S16", "todos los elementos tienen el estilo de su tipo"))
+
     sin_d = [x for x in rels if not x[1].get("description")]
     (r.add("FAIL", "S06", f"{len(sin_d)} relaciones sin descripción") if sin_d else r.ok("S06", f"las {len(rels)} relaciones tienen descripción"))
     vag = sorted({rel.get("description") for _, rel in rels if vaga(rel.get("description"))})
