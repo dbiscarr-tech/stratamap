@@ -33,12 +33,17 @@ Reglas esenciales (el detalle manda en `SKILL.md`):
 """
 
 
+OMITIDOS = []  # targets refused by seguro()
+
+
 def bloque(texto):
     return f"{INI}\n{texto.rstrip()}\n{FIN}\n"
 
 
 def escribir_bloque(f, texto, dry):
     """Insert or refresh a marked block in a file that may belong to the team."""
+    if not seguro(f):
+        return
     actual = f.read_text() if f.exists() else ""
     for i, f_ in ((INI, FIN), (INI_VIEJO, FIN_VIEJO)):  # refresh the block; one left by the old name is replaced (migration)
         if i in actual and f_ in actual:
@@ -51,7 +56,19 @@ def escribir_bloque(f, texto, dry):
     return guardar(f, nuevo, dry, "bloque")
 
 
+def seguro(f):
+    """Checked before reading or writing: the file must really be a regular file of the repository, outside .git."""
+    real = f.resolve()
+    if real.is_relative_to(RAIZ_REPO) and ".git" not in real.relative_to(RAIZ_REPO).parts and (real.is_file() or not real.exists()):
+        return True
+    OMITIDOS.append(f)
+    print(f"  OMITIDO {f}: es un enlace que sale del repositorio, entra en .git o no es un archivo")
+    return False
+
+
 def escribir_propio(f, texto, dry):
+    if not seguro(f):
+        return
     if f.exists() and MARCA not in f.read_text() and MARCA_VIEJA not in f.read_text():
         print(f"  OMITIDO {f}: ya existe y no lo generó este paquete")
         return
@@ -59,10 +76,6 @@ def escribir_propio(f, texto, dry):
 
 
 def guardar(f, texto, dry, que):
-    # an instructions file may be a link (AGENTS.md -> CLAUDE.md is common); one that leaves the repository is refused
-    if not f.resolve().is_relative_to(RAIZ_REPO):
-        print(f"  OMITIDO {f}: es un enlace que sale del repositorio")
-        return
     if f.exists() and f.read_text() == texto:
         print(f"  igual   {f}")
         return
@@ -120,3 +133,5 @@ if __name__ == "__main__":
     todos = ["claude", "codex", "cursor", "copilot", "gemini", "agents"]
     ag = todos if args[1] == "todos" else [x.strip() for x in args[1].split(",") if x.strip()]
     generar(args[0], ag, "--dry-run" in sys.argv)
+    if OMITIDOS:
+        print(f"Aviso: {len(OMITIDOS)} adaptador(es) sin escribir por seguridad; revisa las líneas OMITIDO.", file=sys.stderr)

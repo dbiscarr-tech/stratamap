@@ -1,7 +1,7 @@
 {
  "version": "0.8.0",
  "archivos": {
-  "CHANGELOG.md": "34b4f42b2799035dc339ebe310ecc5b99521d29bc6e4a03e61c0b1f8db4dcaef",
+  "CHANGELOG.md": "ca9de81b711916df2b3bd6a616b59413e132cad549e8ca815c0e54a15c0b02bf",
   "LICENSE": "a20c633dc18f8c71166ae1138515ebe4a90bce76c03e0af466ec6c6146a8b3c9",
   "README.md": "4c9f95f6b2134559d90d5872682798707a65e6a8647963ec5750f6a1b4def81b",
   "SKILL.md": "36d64c4ac8069f66682dce47add8ffbe4f40eb7777f0485410f67623568bd862",
@@ -18,7 +18,7 @@
   "ejemplos/demo-biblioteca/inventario.json": "e8ce614edd5a65c0bbd877e00d58415f2d57566a1741e3f2eaa3195916c78447",
   "ejemplos/demo-biblioteca/workspace.dsl": "b329b5f1cf9d3225e6bcdf4d1bc31f29632ffac1d8c6129d5d9136fda6d02b96",
   "ejemplos/demo-biblioteca/workspace.json": "026e1018172be223a11f835e210388ae0fcb92e0bdde8cedb43725cff3ad7d83",
-  "instalar.sh": "6f536e316f9c6a2711aef94070f536eed9b86a3e245b5f8a1fda7d4a3b144f3c",
+  "instalar.sh": "c89f18c2f5e52b4d47fed430aaae1aa8da8fc508426a9901d764070593d2ff60",
   "plantillas/paquete/L-capa.md": "1ea159c299452fb8e146746d208dd6ba5e63bb3b099434c0a4c741ceae9b9e94",
   "plantillas/paquete/README.md": "79bdd315798d5db993176e2555c7f6b3a6333bb0a1e24fd6343a812efbe5fa05",
   "plantillas/paquete/inventario.json": "00c340ee6d98e2629b8f2f04347c631cd13ffd904ed25efcadd8961cef71dcc5",
@@ -28,10 +28,10 @@
   "references/estilo-visual.md": "1154770ceea3bbf3cf4857c486289b165c32c0f8abee571057b98e22796a0a4d",
   "references/herramientas.md": "0b52a0373467f902cbffc39da5bd072632b973779195fb4f84b2e9529bcf4ec5",
   "references/metodologia-por-capas.md": "9be448f453dd14795b6b656121e27c9d43d5c6c7142459b6e65bff51456dd116",
-  "scripts/adaptadores.py": "50f40d9982a69b21f5b68f8265754b7978c7158e3f044ec2f447f68403313028",
+  "scripts/adaptadores.py": "d877cfc3accc38ae57236112a6f81bbd8e8e359ef323fcebc9f2f615ffb38f54",
   "scripts/doctor.py": "7f2d71eea0ee170a4586e5fe55f44d6a2cbdeec36d16f2140d45fbc56943746f",
   "scripts/drawio_desde_json.py": "591de0669bf47a5e5335f2904bf4a15c4851a26c4c079bfa7990072e4462d996",
-  "scripts/entregar_en_repo.py": "a4b4f759210276a57380dd59964b1daa5eaab304a7162c24fa06f57dbfd13aca",
+  "scripts/entregar_en_repo.py": "9694a9cdaffa0e232156e98f8ee3b3560346fe33e1ada8bb4163b96974748007",
   "scripts/exportar_drawio.py": "971ab8a2a75b2b552f0580f1e97789603d0f1209ce92f06a653df4f27a7b0c6f",
   "scripts/exportar_structurizr.py": "c7e29be9419d8dee9995eedf1ae396aeeb69a48947b255fb8521299b70a1ef9b",
   "scripts/lint_diagramas.py": "ce014b0f075e21ce246d871c20f795963eb466af951f5d3f37c8a8c4d3da09b8",
@@ -39,7 +39,7 @@
   "scripts/mermaid-check/package-lock.json": "386945a9e2c0d6803f375f539cc9317ab3323913cfdd194e69dc545a450274fb",
   "scripts/mermaid-check/package.json": "08649ded125c2fd71abec6fd560423d960d51d45a235f04864a04d8f6be5c1f1",
   "scripts/plantillas/estilos-structurizr.dsl": "ba3aff637cc2aad9d6f9224fe53e3aee315cd338ef66160feab8831d5e01329e",
-  "scripts/prueba_paquete.py": "2c6d4a4da32101653460a3be7894bc5d387285f06f21c5be31aea46a520dd308",
+  "scripts/prueba_paquete.py": "8364a7408bbe756db58b4985114348edb230b324d2ea50eb3385824381abb484",
   "scripts/verificar_paquete.py": "409b1945bd0c6eacf894625b91800d9b1c4a62c032c2fb043501c5673ceae1ea",
   "scripts/verificar_salidas.py": "2df56833530b82183b262903c4d31d035f3e88c3ae4aa9866fb127f9781d98a9"
  }

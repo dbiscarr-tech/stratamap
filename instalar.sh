@@ -32,8 +32,13 @@ if [ -n "$REPO" ]; then ENLACES=("$REPO/tools" "$RAIZ"); else ENLACES=("$RAIZ");
 for c in "${ENLACES[@]}"; do
   [ ! -L "$c" ] || { echo "$c es un enlace simbólico: no se instala a través de él. Indica la carpeta real." >&2; exit 1; }
 done
-if [ -d "$RAIZ" ] && [ -n "$(find "$RAIZ" -type l -not -path '*/node_modules/*' -print -quit)" ]; then
+# relative to $RAIZ, so that a folder above with that name does not switch the check off
+if [ -d "$RAIZ" ] && [ -n "$(cd "$RAIZ" && find . -type d -name node_modules -prune -o -type l -print -quit)" ]; then
   echo "$RAIZ contiene enlaces simbólicos: no se instala. Revísalos y bórralos." >&2; exit 1
+fi
+# dependencies that arrive committed with a repository would run as code: they are only ever installed with npm
+if [ -d "$RAIZ" ] && [ -n "$(git -C "$RAIZ" ls-files -- '*node_modules/*' 2>/dev/null | head -n 1)" ]; then
+  echo "$RAIZ trae un node_modules versionado en git: no se instala. Sácalo del repositorio y bórralo." >&2; exit 1
 fi
 if [ -f "$RAIZ/.instalado" ]; then
   ACTUAL="$(sed -n 's/^version=//p' "$RAIZ/.instalado")"
@@ -68,14 +73,14 @@ for a in archivos:
         continue
     d.unlink(missing_ok=True)  # a read-only or symlinked file is replaced, not written through
     shutil.copy2(s, d)
-if que != ["."]:
+if que != ["."] and not origen.samefile(raiz):  # never rewrite the manifest of the clone itself
     todo = json.loads((origen / "MANIFEST.json").read_text())
     todo["archivos"] = {a: h for a, h in todo["archivos"].items() if a.split("/")[0] in que}
     (raiz / "MANIFEST.json").write_text(json.dumps(todo, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 # leftovers of an earlier install are reported, never deleted
 propios = set(archivos) | {"MANIFEST.json", ".instalado"}
 sobran = sorted(str(p.relative_to(raiz)) for p in raiz.rglob("*") if p.is_file() and str(p.relative_to(raiz)) not in propios
-                and not {".git", "node_modules", "__pycache__"} & set(p.relative_to(raiz).parts))
+                and not {".git", ".github", ".gitignore", "desarrollo", ".DS_Store", "node_modules", "__pycache__"} & set(p.relative_to(raiz).parts))
 if sobran:
     print(f"Aviso: {len(sobran)} archivo(s) en {raiz} no son de esta versión y no se borran: {', '.join(sobran[:5])}", file=sys.stderr)
 PY

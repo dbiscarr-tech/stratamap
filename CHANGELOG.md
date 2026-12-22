@@ -5,6 +5,7 @@ Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor
 ## 0.8.0 · 2026-12-22 · instalador y exportador seguros para compartir
 - El instalador y los adaptadores no escriben a través de enlaces que salgan del destino; el exportador rechaza enlaces entre sus salidas (#8).
 - La copia instalada con `--repo` se puede verificar con `doctor.py --manifiesto`, no guarda rutas locales y avisa de archivos de versiones anteriores.
+- No se instala sobre un `node_modules` versionado; los adaptadores no escriben en `.git`; la entrega rechaza enlaces y destinos fuera del repositorio.
 - En un clon, el manifiesto solo incluye archivos que git conoce.
 
 ## 0.7.1 · 2026-12-22 · huecos de la verificación de salidas

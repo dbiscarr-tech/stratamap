@@ -350,6 +350,17 @@ with tempfile.TemporaryDirectory() as tmp:
     os.symlink(ajeno / "reglas.md", el / "puml/a.puml")
     r = correr(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(el)])
     caso("el exportador rechaza un enlace entre sus salidas", r.returncode != 0 and "enlace" in r.stderr, r.stdout + r.stderr)
+    ag2 = tmp / "repo-git-enlace"; (ag2 / ".git").mkdir(parents=True); (ag2 / ".git/config").write_text("[core]\n"); os.symlink(".git/config", ag2 / "AGENTS.md")
+    r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(ag2), "--agente", "agents"])
+    caso("un adaptador no escribe dentro de .git", (ag2 / ".git/config").read_text() == "[core]\n" and "sin escribir" in r.stderr, r.stdout + r.stderr)
+    dn = tmp / "node_modules" / "repo"; (dn / "tools/stratamap").mkdir(parents=True); os.symlink(ajeno, dn / "tools/stratamap/scripts")
+    r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(dn)])
+    caso("revisa enlaces aunque la ruta contenga node_modules", r.returncode != 0 and not (ajeno / "doctor.py").exists(), r.stdout + r.stderr)
+    pl = tmp / "repo-plantado"; nm = pl / "tools/stratamap/scripts/mermaid-check/node_modules/x"; nm.mkdir(parents=True); (nm / "i.js").write_text("1")
+    for orden in (["init", "-q"], ["add", "-f", "tools"]):
+        subprocess.run(["git", "-C", str(pl), *orden], check=True)
+    r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(pl)])
+    caso("no instala sobre un node_modules versionado", r.returncode != 0 and "node_modules" in r.stderr, r.stdout + r.stderr)
     # spacing by direction, without Docker: a stand-in `docker` does nothing and the exporter rewrites the seeded files
     exp = tmp / "exp"; (exp / "json").mkdir(parents=True); (exp / "puml").mkdir(); (tmp / "bin").mkdir()
     shutil.copy2(RAIZ / "ejemplos/demo-biblioteca/workspace.json", exp / "json/workspace.json")
