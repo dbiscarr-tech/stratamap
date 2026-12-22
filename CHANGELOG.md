@@ -2,7 +2,7 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
-## 0.5.2 · 2026-12-22 · formas para archivos y colas
+## 0.6.0 · 2026-12-22 · formas para archivos y colas
 - Las etiquetas `Archivos` (carpeta) y `Cola` (cilindro acostado) se suman a `Database`. Para usarlas en un modelo propio, copiar de nuevo los estilos y etiquetar los contenedores.
 
 ## 0.5.1 · 2026-12-22 · letra más chica y más separación en los diagramas

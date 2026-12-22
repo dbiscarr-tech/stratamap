@@ -1,11 +1,11 @@
 {
- "version": "0.5.2",
+ "version": "0.6.0",
  "archivos": {
-  "CHANGELOG.md": "99a386855fa31fbc2fca9248be40f62a4d9d5c465b0434cc1ad8cacd412bacdd",
+  "CHANGELOG.md": "74c36eff1637666eefae6b68a681e9b3acc43e6380c9da8a86088647783a90ef",
   "LICENSE": "a20c633dc18f8c71166ae1138515ebe4a90bce76c03e0af466ec6c6146a8b3c9",
   "README.md": "4c9f95f6b2134559d90d5872682798707a65e6a8647963ec5750f6a1b4def81b",
   "SKILL.md": "36d64c4ac8069f66682dce47add8ffbe4f40eb7777f0485410f67623568bd862",
-  "VERSION": "26e0ab83aa1ff6bd0ae3882787a92663aa19db128e1241ffc99375fb9ca0c121",
+  "VERSION": "97a5d6e540a6120d09c39ddb667e0e8e2bac7fcc2ffef813b82e08fd60365bce",
   "ci/azure-pipelines.yml": "2d94ba51561fb6a25b2eefa73bdc211409fc84fe46d59d02132fdcff659b9e11",
   "ci/forgejo-actions.yml": "8cc9b785d3a107527e04f3342cbf393866b3facea58e1c776b2fbae532cd2f5e",
   "ci/github-actions.yml": "5428431b7a87f70708057d2aba7f61bc178271ffbd4fad1732b61df8e36f1342",
@@ -23,7 +23,7 @@
   "plantillas/paquete/README.md": "79bdd315798d5db993176e2555c7f6b3a6333bb0a1e24fd6343a812efbe5fa05",
   "plantillas/paquete/inventario.json": "00c340ee6d98e2629b8f2f04347c631cd13ffd904ed25efcadd8961cef71dcc5",
   "plantillas/workspace-base.dsl": "1aa6d3e98565b0f7bf2e6bebc65e29c7fb592bc460da1cfc4b599fe487d5c62f",
-  "references/diagramas.md": "d53417d805f8860a80172cb6e84660841e68dd2251dc82f0b5530f07f08869f4",
+  "references/diagramas.md": "f450d2cfdb0ade253acf500008777adbff7549c89060194966e899473441f1d6",
   "references/estandar-documentacion.md": "b573a74bc2e728992e7771e968142662e23c76e00a54bf0d6772f8cbc1b02138",
   "references/estilo-visual.md": "a139018694db588973f46dd0b9338ce11dffebb8b3f7e0cbc4d21bff3bdaa49d",
   "references/herramientas.md": "0b52a0373467f902cbffc39da5bd072632b973779195fb4f84b2e9529bcf4ec5",
