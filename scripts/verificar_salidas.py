@@ -49,14 +49,21 @@ for svg in archivos("structurizr-*.svg"):
 
 # V02: every Mermaid block (.md fences or .mmd files) must parse.
 mm = [str(p) for pat in ("*.md", "*.mmd") for p in archivos(pat) if "node_modules" not in p.parts]
-# the fence has to end its line: a mention of it inside a sentence is not a diagram
-mm = [p for p in mm if p.endswith(".mmd") or re.search(r"(?m)^[^`\n]*```mermaid[ \t]*$", Path(p).read_text(errors="ignore"))]
+# same two expressions as mermaid-check/chk.mjs, applied line by line
+PREFIJO = re.compile(r"(?:[ \t>]|[-*+] |\d{1,9}[.)] )*")
+APERTURA = re.compile(r"(?:`{3,}(?=[^`]*$)|~{3,})[ \t]*\{?\.?mermaid(?![\w-])", re.I)
+
+def tiene_mermaid(p):
+    lineas = Path(p).read_text(encoding="utf-8", errors="replace").split("\n")  # \r\n and \r already become \n
+    return any(APERTURA.match(l, PREFIJO.match(l).end()) for l in lineas)
+
+mm = [p for p in mm if p.endswith(".mmd") or tiene_mermaid(p)]
 mm = [p for p in mm if "litho-piloto" not in p]  # raw output of the tool under evaluation: a measured defect, not ours
 donde = ", ".join(map(str, objetivos))
 if not svgs and not mm:
     # the standard allows a package with no diagrams; an empty or mistyped folder is not one
     if all((p / "inventario.json").is_file() for p in objetivos):
-        print(f"sin diagramas en {donde}: nada revisado"); sys.exit(0)
+        print(f"sin SVG ni Mermaid en {donde}: nada revisado"); sys.exit(0)
     print(f"FAIL: no hay SVG ni bloques Mermaid en {donde}; no se revisó nada"); sys.exit(1)
 if not svgs and SIN_MERMAID:
     print(f"FAIL: en {donde} solo hay Mermaid y --sin-mermaid lo omite; no se revisó nada"); sys.exit(1)

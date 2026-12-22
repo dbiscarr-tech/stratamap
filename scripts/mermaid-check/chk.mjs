@@ -5,14 +5,33 @@ globalThis.window = dom.window; globalThis.document = dom.window.document;
 Object.defineProperty(globalThis,'navigator',{value:dom.window.navigator,configurable:true});
 const mermaid = (await import('mermaid')).default;
 mermaid.initialize({startOnLoad:false});
+// Fences are read line by line (linear time). verificar_salidas.py uses the same two expressions to decide which
+// files to send, so a file that arrives here and yields no block is a failure, never a silent pass.
+const PREFIJO = /^(?:[ \t>]|[-*+] |\d{1,9}[.)] )*/;  // indentation, quote and list markers before a fence
+const APERTURA = /^(`{3,}(?=[^`]*$)|~{3,})[ \t]*\{?\.?mermaid(?![\w-])/i;
+
+function extraer(texto) {
+  const bloques = []; let sinCerrar = 0, valla = null, cita = false, cuerpo = [];
+  for (const linea of texto.split(/\r\n|\r|\n/)) {
+    const antes = linea.match(PREFIJO)[0], resto = linea.slice(antes.length);
+    if (valla === null) {
+      const m = resto.match(APERTURA);
+      if (m) { valla = m[1]; cita = antes.includes('>'); cuerpo = []; }
+    } else if (resto.startsWith(valla) && [...resto.trimEnd()].every(c => c === valla[0])) {
+      bloques.push(cuerpo.join('\n')); valla = null;
+    } else cuerpo.push(cita ? linea.replace(/^[ \t]*(?:>[ \t]?)+/, '') : linea);
+  }
+  if (valla !== null) sinCerrar = 1;
+  return { bloques, sinCerrar };
+}
+
 let bad=0,tot=0;
 for (const f of process.argv.slice(2)) {
-  const t = fs.readFileSync(f,'utf8').replace(/\r\n/g,'\n');
-  // .mmd = whole file is one diagram; .md = fenced ```mermaid blocks
-  const bloques = f.endsWith('.mmd') ? [t] : [...t.matchAll(/^[^`\n]*```mermaid[ \t]*\n([\s\S]*?)^[^`\n]*```/gm)].map(x => x[1]);
-  // a block that was opened but not extracted (no closing fence) must not pass unread
-  const abiertos = f.endsWith('.mmd') ? 1 : (t.match(/^[^`\n]*```mermaid[ \t]*$/gm) || []).length;
-  if (abiertos > bloques.length) { bad++; console.log('ERROR', f, abiertos - bloques.length, 'bloque(s) sin cerrar'); }
+  const t = fs.readFileSync(f,'utf8');
+  // .mmd = whole file is one diagram; .md = fenced mermaid blocks
+  const { bloques, sinCerrar } = f.endsWith('.mmd') ? { bloques: [t], sinCerrar: 0 } : extraer(t);
+  if (sinCerrar) { bad++; console.log('ERROR', f, 'bloque sin cerrar'); }
+  else if (!bloques.length) { bad++; console.log('ERROR', f, 'no se encontró ningún bloque que analizar'); }
   let i=0;
   for (const b of bloques) { i++; tot++;
     try { await mermaid.parse(b); } catch(e){ bad++; console.log('ERROR', f, 'bloque', i, String(e.message).split('\n')[0].slice(0,100)); } }

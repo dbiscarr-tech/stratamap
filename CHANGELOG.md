@@ -5,7 +5,7 @@ Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor
 ## 0.6.1 · 2026-12-22 · verificar_salidas no aprueba sin revisar
 - Falla si la ruta no existe o no se pudo revisar nada (también con `--sin-mermaid` cuando solo hay Mermaid), y el OK dice cuánto revisó (#7).
 - Un paquete sin diagramas pasa, diciendo «nada revisado» en vez de OK.
-- Un bloque Mermaid con finales de línea de Windows o sin cerrar ya no pasa sin analizarse.
+- Los bloques Mermaid se leen línea por línea: se reconocen todas las formas de la valla (comillas o `~~~`), y uno sin cerrar o que no se pueda extraer falla.
 - Sin argumentos revisa `docs/arquitectura-por-capas/` del directorio actual (antes, carpetas dentro de la propia herramienta).
 
 ## 0.6.0 · 2026-12-22 · formas para archivos y colas

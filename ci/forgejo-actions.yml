@@ -4,7 +4,7 @@
 # evidence does not match the code. Writing the layers is done by a person or an AI client, never by this job.
 # The job RUNS the scripts in tools/stratamap/ as they are in the pull request: use an isolated runner with no secrets, and
 # review by hand any change under tools/stratamap/, to this file or under the package's diagramas/, even when the check is green.
-# Mermaid blocks are NOT checked here (--sin-mermaid), nor whether the committed diagrams are up to date.
+# Mermaid blocks are NOT checked here (--sin-mermaid; a package with Mermaid and no SVG fails), nor whether the committed diagrams are up to date.
 name: documentacion
 # No path filter on purpose: the evidence points at code files, so the documentation goes stale when the CODE changes,
 # not only when the docs do. A red check on a code pull request means "update docs/arquitectura-por-capas/".
