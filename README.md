@@ -30,6 +30,7 @@ Versión: ver `VERSION` · Cambios: `CHANGELOG.md` · Estado: **borrador**, sin 
 
 - Python 3.10 o más (solo biblioteca estándar).
 - Docker, para exportar y renderizar (`structurizr/structurizr`, `plantuml/plantuml` y, si se usa draw.io, `rlespinasse/drawio-desktop-headless`). Los scripts corren los contenedores **sin red**: nada sale de la máquina.
+- La exportación trabaja en una copia del modelo dentro de la carpeta temporal. Si tu Docker no la ve (Colima, Docker instalado con snap), indica otra con `TMPDIR=<carpeta>`.
 - Node 20 o más, solo para comprobar Mermaid: `npm install` una vez en `scripts/mermaid-check/`.
 
 Las imágenes se pueden fijar con `STRATAMAP_IMG_STRUCTURIZR`, `STRATAMAP_IMG_PLANTUML` y `STRATAMAP_IMG_DRAWIO` (los nombres `DOCUMENTAR_IMG_*` de la 0.3 siguen valiendo). `python3 -I scripts/doctor.py` muestra con qué versiones se probó y cuáles hay en la máquina.

@@ -32,7 +32,7 @@ workspace "<Sistema>" "<Qué es, una línea.>" {
             autolayout tb 120 100
         }
 
-// Standard visual style for Structurizr C4 models (see propuesta-estandar/estilo-visual.md).
+// Standard visual style for Structurizr C4 models (see references/estilo-visual.md).
 // Paste inside `views { ... }`. Reference example: ejemplos/demo-biblioteca/workspace.dsl
 // Rules baked in: white boxes with a thick colored outline, text in the outline color, solid lines by default,
 // dashed only for the states «por confirmar» and «propuesto», one color per kind of element.

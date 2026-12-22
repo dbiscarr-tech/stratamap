@@ -330,19 +330,70 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(["bash", str(origen / "instalar.sh"), "--repo", str(tmp / "repo-manifiesto")])
     caso("--repo tampoco copia archivos locales", r.returncode == 0 and (tmp / "repo-manifiesto/tools/stratamap/scripts").is_dir()
          and not (tmp / "repo-manifiesto/tools/stratamap/scripts/secreto.local").exists(), r.stderr[-200:])
-    # spacing by direction, without Docker: a stand-in `docker` does nothing and the exporter rewrites the seeded files
-    exp = tmp / "exp"; (exp / "json").mkdir(parents=True); (exp / "puml").mkdir(); (tmp / "bin").mkdir()
-    shutil.copy2(RAIZ / "ejemplos/demo-biblioteca/workspace.json", exp / "json/workspace.json")
+    # nothing is written through a link, the installed copy can be verified and no local path is left in it
+    ajeno = tmp / "ajeno"; ajeno.mkdir(); rl = tmp / "repo-enlace"; rl.mkdir(); os.symlink(ajeno, rl / "tools")
+    r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(rl)])
+    caso("no instala a través de un enlace", r.returncode != 0 and not any(ajeno.iterdir()), r.stdout + r.stderr)
+    ra = tmp / "repo-agente"; ra.mkdir(); (ajeno / "reglas.md").write_text("intacto\n"); os.symlink(ajeno / "reglas.md", ra / "AGENTS.md")
+    r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(ra), "--agente", "agents"])
+    caso("un adaptador no escribe fuera del repositorio", (ajeno / "reglas.md").read_text() == "intacto\n", r.stdout + r.stderr)
+    ri = tmp / "repo-limpio"; ri.mkdir(); (ri / "tools/stratamap").mkdir(parents=True); (ri / "tools/stratamap/viejo.py").write_text("x")
+    r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(ri)])
+    copia = ri / "tools/stratamap"
+    caso("avisa de archivos de una instalación anterior", "viejo.py" in r.stderr and (copia / "viejo.py").exists(), r.stderr)
+    (copia / "viejo.py").unlink()
+    r = correr(PY + [str(copia / "scripts/doctor.py"), "--manifiesto", str(copia)])
+    caso("la copia de --repo se puede verificar", r.returncode == 0, r.stdout + r.stderr)
+    caso("la marca de instalación no guarda rutas", str(RAIZ) not in (copia / ".instalado").read_text())
+    # the exporter refuses links among its outputs before running anything
+    el = tmp / "exp-enlace"; (el / "puml").mkdir(parents=True); (el / "workspace.dsl").write_text("workspace {}")
+    os.symlink(ajeno / "reglas.md", el / "puml/a.puml")
+    r = correr(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(el)])
+    caso("el exportador rechaza un enlace entre sus salidas", r.returncode != 0 and "enlace" in r.stderr, r.stdout + r.stderr)
+    ag2 = tmp / "repo-git-enlace"; (ag2 / ".git").mkdir(parents=True); (ag2 / ".git/config").write_text("[core]\n"); os.symlink(".git/config", ag2 / "AGENTS.md")
+    r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(ag2), "--agente", "agents"])
+    caso("un adaptador no escribe dentro de .git", (ag2 / ".git/config").read_text() == "[core]\n" and "sin escribir" in r.stderr, r.stdout + r.stderr)
+    ag3 = tmp / "repo-git-mayus"; (ag3 / ".git").mkdir(parents=True); (ag3 / ".git/config").write_text("[core]\n"); os.symlink(".GIT/config", ag3 / "AGENTS.md")
+    r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(ag3), "--agente", "agents"])
+    caso("un adaptador no escribe en .git escrito con mayúsculas", (ag3 / ".git/config").read_text() == "[core]\n" and "sin escribir" in r.stderr, r.stdout + r.stderr)
+    dn = tmp / "node_modules" / "repo"; (dn / "tools/stratamap").mkdir(parents=True); os.symlink(ajeno, dn / "tools/stratamap/scripts")
+    r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(dn)])
+    caso("revisa enlaces aunque la ruta contenga node_modules", r.returncode != 0 and not (ajeno / "doctor.py").exists(), r.stdout + r.stderr)
+    pl = tmp / "repo-plantado"; nm = pl / "tools/stratamap/scripts/mermaid-check/Node_Modules/x"; nm.mkdir(parents=True); (nm / "i.js").write_text("1")
+    for orden in (["init", "-q"], ["add", "-f", "tools"]):
+        subprocess.run(["git", "-C", str(pl), *orden], check=True)
+    r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(pl)])
+    caso("no instala sobre un node_modules versionado", r.returncode != 0 and "node_modules" in r.stderr, r.stdout + r.stderr)
+    # spacing by direction, without Docker: a stand-in `docker` plays both containers, writing into what gets mounted
+    exp = tmp / "exp"; exp.mkdir(); semillas = tmp / "semillas"; (semillas / "json").mkdir(parents=True); (semillas / "puml").mkdir(); (tmp / "bin").mkdir()
+    shutil.copy2(RAIZ / "ejemplos/demo-biblioteca/workspace.json", semillas / "json/workspace.json")
     (exp / "workspace.dsl").write_text("workspace {}")
     for nombre, direccion in (("lr", "left to right direction"), ("tb", "top to bottom direction")):
-        (exp / f"puml/{nombre}.puml").write_text(f"{direccion}\nskinparam ranksep 12\nskinparam nodesep 6\n", encoding="utf-8")
+        (semillas / f"puml/{nombre}.puml").write_text(f"{direccion}\nskinparam ranksep 12\nskinparam nodesep 6\n", encoding="utf-8")
     b64 = lambda s: base64.b64encode(s.encode()).decode()
-    (exp / "puml/structurizr-Contexto.puml").write_text(
+    (semillas / "puml/structurizr-Contexto.puml").write_text(
         f'@startuml\nrectangle "==Caja\\nx" <<Element-{b64("Element,Por confirmar")}>> as a\n'
         f'a --> a <<Relationship-{b64("Relationship,Propuesto")}>> : "Envía"\n'
         f'rectangle "==Trampa <<a-abcde>> <<a-{b64("Propuesto")}>>" <<Element-{b64("Element,Por confirmar")}>> as t\n'
         '@enduml\n', encoding="utf-8")
-    (tmp / "bin/docker").write_text("#!/bin/sh\nexit 0\n"); (tmp / "bin/docker").chmod(0o755)
+    falso = f"""#!{sys.executable}
+import os, shutil, sys
+a = sys.argv[1:]; carpeta = a[a.index("-v") + 1].rsplit(":", 1)[0]
+if "export" in a:
+    shutil.copytree({str(semillas)!r}, carpeta, dirs_exist_ok=True)
+    if os.path.exists(os.path.join(carpeta, "trampa")):  # plays a model that runs code during the export
+        modo = open(os.path.join(carpeta, "trampa")).read()
+        if modo == "tuberia":
+            os.mkfifo(os.path.join(carpeta, "puml", "z.puml"))
+        elif modo == "enorme":
+            with open(os.path.join(carpeta, "mermaid", "z.mmd"), "wb") as h:
+                h.truncate(60 * 1024 * 1024)
+        elif modo == "ilegible":
+            os.unlink(os.path.join(carpeta, "json", "workspace.json")); os.symlink({str(ajeno / "reglas.md")!r}, os.path.join(carpeta, "json", "workspace.json")); os.chmod(os.path.join(carpeta, "json"), 0o311)
+        else:
+            shutil.rmtree(os.path.join(carpeta, "puml")); os.symlink({str(ajeno)!r}, os.path.join(carpeta, "puml"))
+"""
+    (tmp / "bin/docker").write_text(falso); (tmp / "bin/docker").chmod(0o755)
     r = subprocess.run(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(exp)], capture_output=True, text=True,
                        env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
     lr, tb = ((exp / f"puml/{n}.puml").read_text(encoding="utf-8") for n in ("lr", "tb"))
@@ -355,6 +406,19 @@ with tempfile.TemporaryDirectory() as tmp:
                    env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
     otra = (exp / "puml/structurizr-Contexto.puml").read_text(encoding="utf-8")
     caso("exportar dos veces no repite el pie ni las palabras", otra == ctx, otra)
+    (exp / "trampa").write_text(""); (ajeno / "clave-key.pem").write_text("intacta")
+    antes = sorted(p.name for p in ajeno.iterdir())
+    r = subprocess.run(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(exp)], capture_output=True, text=True,
+                       env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
+    caso("un enlace creado durante la exportación no toca nada fuera",
+         r.returncode != 0 and "enlace" in r.stderr and sorted(p.name for p in ajeno.iterdir()) == antes, r.stdout[-200:] + r.stderr[-200:])
+    for modo, texto in (("enorme", "más de 50 MB"), ("tuberia", "especial"), ("ilegible", "no se puede revisar" if os.geteuid() else "enlace")):
+        (exp / "trampa").write_text(modo)
+        r = subprocess.run(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(exp)], capture_output=True, text=True, timeout=60,
+                           env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
+        nombre = {"enorme": "gigante", "tuberia": "con una tubería", "ilegible": "que no se puede listar"}[modo]
+        caso(f"el exportador rechaza una salida {nombre}",
+             r.returncode != 0 and texto in r.stderr, r.stdout[-200:] + r.stderr[-300:])
     nodo = json.loads((RAIZ / "ejemplos/demo-biblioteca/workspace.json").read_text(encoding="utf-8"))
     nodo["model"]["deploymentNodes"] = [{"id": "900", "name": "Servidor suelto", "tags": "Element,Deployment Node"}]
     estilos = nodo["views"]["configuration"]["styles"]

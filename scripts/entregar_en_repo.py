@@ -39,6 +39,11 @@ if git("status", "--porcelain"):
     sys.exit("El repositorio tiene cambios sin guardar: guárdalos o usa otra copia.")
 if (repo / destino).exists():
     sys.exit(f"Ya existe {destino} en el repositorio: no se pisa. Actualízalo a mano o elige otro --destino.")
+if not (repo / destino).resolve().is_relative_to(repo.resolve()):
+    sys.exit(f"{destino} sale del repositorio (hay un enlace simbólico en la ruta): no se copia nada.")
+enlaces = [p for p in paquete.rglob("*") if p.is_symlink()]
+if enlaces:  # a link would copy the content of any file of this machine into the commit
+    sys.exit(f"{enlaces[0]} es un enlace simbólico: el paquete solo puede llevar archivos.")
 inv = json.loads((paquete / "inventario.json").read_text())
 rama = "docs/arquitectura-por-capas"
 base = git("rev-parse", "--abbrev-ref", "HEAD")

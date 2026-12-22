@@ -20,3 +20,22 @@ jobs:
         run: python3 -I desarrollo/manifiesto.py --check
       - name: Prueba del paquete
         run: python3 -I scripts/prueba_paquete.py
+
+  export:
+    # real containers on Linux: they run as their own users, which a macOS machine hides
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      STRATAMAP_IMG_STRUCTURIZR: structurizr/structurizr@sha256:8aebde645a7cc8d3b9e1e774cd6d75a84ce45d74ae70eb783876182fe7db31a2
+      STRATAMAP_IMG_PLANTUML: plantuml/plantuml@sha256:2cf2f097652701319e29b9e6a809e68d4ddb06fbeeb696705c097da8fa6d0507
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Exportar el ejemplo, dos veces
+        run: |
+          cp -R ejemplos/demo-biblioteca "$RUNNER_TEMP/demo"
+          python3 -I scripts/exportar_structurizr.py "$RUNNER_TEMP/demo"
+          python3 -I scripts/exportar_structurizr.py "$RUNNER_TEMP/demo"
+          test -s "$RUNNER_TEMP/demo/puml/structurizr-Contexto.svg"
+          python3 -I scripts/verificar_salidas.py "$RUNNER_TEMP/demo" --sin-mermaid
