@@ -7,6 +7,7 @@ workspace "<Sistema>" "<Qué es, una línea.>" {
         "revisado" "AAAA-MM-DD"
         "commit" "<hash>"
         "rama" "<rama>"
+        "estado" "borrador"
     }
 
     model {
@@ -16,13 +17,19 @@ workspace "<Sistema>" "<Qué es, una línea.>" {
 
         usuario -> sistema "<Qué hace>" "<HTTPS>"
         sistema -> externo "<Qué pide>" "<API REST>"
+
+        // Con 6 o más elementos, agrupar en marcos rotulados (regla E5). Ejemplo:
+        // group "Sistemas externos" {
+        //     correo = softwareSystem "<Correo>" "<Envía los avisos.>" "Externo"
+        //     identidad = softwareSystem "<Identidad>" "<Inicia la sesión.>" "Externo"
+        // }
     }
 
     views {
         systemContext sistema "Contexto" "<Quién lo usa y con qué se relaciona.>" {
             title "Contexto · <Sistema>"
             include *
-            autolayout lr 220 180
+            autolayout tb 120 100
         }
 
 // Standard visual style for Structurizr C4 models (see propuesta-estandar/estilo-visual.md).
@@ -59,6 +66,19 @@ workspace "<Sistema>" "<Qué es, una línea.>" {
                 background #ffffff
                 stroke #1168bd
                 color #1168bd
+                strokeWidth 3
+            }
+            element "Deployment Node" {
+                background #ffffff
+                stroke #64748b
+                color #475569
+                strokeWidth 2
+            }
+            element "Infrastructure Node" {
+                shape RoundedBox
+                background #ffffff
+                stroke #64748b
+                color #475569
                 strokeWidth 3
             }
             element "Database" {

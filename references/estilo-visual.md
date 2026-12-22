@@ -17,7 +17,7 @@ No se copian las imágenes de terceros: se enlazan.
 | # | Regla | Cómo se comprueba |
 |---|---|---|
 | E1 | **Cajas blancas con borde de color de 3 px y texto del mismo color.** Sin relleno oscuro | Plantilla `estilos-structurizr.dsl` |
-| E2 | **Un color por tipo:** persona, verde; sistema o contenedor propio, azul; externo, gris; propuesto, ámbar | Plantilla |
+| E2 | **Un color por tipo:** persona, verde; sistema o contenedor propio, azul; externo, gris; propuesto, ámbar; nodos de despliegue e infraestructura, gris azulado | Plantilla |
 | E3 | **Texto corto:** nombre de hasta 30 caracteres, descripción de hasta 80, rótulo de relación de hasta 40 más la tecnología (umbrales por calibrar con más ejemplos: se fijaron mirando el piloto). El resto va en las tablas del documento | Lint S12 y S14 |
 | E4 | **Forma por tipo** (etiqueta del elemento): persona; cilindro para bases de datos, cachés, series y trazas (`Database`); carpeta para archivos, objetos y registros de imágenes (`Archivos`); cilindro acostado para colas (`Cola`); caja redondeada para lo demás. El color dice de quién es; la forma, qué es | Plantilla |
 | E5 | **Agrupar en marcos grises rotulados** cuando hay 6 o más elementos (`group` de Structurizr): quién lo usa, qué aporta, con qué se integra. Los marcos de personas y sistemas solo se ven en la vista de contexto; en contenedores se agrupan los contenedores, dentro del sistema | Revisión |
@@ -25,6 +25,12 @@ No se copian las imágenes de terceros: se enlazan.
 | E7 | **Proporción casi cuadrada:** entre 0,6 y 2 de ancho sobre alto, y hasta 2200 px de ancho. Un diagrama más ancho se reduce a la mitad en pantalla y el texto se vuelve ilegible | `verificar_salidas.py` (V03) |
 | E8 | **Título corto** con el nivel y el sistema; la leyenda va como una línea de texto bajo el diagrama, no como imagen | Revisión |
 | E9 | **Las imágenes se muestran con borde y se abren a tamaño completo** con un clic | Visor |
+
+## Dentro de la imagen
+
+El exportador agrega a cada diagrama de Structurizr (la salida PlantUML y SVG, no Mermaid ni draw.io) un pie con el nivel, la fuente (rama y commit), la fecha de revisión y el estado (`estado` en las propiedades del modelo; sin ella, «borrador»), y escribe «por confirmar» o «propuesto» en las cajas y flechas que llevan esa etiqueta. El propósito es la descripción de la vista, que va en el título. El pie repite lo que declara el modelo, sin comprobarlo, y viaja con la imagen: antes de compartirla, revisar que la rama no nombre clientes ni casos.
+
+La orientación por defecto es vertical (`autolayout tb`), que se acerca más a la proporción de E7.
 
 ## Tamaño de letra
 

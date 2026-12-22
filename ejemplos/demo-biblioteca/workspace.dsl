@@ -85,6 +85,19 @@ workspace "Biblioteca" "Préstamo de libros y avisos de devolución (sistema fic
                 color #1168bd
                 strokeWidth 3
             }
+            element "Deployment Node" {
+                background #ffffff
+                stroke #64748b
+                color #475569
+                strokeWidth 2
+            }
+            element "Infrastructure Node" {
+                shape RoundedBox
+                background #ffffff
+                stroke #64748b
+                color #475569
+                strokeWidth 3
+            }
             element "Database" {
                 shape Cylinder
             }

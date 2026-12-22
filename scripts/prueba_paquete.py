@@ -5,7 +5,7 @@ Usage: python3 -I prueba_paquete.py
 Checks the manifest, the bundled examples (must pass), deliberately broken inputs (must fail), the templates
 and a real install into a throwaway repository (relocation: the scripts must not depend on where they live).
 """
-import json, os, shutil, subprocess, sys, tempfile
+import base64, json, os, shutil, subprocess, sys, tempfile
 try:
     import tomllib  # Python 3.11 or more
 except ImportError:
@@ -285,11 +285,32 @@ with tempfile.TemporaryDirectory() as tmp:
     (exp / "workspace.dsl").write_text("workspace {}")
     for nombre, direccion in (("lr", "left to right direction"), ("tb", "top to bottom direction")):
         (exp / f"puml/{nombre}.puml").write_text(f"{direccion}\nskinparam ranksep 12\nskinparam nodesep 6\n", encoding="utf-8")
+    b64 = lambda s: base64.b64encode(s.encode()).decode()
+    (exp / "puml/structurizr-Contexto.puml").write_text(
+        f'@startuml\nrectangle "==Caja\\nx" <<Element-{b64("Element,Por confirmar")}>> as a\n'
+        f'a --> a <<Relationship-{b64("Relationship,Propuesto")}>> : "Envía"\n'
+        f'rectangle "==Trampa <<a-abcde>> <<a-{b64("Propuesto")}>>" <<Element-{b64("Element,Por confirmar")}>> as t\n'
+        '@enduml\n', encoding="utf-8")
     (tmp / "bin/docker").write_text("#!/bin/sh\nexit 0\n"); (tmp / "bin/docker").chmod(0o755)
     r = subprocess.run(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(exp)], capture_output=True, text=True,
                        env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
     lr, tb = ((exp / f"puml/{n}.puml").read_text(encoding="utf-8") for n in ("lr", "tb"))
     caso("separación de izquierda a derecha", "ranksep 55" in lr and "nodesep 25" in lr, r.stdout[-200:] + r.stderr[-200:])
+    ctx = (exp / "puml/structurizr-Contexto.puml").read_text(encoding="utf-8")
+    caso("la imagen dice «por confirmar» y «propuesto»", 'x\\n«por confirmar»"' in ctx and 'Envía\\n«propuesto»"' in ctx, ctx)
+    caso("la imagen lleva el pie con nivel y estado", "footer Nivel: Contexto" in ctx and "Estado: " in ctx, ctx)
+    caso("un texto del modelo no oculta ni falsifica el estado", '>>\\n«por confirmar»" <<Element' in ctx, ctx)
+    subprocess.run(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(exp)], capture_output=True, text=True,
+                   env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
+    otra = (exp / "puml/structurizr-Contexto.puml").read_text(encoding="utf-8")
+    caso("exportar dos veces no repite el pie ni las palabras", otra == ctx, otra)
+    nodo = json.loads((RAIZ / "ejemplos/demo-biblioteca/workspace.json").read_text(encoding="utf-8"))
+    nodo["model"]["deploymentNodes"] = [{"id": "900", "name": "Servidor suelto", "tags": "Element,Deployment Node"}]
+    estilos = nodo["views"]["configuration"]["styles"]
+    estilos["elements"] = [x for x in estilos["elements"] if x.get("tag") != "Deployment Node"]
+    (tmp / "nodo.json").write_text(json.dumps(nodo), encoding="utf-8")
+    r = correr(PY + [str(RAIZ / "scripts/lint_diagramas.py"), "structurizr", str(tmp / "nodo.json")])
+    caso("S16 FALLA con un nodo de despliegue sin estilo", r.returncode != 0 and "Servidor suelto" in r.stdout, r.stdout[-300:])
     caso("separación de arriba abajo", "ranksep 40" in tb and "nodesep 35" in tb, r.stdout[-200:] + r.stderr[-200:])
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--destino", str(tmp / "skills"), "--dry-run"])
     caso("--dry-run no copia nada", r.returncode == 0 and not (tmp / "skills").exists())
