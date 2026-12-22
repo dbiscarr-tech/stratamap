@@ -1,0 +1,10 @@
+{
+ "language": "en",
+ "system": "<system-code>",
+ "commit": "<hash>",
+ "reviewed": "YYYY-MM-DD",
+ "elements": [
+  {"id": "L1-example", "type": "system", "name": "<name>", "status": "unconfirmed", "evidence": []}
+ ],
+ "relations": []
+}

@@ -34,8 +34,8 @@ jobs:
           persist-credentials: false
       - name: Exportar el ejemplo, dos veces
         run: |
-          cp -R ejemplos/demo-biblioteca "$RUNNER_TEMP/demo"
+          cp -R ejemplos/demo-library "$RUNNER_TEMP/demo"
           python3 -I scripts/export_structurizr.py "$RUNNER_TEMP/demo"
           python3 -I scripts/export_structurizr.py "$RUNNER_TEMP/demo"
-          test -s "$RUNNER_TEMP/demo/puml/structurizr-Contexto.svg"
+          test -s "$RUNNER_TEMP/demo/puml/structurizr-Context.svg"
           python3 -I scripts/verify_outputs.py "$RUNNER_TEMP/demo" --no-mermaid

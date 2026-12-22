@@ -1,0 +1,376 @@
+{
+  "configuration" : { },
+  "description" : "Book loans and return reminders (fictitious system).",
+  "documentation" : { },
+  "id" : 0,
+  "model" : {
+    "people" : [ {
+      "description" : "Searches for books and requests loans.",
+      "group" : "Who uses it",
+      "id" : "1",
+      "name" : "Reader",
+      "properties" : {
+        "structurizr.dsl.identifier" : "reader"
+      },
+      "relationships" : [ {
+        "description" : "Requests loans",
+        "destinationId" : "4",
+        "id" : "9",
+        "sourceId" : "1",
+        "tags" : "Relationship",
+        "technology" : "HTTPS"
+      }, {
+        "description" : "Requests loans",
+        "destinationId" : "3",
+        "id" : "10",
+        "linkedRelationshipId" : "9",
+        "sourceId" : "1",
+        "technology" : "HTTPS"
+      } ],
+      "tags" : "Element,Person"
+    }, {
+      "description" : "Records returns.",
+      "group" : "Who uses it",
+      "id" : "2",
+      "name" : "Librarian",
+      "properties" : {
+        "structurizr.dsl.identifier" : "librarian"
+      },
+      "relationships" : [ {
+        "description" : "Records returns",
+        "destinationId" : "4",
+        "id" : "11",
+        "sourceId" : "2",
+        "tags" : "Relationship",
+        "technology" : "HTTPS"
+      }, {
+        "description" : "Records returns",
+        "destinationId" : "3",
+        "id" : "12",
+        "linkedRelationshipId" : "11",
+        "sourceId" : "2",
+        "technology" : "HTTPS"
+      } ],
+      "tags" : "Element,Person"
+    } ],
+    "softwareSystems" : [ {
+      "containers" : [ {
+        "description" : "Search and loan screens.",
+        "documentation" : { },
+        "group" : "Application",
+        "id" : "4",
+        "name" : "Web application",
+        "properties" : {
+          "structurizr.dsl.identifier" : "library.web"
+        },
+        "relationships" : [ {
+          "description" : "Sends the operations",
+          "destinationId" : "5",
+          "id" : "13",
+          "sourceId" : "4",
+          "tags" : "Relationship",
+          "technology" : "JSON, HTTPS"
+        }, {
+          "description" : "Validates access",
+          "destinationId" : "8",
+          "id" : "17",
+          "sourceId" : "4",
+          "tags" : "Relationship,Unconfirmed",
+          "technology" : "OIDC"
+        } ],
+        "tags" : "Element,Container",
+        "technology" : "Next.js"
+      }, {
+        "description" : "Loan rules and reminders.",
+        "documentation" : { },
+        "group" : "Application",
+        "id" : "5",
+        "name" : "API",
+        "properties" : {
+          "structurizr.dsl.identifier" : "library.api"
+        },
+        "relationships" : [ {
+          "description" : "Reads and writes loans",
+          "destinationId" : "6",
+          "id" : "14",
+          "sourceId" : "5",
+          "tags" : "Relationship",
+          "technology" : "SQL"
+        }, {
+          "description" : "Sends return reminders",
+          "destinationId" : "7",
+          "id" : "15",
+          "sourceId" : "5",
+          "tags" : "Relationship",
+          "technology" : "SMTP"
+        } ],
+        "tags" : "Element,Container",
+        "technology" : "Node.js"
+      }, {
+        "description" : "Books and loans.",
+        "documentation" : { },
+        "group" : "Data",
+        "id" : "6",
+        "name" : "Database",
+        "properties" : {
+          "structurizr.dsl.identifier" : "library.database"
+        },
+        "tags" : "Element,Container,Database",
+        "technology" : "PostgreSQL"
+      } ],
+      "description" : "Loans and return reminders.",
+      "documentation" : { },
+      "id" : "3",
+      "name" : "Library",
+      "properties" : {
+        "structurizr.dsl.identifier" : "library"
+      },
+      "relationships" : [ {
+        "description" : "Sends return reminders",
+        "destinationId" : "7",
+        "id" : "16",
+        "linkedRelationshipId" : "15",
+        "sourceId" : "3",
+        "technology" : "SMTP"
+      }, {
+        "description" : "Validates access",
+        "destinationId" : "8",
+        "id" : "18",
+        "linkedRelationshipId" : "17",
+        "sourceId" : "3",
+        "technology" : "OIDC"
+      } ],
+      "tags" : "Element,Software System"
+    }, {
+      "description" : "Sends the reminders.",
+      "documentation" : { },
+      "group" : "Integrates with",
+      "id" : "7",
+      "name" : "Mail server",
+      "properties" : {
+        "structurizr.dsl.identifier" : "mail"
+      },
+      "tags" : "Element,Software System,External"
+    }, {
+      "description" : "Validates sign-in.",
+      "documentation" : { },
+      "group" : "Integrates with",
+      "id" : "8",
+      "name" : "Identity provider",
+      "properties" : {
+        "structurizr.dsl.identifier" : "identity"
+      },
+      "tags" : "Element,Software System,External,Unconfirmed"
+    } ]
+  },
+  "name" : "Library",
+  "properties" : {
+    "structurizr.inspection.error" : "3",
+    "structurizr.dsl" : "Ly8gUmVmZXJlbmNlIGV4YW1wbGUgKEVuZ2xpc2gpLiBGaWN0aXRpb3VzIHN5c3RlbS4gTWV0YWRhdGE6IGludmVudG9yeS5qc29uLiBMYW5ndWFnZTogbW9kZWwgcHJvcGVydHkgImxhbmd1YWdlIiAiZW4iLgp3b3Jrc3BhY2UgIkxpYnJhcnkiICJCb29rIGxvYW5zIGFuZCByZXR1cm4gcmVtaW5kZXJzIChmaWN0aXRpb3VzIHN5c3RlbSkuIiB7CgogICAgIWlkZW50aWZpZXJzIGhpZXJhcmNoaWNhbAoKICAgIHByb3BlcnRpZXMgewogICAgICAgICJsYW5ndWFnZSIgImVuIgogICAgICAgICJyZXZpZXdlZCIgIjIwMjYtMTItMTkiCiAgICAgICAgImNvbW1pdCIgImExYjJjM2QiCiAgICAgICAgImJyYW5jaCIgIm1haW4iCiAgICB9CgogICAgbW9kZWwgewogICAgICAgIGdyb3VwICJXaG8gdXNlcyBpdCIgewogICAgICAgICAgICByZWFkZXIgPSBwZXJzb24gIlJlYWRlciIgIlNlYXJjaGVzIGZvciBib29rcyBhbmQgcmVxdWVzdHMgbG9hbnMuIgogICAgICAgICAgICBsaWJyYXJpYW4gPSBwZXJzb24gIkxpYnJhcmlhbiIgIlJlY29yZHMgcmV0dXJucy4iCiAgICAgICAgfQogICAgICAgIGxpYnJhcnkgPSBzb2Z0d2FyZVN5c3RlbSAiTGlicmFyeSIgIkxvYW5zIGFuZCByZXR1cm4gcmVtaW5kZXJzLiIgewogICAgICAgICAgICBncm91cCAiQXBwbGljYXRpb24iIHsKICAgICAgICAgICAgICAgIHdlYiA9IGNvbnRhaW5lciAiV2ViIGFwcGxpY2F0aW9uIiAiU2VhcmNoIGFuZCBsb2FuIHNjcmVlbnMuIiAiTmV4dC5qcyIKICAgICAgICAgICAgICAgIGFwaSA9IGNvbnRhaW5lciAiQVBJIiAiTG9hbiBydWxlcyBhbmQgcmVtaW5kZXJzLiIgIk5vZGUuanMiCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZ3JvdXAgIkRhdGEiIHsKICAgICAgICAgICAgICAgIGRhdGFiYXNlID0gY29udGFpbmVyICJEYXRhYmFzZSIgIkJvb2tzIGFuZCBsb2Fucy4iICJQb3N0Z3JlU1FMIiAiRGF0YWJhc2UiCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICAgICAgZ3JvdXAgIkludGVncmF0ZXMgd2l0aCIgewogICAgICAgICAgICBtYWlsID0gc29mdHdhcmVTeXN0ZW0gIk1haWwgc2VydmVyIiAiU2VuZHMgdGhlIHJlbWluZGVycy4iICJFeHRlcm5hbCIKICAgICAgICAgICAgaWRlbnRpdHkgPSBzb2Z0d2FyZVN5c3RlbSAiSWRlbnRpdHkgcHJvdmlkZXIiICJWYWxpZGF0ZXMgc2lnbi1pbi4iICJFeHRlcm5hbCxVbmNvbmZpcm1lZCIKICAgICAgICB9CgogICAgICAgIHJlYWRlciAtPiBsaWJyYXJ5LndlYiAiUmVxdWVzdHMgbG9hbnMiICJIVFRQUyIKICAgICAgICBsaWJyYXJpYW4gLT4gbGlicmFyeS53ZWIgIlJlY29yZHMgcmV0dXJucyIgIkhUVFBTIgogICAgICAgIGxpYnJhcnkud2ViIC0+IGxpYnJhcnkuYXBpICJTZW5kcyB0aGUgb3BlcmF0aW9ucyIgIkpTT04sIEhUVFBTIgogICAgICAgIGxpYnJhcnkuYXBpIC0+IGxpYnJhcnkuZGF0YWJhc2UgIlJlYWRzIGFuZCB3cml0ZXMgbG9hbnMiICJTUUwiCiAgICAgICAgbGlicmFyeS5hcGkgLT4gbWFpbCAiU2VuZHMgcmV0dXJuIHJlbWluZGVycyIgIlNNVFAiCiAgICAgICAgbGlicmFyeS53ZWIgLT4gaWRlbnRpdHkgIlZhbGlkYXRlcyBhY2Nlc3MiICJPSURDIiAiVW5jb25maXJtZWQiCiAgICB9CgogICAgdmlld3MgewogICAgICAgIHN5c3RlbUNvbnRleHQgbGlicmFyeSAiQ29udGV4dCIgIldobyB1c2VzIHRoZSBsaWJyYXJ5IGFuZCB3aGF0IGl0IGNvbm5lY3RzIHRvLiIgewogICAgICAgICAgICB0aXRsZSAiQ29udGV4dCDCtyBMaWJyYXJ5IgogICAgICAgICAgICBpbmNsdWRlICoKICAgICAgICAgICAgYXV0b2xheW91dCB0YiAxNjAgMTIwCiAgICAgICAgfQoKICAgICAgICBjb250YWluZXIgbGlicmFyeSAiQ29udGFpbmVycyIgIldoaWNoIHBhcnRzIG1ha2UgdXAgdGhlIGxpYnJhcnkuIiB7CiAgICAgICAgICAgIHRpdGxlICJDb250YWluZXJzIMK3IExpYnJhcnkiCiAgICAgICAgICAgIGluY2x1ZGUgKgogICAgICAgICAgICBhdXRvbGF5b3V0IHRiIDEyMCAxMDAKICAgICAgICB9CgovLyBTdGFuZGFyZCB2aXN1YWwgc3R5bGUgZm9yIFN0cnVjdHVyaXpyIEM0IG1vZGVscyAoc2VlIHJlZmVyZW5jZXMvZXN0aWxvLXZpc3VhbC5tZCkuCi8vIFBhc3RlIGluc2lkZSBgdmlld3MgeyAuLi4gfWAuIFJlZmVyZW5jZSBleGFtcGxlOiBlamVtcGxvcy9kZW1vLWxpYnJhcnkvd29ya3NwYWNlLmRzbAovLyBSdWxlcyBiYWtlZCBpbjogd2hpdGUgYm94ZXMgd2l0aCBhIHRoaWNrIGNvbG9yZWQgb3V0bGluZSwgdGV4dCBpbiB0aGUgb3V0bGluZSBjb2xvciwgc29saWQgbGluZXMgYnkgZGVmYXVsdCwKLy8gZGFzaGVkIG9ubHkgZm9yIHRoZSBzdGF0ZXMgIlVuY29uZmlybWVkIiBhbmQgIlByb3Bvc2VkIiwgb25lIGNvbG9yIHBlciBraW5kIG9mIGVsZW1lbnQuCiAgICAgICAgc3R5bGVzIHsKICAgICAgICAgICAgZWxlbWVudCAiRWxlbWVudCIgewogICAgICAgICAgICAgICAgZm9udFNpemUgMjAKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJQZXJzb24iIHsKICAgICAgICAgICAgICAgIHNoYXBlIFBlcnNvbgogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAjZmZmZmZmCiAgICAgICAgICAgICAgICBzdHJva2UgIzJlN2QzMgogICAgICAgICAgICAgICAgY29sb3IgIzJlN2QzMgogICAgICAgICAgICAgICAgc3Ryb2tlV2lkdGggMwogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIlNvZnR3YXJlIFN5c3RlbSIgewogICAgICAgICAgICAgICAgc2hhcGUgUm91bmRlZEJveAogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAjZmZmZmZmCiAgICAgICAgICAgICAgICBzdHJva2UgIzExNjhiZAogICAgICAgICAgICAgICAgY29sb3IgIzExNjhiZAogICAgICAgICAgICAgICAgc3Ryb2tlV2lkdGggMwogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIkNvbnRhaW5lciIgewogICAgICAgICAgICAgICAgc2hhcGUgUm91bmRlZEJveAogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAjZmZmZmZmCiAgICAgICAgICAgICAgICBzdHJva2UgIzExNjhiZAogICAgICAgICAgICAgICAgY29sb3IgIzExNjhiZAogICAgICAgICAgICAgICAgc3Ryb2tlV2lkdGggMwogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIkNvbXBvbmVudCIgewogICAgICAgICAgICAgICAgc2hhcGUgUm91bmRlZEJveAogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAjZmZmZmZmCiAgICAgICAgICAgICAgICBzdHJva2UgIzExNjhiZAogICAgICAgICAgICAgICAgY29sb3IgIzExNjhiZAogICAgICAgICAgICAgICAgc3Ryb2tlV2lkdGggMwogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIkRlcGxveW1lbnQgTm9kZSIgewogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAjZmZmZmZmCiAgICAgICAgICAgICAgICBzdHJva2UgIzY0NzQ4YgogICAgICAgICAgICAgICAgY29sb3IgIzQ3NTU2OQogICAgICAgICAgICAgICAgc3Ryb2tlV2lkdGggMgogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIkluZnJhc3RydWN0dXJlIE5vZGUiIHsKICAgICAgICAgICAgICAgIHNoYXBlIFJvdW5kZWRCb3gKICAgICAgICAgICAgICAgIGJhY2tncm91bmQgI2ZmZmZmZgogICAgICAgICAgICAgICAgc3Ryb2tlICM2NDc0OGIKICAgICAgICAgICAgICAgIGNvbG9yICM0NzU1NjkKICAgICAgICAgICAgICAgIHN0cm9rZVdpZHRoIDMKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJEYXRhYmFzZSIgewogICAgICAgICAgICAgICAgc2hhcGUgQ3lsaW5kZXIKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJGaWxlcyIgewogICAgICAgICAgICAgICAgc2hhcGUgRm9sZGVyCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiUXVldWUiIHsKICAgICAgICAgICAgICAgIHNoYXBlIFBpcGUKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJFeHRlcm5hbCIgewogICAgICAgICAgICAgICAgc3Ryb2tlICM2YjcyODAKICAgICAgICAgICAgICAgIGNvbG9yICM0YjU1NjMKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJVbmNvbmZpcm1lZCIgewogICAgICAgICAgICAgICAgYm9yZGVyIGRhc2hlZAogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIlByb3Bvc2VkIiB7CiAgICAgICAgICAgICAgICBib3JkZXIgZGFzaGVkCiAgICAgICAgICAgICAgICBzdHJva2UgI2I0NTMwOQogICAgICAgICAgICAgICAgY29sb3IgI2I0NTMwOQogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIkdyb3VwIiB7CiAgICAgICAgICAgICAgICBmb250U2l6ZSAyMAogICAgICAgICAgICAgICAgc3Ryb2tlICM5Y2EzYWYKICAgICAgICAgICAgICAgIGNvbG9yICM2YjcyODAKICAgICAgICAgICAgICAgIHN0cm9rZVdpZHRoIDIKICAgICAgICAgICAgICAgIGJvcmRlciBzb2xpZAogICAgICAgICAgICB9CiAgICAgICAgICAgIHJlbGF0aW9uc2hpcCAiUmVsYXRpb25zaGlwIiB7CiAgICAgICAgICAgICAgICBkYXNoZWQgZmFsc2UKICAgICAgICAgICAgICAgIGZvbnRTaXplIDIwCiAgICAgICAgICAgICAgICB0aGlja25lc3MgMwogICAgICAgICAgICAgICAgY29sb3IgIzQ0NDQ0NAogICAgICAgICAgICB9CiAgICAgICAgICAgIHJlbGF0aW9uc2hpcCAiVW5jb25maXJtZWQiIHsKICAgICAgICAgICAgICAgIGRhc2hlZCB0cnVlCiAgICAgICAgICAgIH0KICAgICAgICAgICAgcmVsYXRpb25zaGlwICJQcm9wb3NlZCIgewogICAgICAgICAgICAgICAgZGFzaGVkIHRydWUKICAgICAgICAgICAgICAgIGNvbG9yICNiNDUzMDkKICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0KfQ==",
+    "commit" : "a1b2c3d",
+    "reviewed" : "2026-12-19",
+    "structurizr.inspection.info" : "0",
+    "structurizr.inspection.ignore" : "0",
+    "language" : "en",
+    "structurizr.inspection.warning" : "0",
+    "branch" : "main"
+  },
+  "views" : {
+    "configuration" : {
+      "styles" : {
+        "elements" : [ {
+          "background" : "#ffffff",
+          "color" : "#1168bd",
+          "shape" : "RoundedBox",
+          "stroke" : "#1168bd",
+          "strokeWidth" : 3,
+          "tag" : "Component"
+        }, {
+          "background" : "#ffffff",
+          "color" : "#1168bd",
+          "shape" : "RoundedBox",
+          "stroke" : "#1168bd",
+          "strokeWidth" : 3,
+          "tag" : "Container"
+        }, {
+          "shape" : "Cylinder",
+          "tag" : "Database"
+        }, {
+          "background" : "#ffffff",
+          "color" : "#475569",
+          "stroke" : "#64748b",
+          "strokeWidth" : 2,
+          "tag" : "Deployment Node"
+        }, {
+          "fontSize" : 20,
+          "tag" : "Element"
+        }, {
+          "color" : "#4b5563",
+          "stroke" : "#6b7280",
+          "tag" : "External"
+        }, {
+          "shape" : "Folder",
+          "tag" : "Files"
+        }, {
+          "border" : "Solid",
+          "color" : "#6b7280",
+          "fontSize" : 20,
+          "stroke" : "#9ca3af",
+          "strokeWidth" : 2,
+          "tag" : "Group"
+        }, {
+          "background" : "#ffffff",
+          "color" : "#475569",
+          "shape" : "RoundedBox",
+          "stroke" : "#64748b",
+          "strokeWidth" : 3,
+          "tag" : "Infrastructure Node"
+        }, {
+          "background" : "#ffffff",
+          "color" : "#2e7d32",
+          "shape" : "Person",
+          "stroke" : "#2e7d32",
+          "strokeWidth" : 3,
+          "tag" : "Person"
+        }, {
+          "border" : "Dashed",
+          "color" : "#b45309",
+          "stroke" : "#b45309",
+          "tag" : "Proposed"
+        }, {
+          "shape" : "Pipe",
+          "tag" : "Queue"
+        }, {
+          "background" : "#ffffff",
+          "color" : "#1168bd",
+          "shape" : "RoundedBox",
+          "stroke" : "#1168bd",
+          "strokeWidth" : 3,
+          "tag" : "Software System"
+        }, {
+          "border" : "Dashed",
+          "tag" : "Unconfirmed"
+        } ],
+        "relationships" : [ {
+          "color" : "#b45309",
+          "dashed" : true,
+          "tag" : "Proposed"
+        }, {
+          "color" : "#444444",
+          "dashed" : false,
+          "fontSize" : 20,
+          "tag" : "Relationship",
+          "thickness" : 3
+        }, {
+          "dashed" : true,
+          "tag" : "Unconfirmed"
+        } ]
+      },
+      "terminology" : { }
+    },
+    "containerViews" : [ {
+      "automaticLayout" : {
+        "edgeSeparation" : 50,
+        "nodeSeparation" : 100,
+        "rankDirection" : "TopBottom",
+        "rankSeparation" : 120,
+        "vertices" : true
+      },
+      "description" : "Which parts make up the library.",
+      "elements" : [ {
+        "id" : "1",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "2",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "4",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "5",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "6",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "7",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "8",
+        "x" : 0,
+        "y" : 0
+      } ],
+      "externalSoftwareSystemBoundariesVisible" : false,
+      "key" : "Containers",
+      "name" : "Container View: Library",
+      "order" : 2,
+      "relationships" : [ {
+        "id" : "11"
+      }, {
+        "id" : "13"
+      }, {
+        "id" : "14"
+      }, {
+        "id" : "15"
+      }, {
+        "id" : "17"
+      }, {
+        "id" : "9"
+      } ],
+      "softwareSystemId" : "3",
+      "title" : "Containers · Library"
+    } ],
+    "systemContextViews" : [ {
+      "automaticLayout" : {
+        "edgeSeparation" : 50,
+        "nodeSeparation" : 120,
+        "rankDirection" : "TopBottom",
+        "rankSeparation" : 160,
+        "vertices" : true
+      },
+      "description" : "Who uses the library and what it connects to.",
+      "elements" : [ {
+        "id" : "1",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "2",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "3",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "7",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "8",
+        "x" : 0,
+        "y" : 0
+      } ],
+      "enterpriseBoundaryVisible" : true,
+      "key" : "Context",
+      "name" : "System Context View: Library",
+      "order" : 1,
+      "relationships" : [ {
+        "id" : "10"
+      }, {
+        "id" : "12"
+      }, {
+        "id" : "16"
+      }, {
+        "id" : "18"
+      } ],
+      "softwareSystemId" : "3",
+      "title" : "Context · Library"
+    } ]
+  }
+}

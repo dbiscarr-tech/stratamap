@@ -1,33 +1,33 @@
-# L<n> · <Nombre de la capa> · <Sistema>
-Sistema: <nombre y código> · Capa: L<n> · Ambiente: <producción | QA | desarrollo | todos>
-Estado del documento: borrador · Revisado: AAAA-MM-DD por <persona o agente> · Commit: `<hash>`
+# L<n> · <Layer name> · <System>
+System: <name and code> · Layer: L<n> · Environment: <production | QA | development | all>
+Document status: draft · Reviewed: YYYY-MM-DD by <person or agent> · Commit: `<hash>`
 
-## 1. Propósito y alcance
-<De 1 a 3 líneas: qué cubre esta capa en este sistema y qué deja fuera.>
+## 1. Purpose and scope
+<From 1 to 3 lines: what this layer covers in this system and what it leaves out.>
 
-## 2. Resumen
-- <Hasta 5 viñetas con lo que un lector con prisa debe saber.>
+## 2. Summary
+- <Up to 5 bullet points with what a reader in a hurry must know.>
 
-## 3. Inventario
-| ID | Nombre | Estado | Evidencia |
+## 3. Inventory
+| ID | Name | Status | Evidence |
 |---|---|---|---|
-| L<n>-<nombre> | <nombre> | por confirmar | `archivo:línea «ancla»` |
+| L<n>-<name> | <name> | unconfirmed | `file:line «anchor»` |
 
-## 4. Relaciones y flujos
-| Desde | Hacia | Qué hace | Protocolo | Estado | Evidencia |
+## 4. Relations and flows
+| From | To | What it does | Protocol | Status | Evidence |
 |---|---|---|---|---|---|
 
-## 5. Diagramas
-<Enlace a la fuente y al SVG, con una línea de qué muestra y su leyenda en texto. Si no hay diagrama, una línea con la razón.>
+## 5. Diagrams
+<Link to the source and to the SVG, with one line on what it shows and its legend in text. If there is no diagram, one line with the reason.>
 
-## 6. Brechas y por confirmar
-- <Lo que falta, quién lo puede confirmar y qué pasa si se asume mal.>
+## 6. Gaps and unconfirmed
+- <What is missing, who can confirm it and what happens if it is assumed wrongly.>
 
-## 7. Riesgos
+## 7. Risks
 <!-- manual -->
-<Juicios del autor; quien actualice el documento no los reescribe.>
+<Judgements of the author; whoever updates the document does not rewrite them.>
 <!-- /manual -->
 
-## Pie de trazabilidad
-- Escrito contra el commit `<hash>` (AAAA-MM-DD); entorno consultado: <ninguno | cuál>.
-- Fuentes: <archivos, comandos y consultas de los que se derivó>.
+## Traceability footer
+- Written against commit `<hash>` (YYYY-MM-DD); environment consulted: <none | which>.
+- Sources: <files, commands and queries the document was derived from>.

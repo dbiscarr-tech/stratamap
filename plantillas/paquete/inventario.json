@@ -1,9 +1,0 @@
-{
- "sistema": "<codigo-del-sistema>",
- "commit": "<hash>",
- "revisado": "AAAA-MM-DD",
- "elementos": [
-  {"id": "L1-ejemplo", "tipo": "sistema", "nombre": "<nombre>", "estado": "por confirmar", "evidencia": []}
- ],
- "relaciones": []
-}
