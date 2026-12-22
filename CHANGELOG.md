@@ -3,6 +3,9 @@
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
 ## 0.4.7 · 2026-12-21 · la fuente pasa a este repositorio
+- La instalación copia solo lo que lista `MANIFEST.json`, y avisa si el destino conserva un `.git`.
+- El CI fija `actions/checkout` por commit y no guarda el token.
+- Los ejemplos del estándar usan nombres inventados.
 - Licencia MIT (`LICENSE`), que se instala junto con el paquete.
 - El desarrollo se hace aquí, con CI propio y `desarrollo/manifiesto.py`.
 - `instalar.sh` ya no copia `.git`, `.github` ni `desarrollo/` al instalar como skill desde un clon.

@@ -45,11 +45,25 @@ if [ "$DRY" -eq 1 ]; then
   echo "(dry-run: no se copió nada)"; exit 0
 fi
 mkdir -p "$RAIZ"
-if [ "$QUE" = "." ]; then
-  ( cd "$ORIGEN" && tar --exclude='node_modules' --exclude='__pycache__' --exclude='.git' --exclude='.github' --exclude='.gitignore' --exclude='./desarrollo' --exclude='./dist' --exclude='.DS_Store' -cf - . ) | ( cd "$RAIZ" && tar -xf - )
-else
-  for q in $QUE; do cp -R "$ORIGEN/$q" "$RAIZ/"; done
-  find "$RAIZ" -name node_modules -prune -o -name __pycache__ -prune -o -type f -name '*.pyc' -delete 2>/dev/null || true
+# Only the files listed in MANIFEST.json are copied: local files in a clone (.env, notes, .git) never travel.
+python3 -I - "$ORIGEN" "$RAIZ" "$QUE" <<'PY'
+import json, shutil, sys
+from pathlib import Path
+origen, raiz, que = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3].split()
+archivos = list(json.loads((origen / "MANIFEST.json").read_text())["archivos"]) + ["MANIFEST.json"]
+if que != ["."]:  # --repo installs a subset, without MANIFEST.json
+    archivos = [a for a in archivos if a.split("/")[0] in que]
+for a in archivos:
+    s, d = origen / a, raiz / a
+    d.parent.mkdir(parents=True, exist_ok=True)
+    if d.exists() and s.samefile(d) and not d.is_symlink():
+        continue
+    if d.is_symlink():
+        d.unlink()
+    shutil.copy2(s, d)
+PY
+if [ -e "$RAIZ/.git" ]; then
+  echo "Aviso: $RAIZ tiene una carpeta .git (la dejó una instalación anterior desde un clon, o el clon está ahí). Si no la usas, bórrala tú: puede guardar el historial y la dirección del remoto." >&2
 fi
 printf 'version=%s\nfecha=%s\norigen=%s\n' "$VERSION" "$(date +%Y-%m-%d)" "$ORIGEN" > "$RAIZ/.instalado"
 if [ -n "$REPO" ] && [ -n "$AGENTE" ]; then

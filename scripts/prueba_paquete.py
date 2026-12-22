@@ -234,6 +234,16 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--destino", str(tmp / "s3")])
     caso("como skill no copia lo que es solo del repositorio", r.returncode == 0 and (tmp / "s3/stratamap/SKILL.md").exists()
          and not any((tmp / "s3/stratamap" / n).exists() for n in (".git", ".github", "desarrollo")), r.stderr[-200:])
+    origen = tmp / "origen"
+    for a in [*json.loads((RAIZ / "MANIFEST.json").read_text())["archivos"], "MANIFEST.json"]:
+        (origen / a).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(RAIZ / a, origen / a)
+    for a in (".env", "notas.txt", "scripts/secreto.local"):
+        (origen / a).write_text("local")
+    (tmp / "s4/stratamap/.git").mkdir(parents=True)
+    r = correr(["bash", str(origen / "instalar.sh"), "--destino", str(tmp / "s4")])
+    caso("copia solo lo del manifiesto", r.returncode == 0 and (tmp / "s4/stratamap/MANIFEST.json").exists()
+         and not any((tmp / "s4/stratamap" / a).exists() for a in (".env", "notas.txt", "scripts/secreto.local")), r.stderr[-200:])
+    caso("avisa de un .git anterior", "carpeta .git" in r.stderr, r.stderr[-200:])
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--destino", str(tmp / "skills"), "--dry-run"])
     caso("--dry-run no copia nada", r.returncode == 0 and not (tmp / "skills").exists())
 
