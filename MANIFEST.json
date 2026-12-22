@@ -35,13 +35,13 @@
   "scripts/entregar_en_repo.py": "9694a9cdaffa0e232156e98f8ee3b3560346fe33e1ada8bb4163b96974748007",
   "scripts/exportar_drawio.py": "971ab8a2a75b2b552f0580f1e97789603d0f1209ce92f06a653df4f27a7b0c6f",
   "scripts/exportar_structurizr.py": "df7020de5e5a8dddad3d7f33b458c74d8c4027d52ff49e42f36f8ba244ab8e86",
-  "scripts/lint_diagramas.py": "ce014b0f075e21ce246d871c20f795963eb466af951f5d3f37c8a8c4d3da09b8",
+  "scripts/lint_diagramas.py": "78513a81c511e7e3f59dff7fa59a9ed0028c218ae76829b05c3a8e98c27aeb27",
   "scripts/mermaid-check/chk.mjs": "ba41b11551bcb57db23f5f725061ab5a97ffa6f8fd737ab12570d64475eb8673",
   "scripts/mermaid-check/package-lock.json": "386945a9e2c0d6803f375f539cc9317ab3323913cfdd194e69dc545a450274fb",
   "scripts/mermaid-check/package.json": "08649ded125c2fd71abec6fd560423d960d51d45a235f04864a04d8f6be5c1f1",
   "scripts/plantillas/estilos-structurizr.dsl": "ba3aff637cc2aad9d6f9224fe53e3aee315cd338ef66160feab8831d5e01329e",
-  "scripts/prueba_paquete.py": "7808a11815c8014769892e22f67fc68dc54c16fc4b57db3738ce5c001da05720",
+  "scripts/prueba_paquete.py": "b8ada4e58eaef3e5b0056b2936d51f4f9c403ec0e51a348e4dc6e4028fda348a",
   "scripts/verificar_paquete.py": "270a529bdfdbf374b0bacf01b10115e11ec2dbf7603ed267e18c23ffabb0225f",
-  "scripts/verificar_salidas.py": "2df56833530b82183b262903c4d31d035f3e88c3ae4aa9866fb127f9781d98a9"
+  "scripts/verificar_salidas.py": "f5d4b514d5ed41646dc8e37615cdc237f22e9df72dfe695c1269728057375646"
  }
 }

@@ -3,7 +3,7 @@
 Design approved by the owner on 2026-12-22 («si, modo sin pausa»). Vocabulary: `references/languages.md`.
 
 - [x] 1. Package checker reads both languages (`verificar_paquete.py`), messages in English. Haiku; checked: `prueba_paquete.py` OK (128 cases), diff read
-- [ ] 2. Output checker and diagram lint read both languages, messages in English
+- [x] 2. Output checker and diagram lint read both languages, messages in English. Haiku; checked: `prueba_paquete.py` OK (131 cases), diff read
 - [ ] 3. Exporters write the words of the declared language, messages in English
 - [ ] 4. Scripts renamed to English with Spanish shims; installer, adapters, delivery, doctor
 - [ ] 5. SKILL.md and references in English, without internal leftovers

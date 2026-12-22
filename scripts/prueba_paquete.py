@@ -182,15 +182,15 @@ with tempfile.TemporaryDirectory() as tmp:
         caso(f"V01 FALLA {nombre}", r.returncode == 1 and "FAIL" in r.stdout, r.stdout + r.stderr)
     (d / "z.svgz").write_bytes(b"x")
     r = correr(PY + [ver, str(d)])
-    caso("un .svgz FALLA", r.returncode == 1 and "comprimido" in r.stdout, r.stdout)
+    caso("un .svgz FALLA", r.returncode == 1 and "compressed" in r.stdout, r.stdout)
     (d / "B.SVG").write_text("")
     r = correr(PY + [ver, str(d)])
     caso("un .SVG vacío se revisa y FALLA", r.returncode == 1 and "B.SVG" in r.stdout, r.stdout)
     (tmp / "enlazado").mkdir(); (tmp / "enlazado" / "a.svg").write_text(f"<svg {NS}/>"); os.symlink(d, tmp / "enlazado" / "otra")
     r = correr(PY + [ver, str(tmp / "enlazado")])
-    caso("una carpeta enlazada FALLA", r.returncode == 1 and "enlace" in r.stdout, r.stdout)
+    caso("una carpeta enlazada FALLA", r.returncode == 1 and "symbolic link" in r.stdout, r.stdout)
     r = correr(PY + [ver, str(tmp / "enlazado"), "--sin-mermiad"])
-    caso("una opción mal escrita FALLA", r.returncode == 1 and "desconocida" in r.stdout, r.stdout)
+    caso("una opción mal escrita FALLA", r.returncode == 1 and "unknown option" in r.stdout, r.stdout)
 
     # the hook must run even when the only staged file has an accent in its name
     g = tmp / "gancho"; (g / "docs/arquitectura-por-capas").mkdir(parents=True); (g / "tools/stratamap/scripts").mkdir(parents=True)
@@ -206,12 +206,12 @@ with tempfile.TemporaryDirectory() as tmp:
     paquete = tmp / "sin-diagramas"; paquete.mkdir(); (paquete / "inventario.json").write_text("{}")
     r = correr(PY + [str(RAIZ / "scripts/verificar_salidas.py"), str(paquete)])
     caso("verificar_salidas: un paquete sin diagramas pasa sin decir OK",
-         r.returncode == 0 and "nada revisado" in r.stdout and "OK" not in r.stdout, r.stdout + r.stderr)
+         r.returncode == 0 and "nothing checked" in r.stdout and "OK" not in r.stdout, r.stdout + r.stderr)
     for i, valla in enumerate(("```mermaid", "``` mermaid", "````mermaid", "~~~mermaid", "```mermaid título", "> ```mermaid", "- ```mermaid", "-\t```mermaid", "\ufeff```mermaid")):
         d = tmp / f"valla{i}"; d.mkdir(); (d / "inventario.json").write_text("{}")
         (d / "a.md").write_text(f"{valla}\nflowchart LR\n  a -->\n", encoding="utf-8")
         r = correr(PY + [str(RAIZ / "scripts/verificar_salidas.py"), str(d), "--sin-mermaid"])
-        caso(f"verificar_salidas reconoce la valla «{valla}»", r.returncode == 1 and "solo hay Mermaid" in r.stdout, r.stdout + r.stderr)
+        caso(f"verificar_salidas reconoce la valla «{valla}»", r.returncode == 1 and "has only Mermaid" in r.stdout, r.stdout + r.stderr)
     for nombre, args in (("solo Mermaid y --sin-mermaid", [str(solo), "--sin-mermaid"]),
                          ("una mención que no es un diagrama", [str(mencion)]), ("una carpeta sin nada que revisar", [str(vacia)]), ("una ruta que no existe", [str(tmp / "no-existe")]),
                          ("sin argumentos y sin paquete", [])):
@@ -482,6 +482,24 @@ if "export" in a:
     d["elements"][0]["status"] = "verified"; d["elements"][0]["evidence"] = []; inv_en.write_text(json.dumps(d))
     r = correr(PY + [str(RAIZ / "scripts/verificar_paquete.py"), str(sin_ev)])
     caso("un elemento verificado sin evidencia FALLA (P03, en inglés)", r.returncode != 0 and "FAIL P03" in r.stdout, r.stdout[-300:])
+
+    # English diagram lint: the demo model with English tags and the «reviewed» property
+    ws_en = (RAIZ / "ejemplos/demo-biblioteca/workspace.json").read_text(encoding="utf-8")
+    for es, en in (("Por confirmar", "Unconfirmed"), ("Propuesto", "Proposed"), ("Externo", "External"),
+                   ("Archivos", "Files"), ("Cola", "Queue"), ("Base de datos", "Database"), ("revisado", "reviewed")):
+        ws_en = ws_en.replace(es, en)
+    (tmp / "workspace-en.json").write_text(ws_en, encoding="utf-8")
+    r = correr(PY + [str(RAIZ / "scripts/lint_diagramas.py"), "structurizr", str(tmp / "workspace-en.json")])
+    caso("un modelo con etiquetas en inglés pasa el lint sin FAIL", r.returncode == 0 and "0 FAIL" in r.stdout, r.stdout[-300:])
+
+    # English-only package (inventory.json, no inventario.json) under docs/architecture-layers is checked by default
+    por_defecto = tmp / "por-defecto"; capas = por_defecto / "docs/architecture-layers"
+    shutil.copytree(ingles, capas)
+    r = subprocess.run(PY + [str(RAIZ / "scripts/verificar_salidas.py")], capture_output=True, text=True, cwd=por_defecto)
+    caso("un paquete en inglés se revisa por defecto y pasa", r.returncode == 0 and "FAIL" not in r.stdout, r.stdout[-300:] + r.stderr[-300:])
+    (capas / "z.svgz").write_bytes(b"x")
+    r = subprocess.run(PY + [str(RAIZ / "scripts/verificar_salidas.py")], capture_output=True, text=True, cwd=por_defecto)
+    caso("un paquete en inglés con un .svgz FALLA por defecto", r.returncode == 1 and "compressed" in r.stdout, r.stdout[-300:] + r.stderr[-300:])
 
 print("OK" if not fallos else f"{fallos} prueba(s) fallida(s)")
 sys.exit(1 if fallos else 0)

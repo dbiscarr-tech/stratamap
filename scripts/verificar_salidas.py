@@ -1,24 +1,29 @@
 #!/usr/bin/env python3
 """Check rendered outputs before delivering them: SVG icons are embedded and Mermaid parses.
 
-Usage: python3 -I scripts/verificar_salidas.py [folder or file ...]   (default: docs/arquitectura-por-capas/ here)
+Usage: python3 -I scripts/verificar_salidas.py [folder or file ...]   (default: docs/architecture-layers/ or docs/arquitectura-por-capas/, whichever exists)
+Options: --no-mermaid (alias: --sin-mermaid) skips the Mermaid check on purpose.
 Exit code 1 if any check fails, a path does not exist or nothing could be checked (that is never an OK). The one
-exception: a package (it has inventario.json) without any diagram passes, saying that nothing was checked. Mermaid needs `npm install` once in scripts/mermaid-check/; without it the run
-fails (a silent skip must not pass), unless --sin-mermaid says on purpose to leave the Mermaid check to another job.
+exception: a package (it has inventory.json or inventario.json) without any diagram passes, saying that nothing was checked. Mermaid needs `npm install` once in scripts/mermaid-check/; without it the run
+fails (a silent skip must not pass), unless --no-mermaid says on purpose to leave the Mermaid check to another job.
 """
 import os, re, subprocess, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-desconocidas = [a for a in sys.argv[1:] if a.startswith("-") and a != "--sin-mermaid"]
+OPCIONES_SIN_MERMAID = ("--no-mermaid", "--sin-mermaid")
+desconocidas = [a for a in sys.argv[1:] if a.startswith("-") and a not in OPCIONES_SIN_MERMAID]
 if desconocidas:
-    print(f"FAIL: opción desconocida {', '.join(desconocidas)}"); sys.exit(1)
-SIN_MERMAID = "--sin-mermaid" in sys.argv
-objetivos = [Path(a) for a in sys.argv[1:] if not a.startswith("--")] or [Path("docs/arquitectura-por-capas")]
+    print(f"FAIL: unknown option {', '.join(desconocidas)}"); sys.exit(1)
+SIN_MERMAID = any(a in sys.argv for a in OPCIONES_SIN_MERMAID)
+# English folder first; the Spanish one is accepted when only it exists
+PREDETERMINADA = next((p for p in (Path("docs/architecture-layers"), Path("docs/arquitectura-por-capas")) if p.exists()),
+                      Path("docs/architecture-layers"))
+objetivos = [Path(a) for a in sys.argv[1:] if not a.startswith("--")] or [PREDETERMINADA]
 faltan = [str(p) for p in objetivos if not p.exists()]
 if faltan:
-    print(f"FAIL: no existe {', '.join(faltan)}; indica la carpeta a revisar"); sys.exit(1)
+    print(f"FAIL: {', '.join(faltan)} does not exist; give the folder to check"); sys.exit(1)
 fallos = 0
 
 def rel(p):
@@ -31,21 +36,21 @@ def rel(p):
 todos = []
 for base in objetivos:
     if base.is_symlink():
-        fallos += 1; print(f"FAIL: {rel(base)} es un enlace simbólico; indica la carpeta real")
+        fallos += 1; print(f"FAIL: {rel(base)} is a symbolic link; give the real folder")
     elif base.is_file():
         todos.append(base)
     else:
         def ilegible(error):
             global fallos
-            fallos += 1; print(f"FAIL: no se puede leer {error.filename}")
+            fallos += 1; print(f"FAIL: cannot read {error.filename}")
         for raiz, carpetas, nombres in os.walk(base, onerror=ilegible):
             if "node_modules" in carpetas:  # dependencies do not belong in documentation, and nothing there is reviewed
                 carpetas.remove("node_modules"); fallos += 1
-                print(f"FAIL: {rel(Path(raiz) / 'node_modules')} no debe estar en la documentación")
+                print(f"FAIL: {rel(Path(raiz) / 'node_modules')} must not be in the documentation")
             for n in carpetas + nombres:
                 q = Path(raiz) / n
                 if q.is_symlink():
-                    fallos += 1; print(f"FAIL: {rel(q)} es un enlace simbólico y no se revisa")
+                    fallos += 1; print(f"FAIL: {rel(q)} is a symbolic link and is not checked")
             todos += [Path(raiz) / n for n in nombres if not (Path(raiz) / n).is_symlink()]
 
 def archivos(*extensiones):
@@ -53,7 +58,7 @@ def archivos(*extensiones):
 
 svgs = archivos(".svg")
 for comprimido in archivos(".svgz"):
-    fallos += 1; print(f"FAIL: {rel(comprimido)} es un SVG comprimido y no se revisa; exportar como .svg")
+    fallos += 1; print(f"FAIL: {rel(comprimido)} is a compressed SVG and is not checked; export it as .svg")
 
 # V01: an SVG must be well formed UTF-8, carry no script and load nothing from outside itself. It is an allow list
 # (what PlantUML, draw.io and Mermaid write): anything else fails, so a new trick does not need a new rule.
@@ -106,38 +111,38 @@ def problemas_svg(ruta):
     try:
         t = crudo.decode("utf-8-sig")
     except UnicodeDecodeError:
-        return ["no está en UTF-8"]
+        return ["is not UTF-8"]
     declarada = re.match(r"""<\?xml[^>]*?encoding\s*=\s*["']([^"']+)""", t)
     if "\x00" in t or (declarada and declarada[1].lower() != "utf-8"):
-        return ["no está en UTF-8"]
+        return ["is not UTF-8"]
     if "<!ENTITY" in t:
-        return ["declara entidades"]
+        return ["declares entities"]
     try:
         raiz = ET.fromstring(crudo)
     except (ET.ParseError, ValueError, LookupError) as e:
-        return [f"no es un SVG legible ({e})"]
-    malos = ["hoja de estilo externa"] if "<?xml-stylesheet" in t else []
+        return [f"is not a readable SVG ({e})"]
+    malos = ["external style sheet"] if "<?xml-stylesheet" in t else []
     for el in raiz.iter():
         etiqueta = str(el.tag).rsplit("}", 1)[-1].lower()
         if etiqueta not in ELEMENTOS:
-            malos.append(f"elemento no permitido <{etiqueta}>")
+            malos.append(f"element not allowed <{etiqueta}>")
         if etiqueta == "style" and (len(el) or css_externo(el.text or "")):
-            malos.append("estilo que carga recursos de fuera")
+            malos.append("style that loads outside resources")
         for nombre, valor in el.attrib.items():
             a = nombre.rsplit("}", 1)[-1].lower()
             if a not in ATRIBUTOS and not a.startswith(("data-", "aria-")):
-                malos.append(f"atributo no permitido {a}")
+                malos.append(f"attribute not allowed {a}")
             elif a in ("href", "src") and destino_externo(etiqueta, valor):
-                malos.append(f"referencia externa {valor[:60]}")
+                malos.append(f"external reference {valor[:60]}")
             elif a in CON_CSS and css_externo(valor):
-                malos.append("estilo que carga recursos de fuera")
+                malos.append("style that loads outside resources")
     return malos
 
 for svg in svgs:
     malos = problemas_svg(svg)
     if malos:
         fallos += 1
-        print(f"FAIL V01 {rel(svg)}: {len(malos)} problema(s), por ejemplo: {malos[0]}")
+        print(f"FAIL V01 {rel(svg)}: {len(malos)} problem(s), for example: {malos[0]}")
 
 # V03 (warning only: it depends on the layout engine): shape of the rendered C4 images (style guide E7),
 # about square and not too wide, or the text is unreadable on screen.
@@ -146,7 +151,7 @@ for svg in (p for p in svgs if p.name.startswith("structurizr-")):
     if m:
         w, h = int(m.group(1)), int(m.group(2))
         if w > 2200 or not 0.6 <= w / h <= 2.0:
-            print(f"WARN V03 {rel(svg)}: {w}x{h} (ancho/alto {w / h:.1f}); debe tener hasta 2200 px de ancho y una proporción entre 0,6 y 2")
+            print(f"WARN V03 {rel(svg)}: {w}x{h} (width/height {w / h:.1f}); should be up to 2200 px wide and a ratio between 0.6 and 2")
 
 # V02: every Mermaid block (.md fences or .mmd files) must parse.
 mm = [str(p) for p in archivos(".md", ".mmd")]
@@ -162,16 +167,16 @@ mm = [p for p in mm if p.lower().endswith(".mmd") or tiene_mermaid(p)]
 donde = ", ".join(map(str, objetivos))
 if not svgs and not mm and not fallos:
     # the standard allows a package with no diagrams; an empty or mistyped folder is not one
-    if all((p / "inventario.json").is_file() for p in objetivos):
-        print(f"sin SVG ni Mermaid en {donde}: nada revisado"); sys.exit(0)
-    print(f"FAIL: no hay SVG ni bloques Mermaid en {donde}; no se revisó nada"); sys.exit(1)
+    if all(any((p / n).is_file() for n in ("inventory.json", "inventario.json")) for p in objetivos):
+        print(f"no SVG or Mermaid in {donde}: nothing checked"); sys.exit(0)
+    print(f"FAIL: no SVG or Mermaid blocks in {donde}; nothing was checked"); sys.exit(1)
 if not svgs and SIN_MERMAID:
-    print(f"FAIL: en {donde} solo hay Mermaid y --sin-mermaid lo omite; no se revisó nada"); sys.exit(1)
-revisado = f"{len(svgs)} SVG, {0 if SIN_MERMAID else len(mm)} archivos con Mermaid, en {donde}"
+    print(f"FAIL: {donde} has only Mermaid and --no-mermaid skips it; nothing was checked"); sys.exit(1)
+checked = f"{len(svgs)} SVG, {0 if SIN_MERMAID else len(mm)} files with Mermaid, in {donde}"
 if mm:
     chk = ROOT / "scripts" / "mermaid-check"
     if SIN_MERMAID:
-        print("SKIP V02: omitido a propósito (--sin-mermaid)"); mm = []
+        print("SKIP V02: skipped on purpose (--no-mermaid)"); mm = []
     elif not (chk / "node_modules").exists():
         print("SKIP V02: run `npm install` in scripts/mermaid-check/ first"); sys.exit(1)
 if mm:
@@ -182,5 +187,5 @@ if mm:
     if r.returncode:
         fallos += 1
 
-print(f"OK ({revisado})" if not fallos else f"{fallos} check(s) failed")
+print(f"OK ({checked})" if not fallos else f"{fallos} check(s) failed")
 sys.exit(1 if fallos else 0)
