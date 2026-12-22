@@ -361,19 +361,27 @@ with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["git", "-C", str(pl), *orden], check=True)
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--repo", str(pl)])
     caso("no instala sobre un node_modules versionado", r.returncode != 0 and "node_modules" in r.stderr, r.stdout + r.stderr)
-    # spacing by direction, without Docker: a stand-in `docker` does nothing and the exporter rewrites the seeded files
-    exp = tmp / "exp"; (exp / "json").mkdir(parents=True); (exp / "puml").mkdir(); (tmp / "bin").mkdir()
-    shutil.copy2(RAIZ / "ejemplos/demo-biblioteca/workspace.json", exp / "json/workspace.json")
+    # spacing by direction, without Docker: a stand-in `docker` plays both containers, writing into what gets mounted
+    exp = tmp / "exp"; exp.mkdir(); semillas = tmp / "semillas"; (semillas / "json").mkdir(parents=True); (semillas / "puml").mkdir(); (tmp / "bin").mkdir()
+    shutil.copy2(RAIZ / "ejemplos/demo-biblioteca/workspace.json", semillas / "json/workspace.json")
     (exp / "workspace.dsl").write_text("workspace {}")
     for nombre, direccion in (("lr", "left to right direction"), ("tb", "top to bottom direction")):
-        (exp / f"puml/{nombre}.puml").write_text(f"{direccion}\nskinparam ranksep 12\nskinparam nodesep 6\n", encoding="utf-8")
+        (semillas / f"puml/{nombre}.puml").write_text(f"{direccion}\nskinparam ranksep 12\nskinparam nodesep 6\n", encoding="utf-8")
     b64 = lambda s: base64.b64encode(s.encode()).decode()
-    (exp / "puml/structurizr-Contexto.puml").write_text(
+    (semillas / "puml/structurizr-Contexto.puml").write_text(
         f'@startuml\nrectangle "==Caja\\nx" <<Element-{b64("Element,Por confirmar")}>> as a\n'
         f'a --> a <<Relationship-{b64("Relationship,Propuesto")}>> : "Envía"\n'
         f'rectangle "==Trampa <<a-abcde>> <<a-{b64("Propuesto")}>>" <<Element-{b64("Element,Por confirmar")}>> as t\n'
         '@enduml\n', encoding="utf-8")
-    (tmp / "bin/docker").write_text("#!/bin/sh\nexit 0\n"); (tmp / "bin/docker").chmod(0o755)
+    falso = f"""#!{sys.executable}
+import os, shutil, sys
+a = sys.argv[1:]; carpeta = a[a.index("-v") + 1].rsplit(":", 1)[0]
+if "export" in a:
+    shutil.copytree({str(semillas)!r}, carpeta, dirs_exist_ok=True)
+    if os.path.exists(os.path.join(carpeta, "trampa")):  # plays a model that runs code during the export
+        shutil.rmtree(os.path.join(carpeta, "puml")); os.symlink({str(ajeno)!r}, os.path.join(carpeta, "puml"))
+"""
+    (tmp / "bin/docker").write_text(falso); (tmp / "bin/docker").chmod(0o755)
     r = subprocess.run(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(exp)], capture_output=True, text=True,
                        env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
     lr, tb = ((exp / f"puml/{n}.puml").read_text(encoding="utf-8") for n in ("lr", "tb"))
@@ -386,6 +394,12 @@ with tempfile.TemporaryDirectory() as tmp:
                    env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
     otra = (exp / "puml/structurizr-Contexto.puml").read_text(encoding="utf-8")
     caso("exportar dos veces no repite el pie ni las palabras", otra == ctx, otra)
+    (exp / "trampa").write_text(""); (ajeno / "clave-key.pem").write_text("intacta")
+    antes = sorted(p.name for p in ajeno.iterdir())
+    r = subprocess.run(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(exp)], capture_output=True, text=True,
+                       env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
+    caso("un enlace creado durante la exportación no toca nada fuera",
+         r.returncode != 0 and "enlace" in r.stderr and sorted(p.name for p in ajeno.iterdir()) == antes, r.stdout[-200:] + r.stderr[-200:])
     nodo = json.loads((RAIZ / "ejemplos/demo-biblioteca/workspace.json").read_text(encoding="utf-8"))
     nodo["model"]["deploymentNodes"] = [{"id": "900", "name": "Servidor suelto", "tags": "Element,Deployment Node"}]
     estilos = nodo["views"]["configuration"]["styles"]

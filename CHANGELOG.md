@@ -3,7 +3,7 @@
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
 ## 0.8.0 · 2026-12-22 · instalador y exportador seguros para compartir
-- El instalador y los adaptadores no escriben a través de enlaces que salgan del destino; el exportador rechaza enlaces entre sus salidas (#8).
+- El instalador y los adaptadores no escriben a través de enlaces que salgan del destino; el exportador trabaja sobre una copia temporal del modelo y devuelve solo archivos normales, así que un modelo ajeno no alcanza otras carpetas (#8).
 - La copia instalada con `--repo` se puede verificar con `doctor.py --manifiesto`, no guarda rutas locales y avisa de archivos de versiones anteriores.
 - No se instala sobre un `node_modules` versionado; los adaptadores no escriben en `.git`; la entrega rechaza enlaces y destinos fuera del repositorio.
 - En un clon, el manifiesto solo incluye archivos que git conoce.
