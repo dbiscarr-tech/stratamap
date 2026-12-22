@@ -11,11 +11,11 @@
   "ci/github-actions.yml": "5428431b7a87f70708057d2aba7f61bc178271ffbd4fad1732b61df8e36f1342",
   "ci/pre-commit.sh": "84e2c96e07d5e7d44a04c7481f529739e78b1f62c78c2730fb449230856f635f",
   "ejemplos/demo-biblioteca/L1-funcion.md": "9a5b1ebd8c7ea2fa55f546cfbaf90d4bee77dd1d6f88a2d33de5f97efa1c269c",
-  "ejemplos/demo-biblioteca/L2-aplicacion.md": "3b7b8d0a3710f44815bdda3327440f6564e6d669e24cf6ed323d14b275a8d4ea",
+  "ejemplos/demo-biblioteca/L2-aplicacion.md": "a64485f57912d769c89ed58a98a2954af02aab708a8781e94c6dc09406af7f7d",
   "ejemplos/demo-biblioteca/README.md": "76c6d1e54f2c407756593549e79df2981905970da05383e4ed083c78cb0b9509",
   "ejemplos/demo-biblioteca/contenedores.svg": "54e57057eeddfb6918dc9fd7a26c88897c7fd239bbe13fda796fedadd5394e40",
   "ejemplos/demo-biblioteca/contexto.svg": "e818341aae8df976bf37087b1437cb2274657edbf2caffdee495c31d8a4dc2ad",
-  "ejemplos/demo-biblioteca/inventario.json": "2e8cf25495d72c089d54b62addfe649d4308a573b28f796720e3e97fa3e84ccd",
+  "ejemplos/demo-biblioteca/inventario.json": "5375102fb3329df0df95436262db9c1b03f117d790c6b5d171783b3cbf5774ec",
   "ejemplos/demo-biblioteca/workspace.dsl": "62e5d182073fe1a5036f1160a85c564003c0f5b4888dd599de975d90d48ce1c1",
   "ejemplos/demo-biblioteca/workspace.json": "ec7e9d627c6873141f6a68b7ad3a796295e319e3c7087fac3c0fc0c010470903",
   "instalar.sh": "4ac4a757e779420fc13fc29d9738dab819515d67ec03038dc21fe3a52dbe4935",
@@ -39,7 +39,7 @@
   "scripts/mermaid-check/package-lock.json": "386945a9e2c0d6803f375f539cc9317ab3323913cfdd194e69dc545a450274fb",
   "scripts/mermaid-check/package.json": "08649ded125c2fd71abec6fd560423d960d51d45a235f04864a04d8f6be5c1f1",
   "scripts/plantillas/estilos-structurizr.dsl": "fb010c4fcf64d8ce713cb13ada4350a13c891421072c64b885adc9b5c9e9bb7b",
-  "scripts/prueba_paquete.py": "1975e9181de8cc8296329f5df847fc47d5b0e20f782a7c1a42831ec94a47fe0f",
+  "scripts/prueba_paquete.py": "50ee4d14e1ec0ff50daa36fffbe9818e0bd29bb7c66934b585655115e111a890",
   "scripts/verificar_paquete.py": "409b1945bd0c6eacf894625b91800d9b1c4a62c032c2fb043501c5673ceae1ea",
   "scripts/verificar_salidas.py": "fbf2ab56ff67c14b897468b8d1394acf3a942cbf2b796d1379be377ccbdebfef"
  }

@@ -63,6 +63,7 @@ with tempfile.TemporaryDirectory() as tmp:
         r = correr(PY + [str(RAIZ / "scripts/verificar_paquete.py"), str(cuenta)])
         caso("P08: un total del README que no coincide con el inventario FALLA", r.returncode != 0 and "P08" in r.stdout, r.stdout[-200:])
     plat = tmp / "plat"; shutil.copytree(RAIZ / "ejemplos/demo-biblioteca", plat)
+    (plat / "L2-aplicacion.md").unlink()  # P09 also fires for L1 delivered without L2
     rd = plat / "README.md"; rd.write_text(rd.read_text().replace("Tipo de sistema:", "Tipo de sistema: **plataforma**. ", 1))
     r = correr(PY + [str(RAIZ / "scripts/verificar_paquete.py"), str(plat)])
     caso("P09: una plataforma sin la sección «Cómo integrar una aplicación externa» FALLA", r.returncode != 0 and "P09" in r.stdout, r.stdout[-200:])

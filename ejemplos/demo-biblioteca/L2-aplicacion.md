@@ -10,11 +10,11 @@ De qué piezas de software se compone la biblioteca.
 
 ## 3. Inventario
 
-| ID | Nombre | Tipo | Estado | Evidencia |
-|---|---|---|---|---|
-| L2-web | Aplicación web | contenedor | verificado | `web/app.tsx:1` |
-| L2-api | API | contenedor | verificado | `src/app.py:1` |
-| L2-base | Base de datos | base de datos | verificado | `db/esquema.sql:1` |
+| ID | Nombre | Tipo | Dónde corre | Estado | Evidencia |
+|---|---|---|---|---|---|
+| L2-web | Aplicación web | contenedor | Servicio web | verificado | `web/app.tsx:1` |
+| L2-api | API | contenedor | Servicio web | verificado | `src/app.py:1` |
+| L2-base | Base de datos | base de datos | Base administrada | verificado | `db/esquema.sql:1` |
 
 ## 4. Relaciones y flujos
 

@@ -55,7 +55,8 @@
    "estado": "verificado",
    "evidencia": [
     "web/app.tsx:1"
-   ]
+   ],
+   "donde": "Servicio web"
   },
   {
    "id": "L2-api",
@@ -64,7 +65,8 @@
    "estado": "verificado",
    "evidencia": [
     "src/app.py:1"
-   ]
+   ],
+   "donde": "Servicio web"
   },
   {
    "id": "L2-base",
@@ -73,7 +75,8 @@
    "estado": "verificado",
    "evidencia": [
     "db/esquema.sql:1"
-   ]
+   ],
+   "donde": "Base administrada"
   }
  ],
  "relaciones": [
