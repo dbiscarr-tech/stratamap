@@ -5,7 +5,7 @@ Usage: python3 -I prueba_paquete.py
 Checks the manifest, the bundled examples (must pass), deliberately broken inputs (must fail), the templates
 and a real install into a throwaway repository (relocation: the scripts must not depend on where they live).
 """
-import json, shutil, subprocess, sys, tempfile
+import json, os, shutil, subprocess, sys, tempfile
 try:
     import tomllib  # Python 3.11 or more
 except ImportError:
@@ -260,6 +260,18 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(["bash", str(origen / "instalar.sh"), "--repo", str(tmp / "repo-manifiesto")])
     caso("--repo tampoco copia archivos locales", r.returncode == 0 and (tmp / "repo-manifiesto/tools/stratamap/scripts").is_dir()
          and not (tmp / "repo-manifiesto/tools/stratamap/scripts/secreto.local").exists(), r.stderr[-200:])
+    # spacing by direction, without Docker: a stand-in `docker` does nothing and the exporter rewrites the seeded files
+    exp = tmp / "exp"; (exp / "json").mkdir(parents=True); (exp / "puml").mkdir(); (tmp / "bin").mkdir()
+    shutil.copy2(RAIZ / "ejemplos/demo-biblioteca/workspace.json", exp / "json/workspace.json")
+    (exp / "workspace.dsl").write_text("workspace {}")
+    for nombre, direccion in (("lr", "left to right direction"), ("tb", "top to bottom direction")):
+        (exp / f"puml/{nombre}.puml").write_text(f"{direccion}\nskinparam ranksep 12\nskinparam nodesep 6\n", encoding="utf-8")
+    (tmp / "bin/docker").write_text("#!/bin/sh\nexit 0\n"); (tmp / "bin/docker").chmod(0o755)
+    r = subprocess.run(PY + [str(RAIZ / "scripts/exportar_structurizr.py"), str(exp)], capture_output=True, text=True,
+                       env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
+    lr, tb = ((exp / f"puml/{n}.puml").read_text(encoding="utf-8") for n in ("lr", "tb"))
+    caso("separación de izquierda a derecha", "ranksep 55" in lr and "nodesep 25" in lr, r.stdout[-200:] + r.stderr[-200:])
+    caso("separación de arriba abajo", "ranksep 40" in tb and "nodesep 35" in tb, r.stdout[-200:] + r.stderr[-200:])
     r = correr(["bash", str(RAIZ / "instalar.sh"), "--destino", str(tmp / "skills"), "--dry-run"])
     caso("--dry-run no copia nada", r.returncode == 0 and not (tmp / "skills").exists())
 

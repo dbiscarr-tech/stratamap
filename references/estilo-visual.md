@@ -26,6 +26,14 @@ No se copian las imágenes de terceros: se enlazan.
 | E8 | **Título corto** con el nivel y el sistema; la leyenda va como una línea de texto bajo el diagrama, no como imagen | Revisión |
 | E9 | **Las imágenes se muestran con borde y se abren a tamaño completo** con un clic | Visor |
 
+## Tamaño de letra
+
+La letra de cajas, flechas y marcos es de 20 (`fontSize` en la plantilla). Con 24, el valor por defecto de Structurizr, se ve grande respecto de las formas y las descripciones largas se cortan en dos líneas.
+
+## Separación
+
+El exportador deja al menos 55 px entre niveles y 25 entre elementos en los diagramas de izquierda a derecha, y 40 entre niveles y 35 entre elementos en los de arriba abajo (los mínimos son menores en vertical; un valor mayor que fije el modelo se conserva): con lo que Structurizr deriva de `autolayout`, las cajas y los rótulos quedan apretados.
+
 ## Tablas
 
 Las tablas son la parte principal de la documentación y se leen mal cuando el ancho no sigue al contenido.

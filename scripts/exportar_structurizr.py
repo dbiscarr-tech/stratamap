@@ -31,9 +31,19 @@ for fmt, out in (("json", "json"), ("mermaid", "mermaid"), ("plantuml", "puml"))
 estilos = json.load(open(d / "json" / "workspace.json"))["views"]["configuration"]["styles"].get("relationships", [])
 if any(x.get("tag") == "Relationship" and x.get("dashed") is False for x in estilos):
     for f in (d / "puml").glob("*.puml"):
-        t = f.read_text()
+        t = f.read_text(encoding="utf-8")
         t2 = re.sub(r"(  // Relationship\n  \.[^ ]+ \{\n(?:    [^\n]*\n)*?)    LineStyle: \d+-\d+;\n", r"\1", t)
-        f.write_text(t2)
+        f.write_text(t2, encoding="utf-8")
+# The exporter derives very tight spacing from `autolayout` (about 6 to 44 px): boxes and arrow labels crowd each other.
+# Raise it to a minimum here, so no model has to be edited; a larger value set by the model is kept.
+for f in (d / "puml").glob("*.puml"):
+    t = f.read_text(encoding="utf-8")
+    # nodesep separates siblings and ranksep separates levels, so which one is vertical depends on the direction.
+    # Minimum on screen: 55 px (levels) or 35 px (siblings) horizontally, 40 px (levels) or 25 px (siblings) vertically.
+    horizontal = re.search(r"(?m)^left to right direction$", t)
+    for clave, minimo in (("nodesep", 25), ("ranksep", 55)) if horizontal else (("nodesep", 35), ("ranksep", 40)):
+        t = re.sub(rf"(?m)^skinparam {clave} (\d+)$", lambda m: f"skinparam {clave} {max(int(m[1]), minimo)}", t)
+    f.write_text(t, encoding="utf-8")
 # The legend image Structurizr generates is as big as the diagram and repeats what a line of text says: not kept.
 for f in (d / "puml").glob("*-key.*"):
     f.unlink()

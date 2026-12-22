@@ -30,6 +30,9 @@ workspace "<Sistema>" "<Qué es, una línea.>" {
 // Rules baked in: white boxes with a thick colored outline, text in the outline color, solid lines by default,
 // dashed only for the states «por confirmar» and «propuesto», one color per kind of element.
         styles {
+            element "Element" {
+                fontSize 20
+            }
             element "Person" {
                 shape Person
                 background #ffffff
@@ -74,6 +77,7 @@ workspace "<Sistema>" "<Qué es, una línea.>" {
                 color #b45309
             }
             element "Group" {
+                fontSize 20
                 stroke #9ca3af
                 color #6b7280
                 strokeWidth 2
@@ -81,6 +85,7 @@ workspace "<Sistema>" "<Qué es, una línea.>" {
             }
             relationship "Relationship" {
                 dashed false
+                fontSize 20
                 thickness 3
                 color #444444
             }
