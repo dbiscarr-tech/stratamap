@@ -28,7 +28,7 @@ No se copian las imágenes de terceros: se enlazan.
 
 ## Dentro de la imagen
 
-El exportador agrega a cada diagrama un pie con el nivel, la fuente (rama y commit), la fecha de revisión y el estado (`estado` en las propiedades del modelo; sin ella, «borrador»), y escribe «por confirmar» o «propuesto» en las cajas y flechas que llevan esa etiqueta. El propósito es la descripción de la vista, que va en el título.
+El exportador agrega a cada diagrama de Structurizr (la salida PlantUML y SVG, no Mermaid ni draw.io) un pie con el nivel, la fuente (rama y commit), la fecha de revisión y el estado (`estado` en las propiedades del modelo; sin ella, «borrador»), y escribe «por confirmar» o «propuesto» en las cajas y flechas que llevan esa etiqueta. El propósito es la descripción de la vista, que va en el título. El pie repite lo que declara el modelo, sin comprobarlo, y viaja con la imagen: antes de compartirla, revisar que la rama no nombre clientes ni casos.
 
 La orientación por defecto es vertical (`autolayout tb`), que se acerca más a la proporción de E7.
 

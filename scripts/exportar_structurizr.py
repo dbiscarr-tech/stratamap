@@ -54,25 +54,32 @@ niveles = {v.get("key"): nivel for clave, nivel in NIVELES.items() for v in mode
 def limpio(valor):  # model text ends up in PlantUML source: keep it to one plain line
     return re.sub(r"[^\w .,:/()-]", "", str(valor))[:80].strip()
 
+# Only the stereotype the exporter wrote counts, never one typed inside a name or a description: for a box it is the
+# one that closes the line, for an arrow the one between the two aliases and the label.
+ESTEREOTIPO = (re.compile(r'"(?= <<[A-Za-z]+-([A-Za-z0-9+/]+={0,2})>> as [^\s"]+(?: \{)?\s*$)'),
+               re.compile(r'^\s*[^\s"]+ [^\s"]+ [^\s"]+ <<Relationship-([A-Za-z0-9+/]+={0,2})>> : ".*(?="\s*$)'))
+
 def estado_en_palabras(linea):
-    m = re.search(r"<<(?:[A-Za-z]+)-([A-Za-z0-9+/]+={0,2})>>", linea)
-    if not m:
-        return linea
-    etiquetas = base64.b64decode(m[1]).decode("utf-8", errors="replace").split(",")
-    palabras = [p.lower() for p in ("Por confirmar", "Propuesto") if p in etiquetas]
-    if not palabras:
-        return linea
-    agregado = "".join(f"\\n«{p}»" for p in palabras)
-    # element: "label" <<style>>; relationship: <<style>> : "label"
-    nueva = re.sub(r'"(\s*<<[^>]*>>)', lambda x: agregado + x[0], linea, count=1)
-    return nueva if nueva != linea else re.sub(r'(>> : ".*)"', lambda x: x[1] + agregado + '"', linea, count=1)
+    for indice, patron in enumerate(ESTEREOTIPO):
+        m = patron.search(linea)
+        if not m:
+            continue
+        try:
+            etiquetas = base64.b64decode(m[1]).decode("utf-8", errors="replace").split(",")
+        except ValueError:
+            return linea
+        agregado = "".join(f"\\n«{p.lower()}»" for p in ("Por confirmar", "Propuesto") if p in etiquetas)
+        donde = m.start() if indice == 0 else m.end()  # just before the closing quote of the label
+        return linea[:donde] + agregado + linea[donde:]
+    return linea
 
 props = modelo.get("properties", {})
 fuente = " ".join(limpio(props[k]) for k in ("rama", "commit") if props.get(k))
 for f in (d / "puml").glob("*.puml"):
-    if f.stem.endswith("-key"):
+    original = f.read_text(encoding="utf-8")
+    if f.stem.endswith("-key") or re.search(r"(?m)^footer ", original):  # left over from an earlier export
         continue
-    t = "\n".join(estado_en_palabras(l) for l in f.read_text(encoding="utf-8").split("\n"))
+    t = "\n".join(estado_en_palabras(l) for l in original.split("\n"))
     nivel = niveles.get(f.stem.removeprefix("structurizr-"))
     pie = [f"Nivel: {nivel}" if nivel else "", f"Fuente: {fuente}" if fuente else "",
            f"Revisado: {limpio(props['revisado'])}" if props.get("revisado") else "",
