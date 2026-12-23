@@ -5,7 +5,7 @@ workspace "Library" "Book loans and return reminders (fictitious system)." {
 
     properties {
         "language" "en"
-        "reviewed" "2026-12-19"
+        "reviewed" "2026-12-22"
         "commit" "a1b2c3d"
         "branch" "main"
     }
@@ -18,7 +18,7 @@ workspace "Library" "Book loans and return reminders (fictitious system)." {
         library = softwareSystem "Library" "Loans and return reminders." {
             group "Application" {
                 web = container "Web application" "Search and loan screens." "Next.js"
-                api = container "API" "Loan rules and reminders." "Node.js"
+                api = container "API" "Loan rules and reminders." "Python"
             }
             group "Data" {
                 database = container "Database" "Books and loans." "PostgreSQL" "Database"

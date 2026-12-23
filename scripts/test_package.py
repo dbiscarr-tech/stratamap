@@ -39,6 +39,9 @@ with tempfile.TemporaryDirectory() as tmp:
     lib = RAIZ / "ejemplos/demo-library"
     r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(lib)])
     caso("el paquete de ejemplo en inglés pasa verify_package", r.returncode == 0, r.stdout[-300:])
+    for ejemplo in (lib, RAIZ / "ejemplos/demo-biblioteca"):
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(ejemplo), "--source", str(lib / "source")])
+        caso(f"la evidencia de {ejemplo.name} calza con su código", r.returncode == 0 and "WARN P06" not in r.stdout, r.stdout[-300:])
     r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), "--no-mermaid", str(lib)])
     caso("las salidas del ejemplo en inglés pasan verify_outputs --no-mermaid", r.returncode == 0 and "FAIL" not in r.stdout, r.stdout[-300:] + r.stderr[-300:])
     r = correr(PY + [str(RAIZ / "scripts/lint_diagrams.py"), "structurizr", str(lib / "workspace.json")])
