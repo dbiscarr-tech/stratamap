@@ -1,10 +1,10 @@
 # Example for GitHub Actions (.github/workflows/documentacion.yml). Adjust the paths.
-# Assumes the tools were installed in the repository with: instalar.sh --repo <repo>
+# Assumes the tools were installed in the repository with: install.sh --repo <repo>
 name: documentacion
 # The job runs the pull request's own scripts and renders its workspace.dsl: use an isolated runner with no secrets, and
-# review by hand any change under tools/stratamap/, to this file or under the package's diagramas/, even when the check is green.
+# review by hand any change under tools/stratamap/, to this file or under the package's diagrams/ (diagramas/ in Spanish), even when the check is green.
 # No path filter on purpose: the evidence points at code files, so the documentation goes stale when the CODE changes,
-# not only when the docs do. A red check on a code pull request means "update docs/arquitectura-por-capas/".
+# not only when the docs do. A red check on a code pull request means "update the documentation package".
 on:
   pull_request:
 permissions:
@@ -14,23 +14,17 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TOOLS: tools/stratamap/scripts
-      PAQUETE: docs/arquitectura-por-capas
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
-      - name: Verificar el paquete
-        run: python3 -I $TOOLS/verificar_paquete.py $PAQUETE --fuente .
-      - name: Instalar el comprobador de Mermaid
+      - name: Verify the package
+        run: bash tools/stratamap/ci/check-package.sh verify
+      - name: Install the Mermaid checker
         run: cd $TOOLS/mermaid-check && npm ci
-      - name: Exportar los diagramas y comprobar que están al día
-        run: |
-          for d in $PAQUETE/diagramas/*/; do
-            [ -f "$d/workspace.dsl" ] && python3 -I $TOOLS/exportar_structurizr.py "$d"
-          done
-          git add --intent-to-add -- $PAQUETE   # so that new, uncommitted exports also count
-          git diff --exit-code -- $PAQUETE/diagramas
-      - name: Verificar las salidas
-        run: python3 -I $TOOLS/verificar_salidas.py $PAQUETE
+      - name: Export the diagrams and check that they are up to date
+        run: bash tools/stratamap/ci/check-package.sh export
+      - name: Verify the outputs
+        run: bash tools/stratamap/ci/check-package.sh outputs

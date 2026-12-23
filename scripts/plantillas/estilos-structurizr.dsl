@@ -1,7 +1,8 @@
 // Standard visual style for Structurizr C4 models (see references/estilo-visual.md).
-// Paste inside `views { ... }`. Reference example: ejemplos/demo-biblioteca/workspace.dsl
+// Paste inside `views { ... }`. Reference example: ejemplos/demo-library/workspace.dsl
 // Rules baked in: white boxes with a thick colored outline, text in the outline color, solid lines by default,
-// dashed only for the states «por confirmar» and «propuesto», one color per kind of element.
+// dashed only for the states Unconfirmed («por confirmar») and Proposed («propuesto»), one color per kind of element.
+// Tags work in English and Spanish: a model may use either set (references/languages.md).
         styles {
             element "Element" {
                 fontSize 20
@@ -53,17 +54,35 @@
             element "Archivos" {
                 shape Folder
             }
+            element "Files" {
+                shape Folder
+            }
             element "Cola" {
+                shape Pipe
+            }
+            element "Queue" {
                 shape Pipe
             }
             element "Externo" {
                 stroke #6b7280
                 color #4b5563
             }
+            element "External" {
+                stroke #6b7280
+                color #4b5563
+            }
             element "Por confirmar" {
                 border dashed
             }
+            element "Unconfirmed" {
+                border dashed
+            }
             element "Propuesto" {
+                border dashed
+                stroke #b45309
+                color #b45309
+            }
+            element "Proposed" {
                 border dashed
                 stroke #b45309
                 color #b45309
@@ -84,7 +103,14 @@
             relationship "Por confirmar" {
                 dashed true
             }
+            relationship "Unconfirmed" {
+                dashed true
+            }
             relationship "Propuesto" {
+                dashed true
+                color #b45309
+            }
+            relationship "Proposed" {
                 dashed true
                 color #b45309
             }

@@ -1,11 +1,11 @@
 # Example for Azure Pipelines. Adjust the paths. Assumes the tools were installed in the repository with
-#   instalar.sh --repo <repo>      (they live in tools/stratamap/)
+#   install.sh --repo <repo>      (they live in tools/stratamap/)
 trigger: none
 # The job runs the pull request's own scripts and renders its workspace.dsl: use an isolated runner with no secrets, and
-# review by hand any change under tools/stratamap/, to this file or under the package's diagramas/, even when the check is green.
+# review by hand any change under tools/stratamap/, to this file or under the package's diagrams/ (diagramas/ in Spanish), even when the check is green.
 # Azure Repos Git IGNORES the «pr:» block: add a «Build validation» branch policy on the main branch, or this never runs.
 # No path filter on purpose: the evidence points at code files, so the documentation goes stale when the CODE changes,
-# not only when the docs do. A red check on a code pull request means "update docs/arquitectura-por-capas/".
+# not only when the docs do. A red check on a code pull request means "update the documentation package".
 pr:
   branches:
     include: ['*']
@@ -15,24 +15,17 @@ pool:
 
 variables:
   TOOLS: tools/stratamap/scripts
-  PAQUETE: docs/arquitectura-por-capas
 
 steps:
-  - script: python3 -I $(TOOLS)/verificar_paquete.py $(PAQUETE) --fuente .
-    displayName: Verificar el paquete (estructura, IDs, estados, evidencia, tablas)
+  - script: bash tools/stratamap/ci/check-package.sh verify
+    displayName: Verify the package (structure, IDs, states, evidence, tables)
 
   - script: cd $(TOOLS)/mermaid-check && npm ci
-    displayName: Instalar el comprobador de Mermaid
+    displayName: Install the Mermaid checker
 
   # Regenerates the diagrams and fails if the committed outputs differ: the SVG always matches the .dsl
-  - script: |
-      set -e
-      for d in $(PAQUETE)/diagramas/*/; do
-        [ -f "$d/workspace.dsl" ] && python3 -I $(TOOLS)/exportar_structurizr.py "$d"
-      done
-      git add --intent-to-add -- $(PAQUETE)   # so that new, uncommitted exports also count
-      git diff --exit-code -- $(PAQUETE)/diagramas
-    displayName: Exportar los diagramas y comprobar que están al día
+  - script: bash tools/stratamap/ci/check-package.sh export
+    displayName: Export the diagrams and check that they are up to date
 
-  - script: python3 -I $(TOOLS)/verificar_salidas.py $(PAQUETE)
-    displayName: Verificar las salidas (SVG autocontenidos, Mermaid, forma)
+  - script: bash tools/stratamap/ci/check-package.sh outputs
+    displayName: Verify the outputs (self-contained SVG, Mermaid, shape)

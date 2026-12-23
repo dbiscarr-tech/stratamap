@@ -1,41 +1,42 @@
-// Base de un modelo de Structurizr con el estilo visual estándar. Reemplazar los <...>.
-workspace "<Sistema>" "<Qué es, una línea.>" {
+// Base of a Structurizr model with the standard visual style. Replace the <...> placeholders.
+workspace "<System>" "<What it is, one line.>" {
 
     !identifiers hierarchical
 
     properties {
-        "revisado" "AAAA-MM-DD"
+        "language" "en"
+        "reviewed" "YYYY-MM-DD"
         "commit" "<hash>"
-        "rama" "<rama>"
-        "estado" "borrador"
+        "branch" "<branch>"
+        "status" "draft"
     }
 
     model {
-        usuario = person "<Usuario>" "<Qué hace.>"
-        sistema = softwareSystem "<Sistema>" "<Qué hace, hasta 80 caracteres.>"
-        externo = softwareSystem "<Sistema externo>" "<Para qué se usa.>" "Externo"
+        user = person "<User>" "<What they do.>"
+        system = softwareSystem "<System>" "<What it does, up to 80 characters.>"
+        external = softwareSystem "<External system>" "<What it is used for.>" "External"
 
-        usuario -> sistema "<Qué hace>" "<HTTPS>"
-        sistema -> externo "<Qué pide>" "<API REST>"
+        user -> system "<What they do>" "<HTTPS>"
+        system -> external "<What it asks for>" "<REST API>"
 
-        // Con 6 o más elementos, agrupar en marcos rotulados (regla E5). Ejemplo:
-        // group "Sistemas externos" {
-        //     correo = softwareSystem "<Correo>" "<Envía los avisos.>" "Externo"
-        //     identidad = softwareSystem "<Identidad>" "<Inicia la sesión.>" "Externo"
+        // With 6 or more elements, group them in labelled frames (rule E5). Example:
+        // group "External systems" {
+        //     mail = softwareSystem "<Mail>" "<Sends the reminders.>" "External"
+        //     identity = softwareSystem "<Identity>" "<Signs the user in.>" "External"
         // }
     }
 
     views {
-        systemContext sistema "Contexto" "<Quién lo usa y con qué se relaciona.>" {
-            title "Contexto · <Sistema>"
+        systemContext system "Context" "<Who uses it and what it connects to.>" {
+            title "Context · <System>"
             include *
             autolayout tb 120 100
         }
 
 // Standard visual style for Structurizr C4 models (see references/estilo-visual.md).
-// Paste inside `views { ... }`. Reference example: ejemplos/demo-biblioteca/workspace.dsl
+// Paste inside `views { ... }`. Reference example: ejemplos/demo-library/workspace.dsl
 // Rules baked in: white boxes with a thick colored outline, text in the outline color, solid lines by default,
-// dashed only for the states «por confirmar» and «propuesto», one color per kind of element.
+// dashed only for the states "Unconfirmed" and "Proposed", one color per kind of element.
         styles {
             element "Element" {
                 fontSize 20
@@ -84,20 +85,20 @@ workspace "<Sistema>" "<Qué es, una línea.>" {
             element "Database" {
                 shape Cylinder
             }
-            element "Archivos" {
+            element "Files" {
                 shape Folder
             }
-            element "Cola" {
+            element "Queue" {
                 shape Pipe
             }
-            element "Externo" {
+            element "External" {
                 stroke #6b7280
                 color #4b5563
             }
-            element "Por confirmar" {
+            element "Unconfirmed" {
                 border dashed
             }
-            element "Propuesto" {
+            element "Proposed" {
                 border dashed
                 stroke #b45309
                 color #b45309
@@ -115,10 +116,10 @@ workspace "<Sistema>" "<Qué es, una línea.>" {
                 thickness 3
                 color #444444
             }
-            relationship "Por confirmar" {
+            relationship "Unconfirmed" {
                 dashed true
             }
-            relationship "Propuesto" {
+            relationship "Proposed" {
                 dashed true
                 color #b45309
             }

@@ -5,7 +5,7 @@ globalThis.window = dom.window; globalThis.document = dom.window.document;
 Object.defineProperty(globalThis,'navigator',{value:dom.window.navigator,configurable:true});
 const mermaid = (await import('mermaid')).default;
 mermaid.initialize({startOnLoad:false});
-// Fences are read line by line (linear time). verificar_salidas.py uses the same two expressions to decide which
+// Fences are read line by line (linear time). verify_outputs.py uses the same two expressions to decide which
 // files to send, so a file that arrives here and yields no block is a failure, never a silent pass.
 const PREFIJO = /^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*/;  // indentation, quote and list markers before a fence
 const APERTURA = /^(`{3,}(?=[^`]*$)|~{3,})[ \t]*\{?\.?mermaid(?![\w-])/i;

@@ -1,0 +1,185 @@
+{
+ "language": "en",
+ "system": "library",
+ "commit": "a1b2c3d",
+ "reviewed": "2026-12-19",
+ "elements": [
+  {
+   "id": "L1-reader",
+   "type": "person",
+   "name": "Reader",
+   "status": "verified",
+   "evidence": [
+    "src/rutas.py:12 «/prestamos»"
+   ]
+  },
+  {
+   "id": "L1-librarian",
+   "type": "person",
+   "name": "Librarian",
+   "status": "inferred",
+   "evidence": [
+    "src/rutas.py:40 «/admin»"
+   ]
+  },
+  {
+   "id": "L1-library",
+   "type": "system",
+   "name": "Library",
+   "status": "verified",
+   "evidence": [
+    "src/app.py:1"
+   ]
+  },
+  {
+   "id": "L1-mail",
+   "type": "external",
+   "name": "Mail server",
+   "status": "verified",
+   "evidence": [
+    "src/avisos.py:8 «SMTP_HOST»"
+   ]
+  },
+  {
+   "id": "L1-identity",
+   "type": "external",
+   "name": "Identity provider",
+   "status": "unconfirmed",
+   "evidence": [
+    "src/login.py:5 «OIDC_URL»"
+   ]
+  },
+  {
+   "id": "L2-web",
+   "type": "container",
+   "name": "Web application",
+   "status": "verified",
+   "evidence": [
+    "web/app.tsx:1"
+   ],
+   "runs_on": "Web service"
+  },
+  {
+   "id": "L2-api",
+   "type": "container",
+   "name": "API",
+   "status": "verified",
+   "evidence": [
+    "src/app.py:1"
+   ],
+   "runs_on": "Web service"
+  },
+  {
+   "id": "L2-database",
+   "type": "database",
+   "name": "Database",
+   "status": "verified",
+   "evidence": [
+    "db/esquema.sql:1"
+   ],
+   "runs_on": "Managed database"
+  }
+ ],
+ "relations": [
+  {
+   "from": "L1-reader",
+   "to": "L1-library",
+   "what": "Searches for books and requests loans",
+   "protocol": "HTTPS",
+   "status": "verified",
+   "evidence": [
+    "src/rutas.py:12 «/prestamos»"
+   ]
+  },
+  {
+   "from": "L1-librarian",
+   "to": "L1-library",
+   "what": "Records returns",
+   "protocol": "HTTPS",
+   "status": "inferred",
+   "evidence": [
+    "src/rutas.py:40 «/admin»"
+   ]
+  },
+  {
+   "from": "L1-library",
+   "to": "L1-mail",
+   "what": "Sends return reminders",
+   "protocol": "SMTP",
+   "status": "verified",
+   "evidence": [
+    "src/avisos.py:8 «SMTP_HOST»"
+   ]
+  },
+  {
+   "from": "L1-library",
+   "to": "L1-identity",
+   "what": "Validates sign-in",
+   "protocol": "OIDC",
+   "status": "unconfirmed",
+   "evidence": [
+    "src/login.py:5 «OIDC_URL»"
+   ]
+  },
+  {
+   "from": "L2-web",
+   "to": "L2-api",
+   "what": "Sends the operations",
+   "protocol": "JSON, HTTPS",
+   "status": "verified",
+   "evidence": [
+    "web/app.tsx:20"
+   ]
+  },
+  {
+   "from": "L2-api",
+   "to": "L2-database",
+   "what": "Reads and writes loans",
+   "protocol": "SQL",
+   "status": "verified",
+   "evidence": [
+    "src/datos.py:4"
+   ]
+  },
+  {
+   "from": "L1-reader",
+   "to": "L2-web",
+   "what": "Requests loans",
+   "protocol": "HTTPS",
+   "status": "verified",
+   "evidence": [
+    "src/rutas.py:12"
+   ]
+  },
+  {
+   "from": "L1-librarian",
+   "to": "L2-web",
+   "what": "Records returns",
+   "protocol": "HTTPS",
+   "status": "inferred",
+   "evidence": [
+    "src/rutas.py:40"
+   ]
+  },
+  {
+   "from": "L2-api",
+   "to": "L1-mail",
+   "what": "Sends return reminders",
+   "protocol": "SMTP",
+   "status": "verified",
+   "evidence": [
+    "src/avisos.py:8"
+   ]
+  },
+  {
+   "from": "L2-web",
+   "to": "L1-identity",
+   "what": "Validates access",
+   "protocol": "OIDC",
+   "status": "unconfirmed",
+   "evidence": [
+    "src/login.py:5"
+   ]
+  }
+ ]
+}

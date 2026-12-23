@@ -1,39 +1,39 @@
-# <Sistema> · Documentación de arquitectura
+# <System> · Architecture documentation
 
-Estado del paquete: **<iteración n de 6 (L0 a Ln)>**. Revisado: AAAA-MM-DD · Commit del sistema: `<hash>` (rama `<rama>`).
+Package status: **<iteration n of 6 (L0 to Ln)>**. Reviewed: YYYY-MM-DD · System commit: `<hash>` (branch `<branch>`).
 
-## L0 · Ficha del sistema
+## L0 · System sheet
 
-| Campo | Valor | Estado |
+| Field | Value | Status |
 |---|---|---|
-| Nombre | <nombre y código> | por confirmar |
-| Qué es | <una línea> | por confirmar |
-| Responsable técnico | <equipo o persona> | por confirmar |
-| Responsable de negocio | — | por confirmar |
-| Criticidad | <alta, media o baja y por qué> | por confirmar |
-| Clasificación de la información | <pública, interna, confidencial> | por confirmar |
-| SLA y disponibilidad | <valor o «No existe»> | por confirmar |
-| Respaldo y recuperación | <qué se respalda, cada cuánto, si se probó, o «No existe»> | por confirmar |
-| Proveedor y contrato | <si aplica> | por confirmar |
-| Ambientes | <producción, QA, desarrollo> | por confirmar |
-| Repositorio | <URL o ruta> | por confirmar |
-| Documentos del sistema | <los que ya existen> | por confirmar |
+| Name | <name and code> | unconfirmed |
+| What it is | <one line> | unconfirmed |
+| Technical owner | <team or person> | unconfirmed |
+| Business owner | — | unconfirmed |
+| Criticality | <high, medium or low and why> | unconfirmed |
+| Information classification | <public, internal, confidential> | unconfirmed |
+| SLA and availability | <value or "None"> | unconfirmed |
+| Backup and recovery | <what is backed up, how often, whether it was tested, or "None"> | unconfirmed |
+| Provider and contract | <if applicable> | unconfirmed |
+| Environments | <production, QA, development> | unconfirmed |
+| Repository | <URL or path> | unconfirmed |
+| System documents | <the ones that already exist> | unconfirmed |
 
-## Matriz de aplicabilidad
+## Applicability matrix
 
-Tipo de sistema: **<código propio | producto instalado | plataforma de varios servicios | solo infraestructura>**.
+System type: **<own code | installed product | multi-service platform | infrastructure only>**.
 
-| Capa | Aplica | Razón o archivo | Estado |
+| Layer | Applies | Reason or file | Status |
 |---|---|---|---|
-| L1 Función | sí | `L1-funcion.md` | pendiente |
-| L2 Aplicación | <sí o no> | <razón o archivo> | pendiente |
-| L3 Integración | <sí o no> | <razón o archivo> | pendiente |
-| L4 Datos | <sí o no> | <razón o archivo> | pendiente |
-| L5 Servidores y red | <sí o no> | <razón o archivo> | pendiente |
-| L6 Nube e IaC | <sí o no> | <razón o archivo> | pendiente |
+| L1 Function | yes | `L1-function.md` | pending |
+| L2 Application | <yes or no> | <reason or file> | pending |
+| L3 Integration | <yes or no> | <reason or file> | pending |
+| L4 Data | <yes or no> | <reason or file> | pending |
+| L5 Servers and network | <yes or no> | <reason or file> | pending |
+| L6 Cloud and IaC | <yes or no> | <reason or file> | pending |
 
-## Archivos
+## Files
 
-- `inventario.json`: única fuente de hechos.
-- `L<n>-<nombre>.md`: un archivo por capa que aplica.
-- `diagramas/`: fuente (`.dsl`, `.drawio`, `.mmd`) y su SVG, juntos.
+- `inventory.json`: single source of facts.
+- `L<n>-<name>.md`: one file per layer that applies.
+- `diagrams/`: source (`.dsl`, `.drawio`, `.mmd`) and its SVG, together.

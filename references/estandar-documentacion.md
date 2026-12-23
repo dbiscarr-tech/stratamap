@@ -1,157 +1,157 @@
-# Estándar de documentación de arquitectura por capas
+# Layered architecture documentation standard
 
-Borrador. Define **cómo se escribe y dónde se guarda** la documentación de cada capa de `metodologia-por-capas.md`, tanto si el sistema tiene todas las capas como si solo tiene algunas (por ejemplo, solo red). Las reglas de cada diagrama están en `diagramas.md`. Estado: propuesta, sin aprobar por el equipo responsable.
+Defines **how the documentation of each layer in `metodologia-por-capas.md` is written and where it is stored**, whether the system has all the layers or only some (for example, network only). The rules for each diagram are in `diagramas.md`.
 
-**Fuentes de este estándar.** Las convenciones (pie de trazabilidad, «por confirmar», «No existe», bloques `manual`, sin credenciales) están definidas aquí, con sus propias razones; no dependen de otra skill ni de otro documento.
+**Sources of this standard.** The conventions (traceability footer, `unconfirmed`, `Does not exist`, `manual` blocks, no credentials) are defined here, with their own reasons; they do not depend on another skill or document.
 
-## 1. Dónde vive y cómo se organiza
+## 1. Where it lives and how it is organized
 
-El paquete va en `docs/arquitectura-por-capas/` del repositorio del sistema (si el sistema no tiene repositorio, en el repositorio de documentación de la plataforma que lo aloja). **Solo existen los archivos de las capas que aplican.**
+The package goes in `docs/architecture-layers/` of the system's repository (if the system has no repository, in the documentation repository of the platform that hosts it). **Only the files for the layers that apply exist.**
 
 ```
-docs/arquitectura-por-capas/
-├── README.md              índice, ficha del sistema y matriz de aplicabilidad (obligatorio)
-├── inventario.json        única fuente de hechos: todos los elementos, con ID, estado y evidencia (obligatorio)
-├── L1-funcion.md          \
-├── L2-aplicacion.md        |
-├── L3-integracion.md       |  uno por capa que aplica; los que no aplican no se crean
-├── L4-datos.md             |
-├── L5-servidores-y-red.md  |
-├── L6-nube-e-iac.md       /
-└── diagramas/             fuente (.dsl, .drawio, .mmd) y su SVG, juntos
+docs/architecture-layers/
+├── README.md                    index, system sheet and applicability matrix (mandatory)
+├── inventory.json               single source of facts: all elements, with ID, status and evidence (mandatory)
+├── L1-function.md          \
+├── L2-application.md        |
+├── L3-integration.md        |  one per layer that applies; layers that do not apply are not created
+├── L4-data.md               |
+├── L5-servers-and-network.md|
+├── L6-cloud-and-iac.md     /
+└── diagrams/                    source (.dsl, .drawio, .mmd) and its SVG, together
 ```
 
-La ficha (L0) no es un archivo aparte: es la primera sección del `README.md`.
+The sheet (L0) is not a separate file: it is the first section of `README.md`.
 
-## 2. Reglas comunes a todos los documentos
+## 2. Rules common to all documents
 
-1. **Encabezado fijo** al inicio de cada archivo de capa:
-
-   ```
-   # L5 · Servidores y red · <sistema>
-   Sistema: <nombre y código> · Capa: L5 · Ambiente: <producción | QA | desarrollo | todos>
-   Estado del documento: borrador | revisado · Revisado: AAAA-MM-DD por <persona o agente> · Commit: <hash>
-   ```
-2. **Cuatro estados para cada elemento y cada relación,** siempre visibles en las tablas y en los diagramas (borde punteado para los dos últimos):
-   - `verificado`: comprobado contra el sistema en esta revisión, con su evidencia;
-   - `inferido`: deducido de otra fuente (por ejemplo, del nombre de una variable); lleva la fuente;
-   - `por confirmar`: sin evidencia; lo debe confirmar una persona;
-   - `propuesto`: arquitectura objetivo, **no existe todavía**.
-3. **«No existe» se escribe.** Lo que un lector esperaría y no está (alta disponibilidad, respaldo, monitoreo, cifrado en tránsito) se nombra con «No existe», no se omite.
-4. **Tabla antes que diagrama.** Los atributos (puertos, versiones, volúmenes, retención) van en tablas. Un diagrama solo si hay 4 o más elementos relacionados, con las reglas de `diagramas.md`.
-5. **Los juicios del autor** (riesgos, recomendaciones) van dentro de `<!-- manual -->` … `<!-- /manual -->`. Quien actualiza el documento no los reescribe: avisa si quedaron desactualizados.
-6. **Los hallazgos de seguridad no van aquí.** Se escriben en un documento aparte fuera del repositorio y el paquete solo dice «ver documento de hallazgos», sin su contenido. Nunca credenciales, claves, ni direcciones internas sensibles.
-7. **Pie de trazabilidad** al final de cada archivo:
+1. **Fixed header** at the start of each layer file:
 
    ```
-   ## Pie de trazabilidad
-   - Escrito contra el commit `<hash>` (<fecha>); entorno consultado: <ninguno | solo lectura, fecha>.
-   - Fuentes: <archivos, comandos y consultas de los que se derivó>.
+   # L5 · Servers and network · <system>
+   System: <name and code> · Layer: L5 · Environment: <production | QA | development | all>
+   Document status: draft | reviewed · Reviewed: YYYY-MM-DD by <person or agent> · Commit: <hash>
    ```
-8. **Español** en el texto; los identificadores, comandos y nombres técnicos tal cual. Cada término propio se explica la primera vez.
-9. **Identificadores estables.** Cada elemento tiene un ID `<capa>-<nombre-corto>` (por ejemplo `L5-vm-ejemplo-01`) que no cambia aunque el elemento se renombre. Los documentos y los diagramas se refieren a los IDs; así se arma la cadena de trazabilidad entre capas.
-10. **Tablas legibles.** Las tablas son el cuerpo de la documentación y se escriben para leerse sin esfuerzo:
-    - Hasta **6 columnas**; con más, se divide la tabla o el detalle pasa a un párrafo.
-    - Una celda no pasa de **260 caracteres**; si pasa, es un párrafo.
-    - Las columnas cortas (ID, tipo, estado) van primero; las de texto largo, después; la evidencia, al final.
-    - El ancho debe seguir al contenido: las columnas cortas se ajustan a su texto y las largas se reparten el resto según cuánto texto llevan. El visor lo hace solo; en otro medio (Word, wiki) se fija a mano.
-    Detalle y razones en `estilo-visual.md` (reglas T1 a T4).
+2. **Four statuses for each element and each relation,** always visible in the tables and in the diagrams (dotted border for the last two):
+   - `verified`: checked against the system in this review, with its evidence;
+   - `inferred`: deduced from another source (for example, from the name of a variable); it carries the source;
+   - `unconfirmed`: no evidence; a person must confirm it;
+   - `proposed`: target architecture, **does not exist yet**.
+3. **"Does not exist" is written.** What a reader would expect and is not there (high availability, backup, monitoring, encryption in transit) is named with "Does not exist", not omitted.
+4. **Table before diagram.** Attributes (ports, versions, volumes, retention) go in tables. A diagram only if there are 4 or more related elements, following the rules in `diagramas.md`.
+5. **The author's judgments** (risks, recommendations) go inside `<!-- manual -->` … `<!-- /manual -->`. Whoever updates the document does not rewrite them: they warn if they are out of date.
+6. **Security findings do not go here.** They are written in a separate document outside the repository, and the package only says "see findings document", without its content. Never credentials, keys, or sensitive internal addresses.
+7. **Traceability footer** at the end of each file:
 
-## 3. Estructura de un documento de capa
+   ```
+   ## Traceability footer
+   - Written against commit `<hash>` (<date>); environment consulted: <none | read-only, date>.
+   - Sources: <files, commands and queries it was derived from>.
+   ```
+8. **Text in the package language** (`language` in `inventory.json`: `en` by default for new packages; Spanish is available with `es`); identifiers, commands and technical names as they are. Each proprietary term is explained the first time.
+9. **Stable identifiers.** Each element has an ID `<layer>-<short-name>` (for example `L5-vm-example-01`) that does not change even if the element is renamed. Documents and diagrams refer to the IDs; this is how the traceability chain between layers is built.
+10. **Readable tables.** Tables are the body of the documentation and are written to be read without effort:
+    - Up to **6 columns**; with more, the table is split or the detail becomes a paragraph.
+    - A cell does not exceed **260 characters**; if it does, it is a paragraph.
+    - Short columns (ID, type, status) come first; long-text columns after; evidence at the end.
+    - The width must follow the content: short columns fit their text and long ones share the rest according to how much text they carry. The viewer does this on its own; in another medium (Word, wiki) it is set by hand.
+    Details and reasons in `estilo-visual.md` (rules T1 to T4).
 
-Siempre el mismo orden, para que el lector sepa dónde buscar:
+## 3. Structure of a layer document
 
-| # | Sección | Contenido |
+Always the same order, so the reader knows where to look:
+
+| # | Section | Content |
 |---|---|---|
-| 1 | Propósito y alcance | De 1 a 3 líneas: qué cubre la capa en este sistema y qué deja fuera |
-| 2 | Resumen | Hasta 5 viñetas con lo que un lector con prisa debe saber |
-| 3 | Inventario | Tabla: ID, nombre, tipo, tecnología y versión, estado, evidencia |
-| 4 | Relaciones y flujos | Tabla: origen, destino, qué hace, protocolo o puerto, estado, evidencia |
-| 5 | Diagramas | Enlace a la fuente y al SVG, con una línea de qué muestra y su leyenda en texto (no como imagen). Si no hay diagrama, una línea con la razón |
-| 6 | Brechas y por confirmar | Lo que falta, quién lo puede confirmar y qué pasa si se asume mal |
-| 7 | Riesgos | Solo con `manual`, y con la referencia al documento de hallazgos |
-| 8 | Pie de trazabilidad | Como en la regla 7 |
+| 1 | Purpose and scope | 1 to 3 lines: what the layer covers in this system and what it leaves out |
+| 2 | Summary | Up to 5 bullet points with what a reader in a hurry must know |
+| 3 | Inventory | Table: ID, name, type, technology and version, status, evidence |
+| 4 | Relations and flows | Table: source, destination, what it does, protocol or port, status, evidence |
+| 5 | Diagrams | Link to the source and to the SVG, with one line on what it shows and its legend in text (not as an image). If there is no diagram, one line with the reason |
+| 6 | Gaps and unconfirmed | What is missing, who can confirm it and what happens if it is assumed wrongly |
+| 7 | Risks | Only with `manual`, and with the reference to the findings document |
+| 8 | Traceability footer | As in rule 7 |
 
-`inventario.json` (JSON, para que cualquier script lo lea sin instalar nada) guarda los mismos elementos y relaciones en forma de datos; las tablas de los documentos y los diagramas se generan de él, no se escriben a mano dos veces:
+`inventory.json` (JSON, so that any script can read it without installing anything) stores the same elements and relations as data; the tables in the documents and the diagrams are generated from it, not written by hand twice:
 
 ```json
 {
- "sistema": "mi-sistema",
- "elementos": [
-  {"id": "L5-vm-ejemplo-01", "capa": "L5", "tipo": "maquina-virtual", "nombre": "vm-ejemplo-01",
-   "tecnologia": "Ubuntu 24.04, 4 vCPU", "estado": "verificado",
-   "evidencia": ["infra/azure/main.tf:112", "az vm show, AAAA-MM-DD"]}
+ "system": "my-system",
+ "elements": [
+  {"id": "L5-vm-example-01", "layer": "L5", "type": "virtual-machine", "name": "vm-example-01",
+   "technology": "Ubuntu 24.04, 4 vCPU", "status": "verified",
+   "evidence": ["infra/azure/main.tf:112", "az vm show, YYYY-MM-DD"]}
  ],
- "relaciones": [
-  {"desde": "L5-vm-ejemplo-01", "hacia": "L5-subred-ejemplo", "que": "Interfaz de red en la subred de ejemplo",
-   "protocolo": "—", "estado": "verificado", "evidencia": ["infra/azure/main.tf:140"]}
+ "relations": [
+  {"from": "L5-vm-example-01", "to": "L5-subnet-example", "what": "Network interface in the example subnet",
+   "protocol": "—", "status": "verified", "evidence": ["infra/azure/main.tf:140"]}
  ]
 }
 ```
 
-## 4. Contenido mínimo de cada capa
+## 4. Minimum content of each layer
 
-| Capa | Secciones propias (además de la estructura común) | Columnas extra del inventario |
+| Layer | Own sections (in addition to the common structure) | Extra inventory columns |
 |---|---|---|
-| **L0 Ficha** (en el `README.md`) | Responsable de negocio, responsable técnico, criticidad, clasificación de la información, SLA, proveedor y contrato, ambientes, repositorio, documentos relacionados. Lo que no se sabe va como `por confirmar` con el nombre de quien lo puede dar | — |
-| **L1 Función** | Usuarios y roles; funciones principales (lista corta); sistemas externos con los que se relaciona; límites del sistema | actor, función |
-| **L2 Aplicación** | Contenedores (y componentes solo en código propio); mapa de personalización en productos instalados: núcleo del proveedor, plugins, configuración y temas propios de la organización | rol, lenguaje o producto, versión, dueño del código |
-| **L3 Integración** | Matriz de integraciones (quién llama a quién, con qué contrato, síncrona o asíncrona); 2 o 3 secuencias de los flujos críticos; dueño del dato maestro por entidad | contrato (WSDL, OpenAPI), autenticación, qué pasa si falla |
-| **L4 Datos** | Bases y almacenes; matriz de quién lee y quién escribe cada tabla o almacén; retención y respaldo; ER solo si hay 8 o más tablas relacionadas; clasificación de datos personales (solo metadatos, nunca valores) | motor y versión, tamaño, retención, respaldo, dueño |
-| **L5 Servidores y red** | Ver el detalle abajo | sistema operativo, rol, ambiente, ubicación |
-| **L6 Nube e IaC** | Recursos de nube por suscripción y grupo de recursos; tabla **declarado frente a real**; costo mensual por recurso; hallazgos de Advisor (referencia al documento privado) | SKU, región, etiqueta de responsable, declarado (sí/no), real (sí/no) |
+| **L0 Sheet** (in `README.md`) | Business contact, technical contact, criticality, information classification, SLA, supplier and contract, environments, repository, related documents. What is not known goes as `unconfirmed` with the name of the person who can provide it | — |
+| **L1 Function** | Users and roles; main functions (short list); external systems it interacts with; system boundaries | actor, function |
+| **L2 Application** | Containers (and components only for own code); customization map for installed products: vendor core, plugins, configuration and the organization's own themes | role, language or product, version, code owner |
+| **L3 Integration** | Integration matrix (who calls whom, with which contract, synchronous or asynchronous); 2 or 3 sequences of the critical flows; master-data owner per entity | contract (WSDL, OpenAPI), authentication, what happens if it fails |
+| **L4 Data** | Databases and stores; matrix of who reads and who writes each table or store; retention and backup; ER only if there are 8 or more related tables; classification of personal data (metadata only, never values) | engine and version, size, retention, backup, owner |
+| **L5 Servers and network** | See the detail below | operating system, role, environment, location |
+| **L6 Cloud and IaC** | Cloud resources per subscription and resource group; **declared versus real** table; monthly cost per resource; Advisor findings (reference to the private document) | SKU, region, owner tag, declared (yes/no), real (yes/no) |
 
-### Detalle de L5 (servidores y red): pocos diagramas
+### L5 detail (servers and network): few diagrams
 
-L5 es sobre todo tablas. Se escriben, en este orden:
-1. **Hosts**: ID, nombre, rol, sistema operativo y versión, ambiente, ubicación, responsable, estado.
-2. **Segmentos de red**: ID, nombre, rango, propósito, qué hosts contiene, si tiene salida a Internet.
-3. **Flujos permitidos**: origen, destino, puerto y protocolo, para qué sirve, **de dónde sale la regla** (firewall, NSG, configuración del servicio), estado. No se copia cada regla de firewall: se documenta el flujo y se enlaza la regla.
-4. **Servicios en cada host**: puerto, proceso, versión; salen de la foto de solo lectura (`ss`, `docker ps`), con fecha.
-5. **Puntos de entrada** desde fuera de la red de la organización y cómo se protegen (o «No existe»).
+L5 is mostly tables. They are written in this order:
+1. **Hosts**: ID, name, role, operating system and version, environment, location, responsible person, status.
+2. **Network segments**: ID, name, range, purpose, which hosts it contains, whether it has Internet egress.
+3. **Allowed flows**: source, destination, port and protocol, what it is for, **where the rule comes from** (firewall, NSG, service configuration), status. Each firewall rule is not copied: the flow is documented and the rule is linked.
+4. **Services on each host**: port, process, version; taken from the read-only snapshot (`ss`, `docker ps`), with a date.
+5. **Entry points** from outside the organization's network and how they are protected (or "Does not exist").
 
-Diagrama: **uno por ambiente, como máximo dos**, y solo si hay 4 o más elementos; muestra segmentos y flujos, no cada puerto.
+Diagram: **one per environment, at most two**, and only if there are 4 or more elements; it shows segments and flows, not every port.
 
-## 5. Paquetes completos y parciales
+## 5. Complete and partial packages
 
-La matriz de aplicabilidad del `README.md` lista las seis capas, con `sí` o `no` y la razón; una capa «no» no tiene archivo.
+The applicability matrix in `README.md` lists the six layers, with `yes` or `no` and the reason; a layer marked `no` has no file.
 
 ```
-| Capa | Aplica | Razón o archivo |
-| L1 Función | no | Es infraestructura compartida, sin funciones de usuario |
-| L2 Aplicación | no | No hay software propio |
-| L5 Servidores y red | sí | L5-servidores-y-red.md |
-| L6 Nube e IaC | sí | L6-nube-e-iac.md |
+| Layer | Applies | Reason or file |
+| L1 Function | no | It is shared infrastructure, with no user functions |
+| L2 Application | no | There is no own software |
+| L5 Servers and network | yes | L5-servers-and-network.md |
+| L6 Cloud and IaC | yes | L6-cloud-and-iac.md |
 ```
 
-Ejemplos de paquete:
+Package examples:
 
-| Caso | Archivos |
+| Case | Files |
 |---|---|
-| **Solo red** (por ejemplo, la red de un laboratorio o un segmento) | `README.md` (con ficha), `inventario.json`, `L5-servidores-y-red.md`, y `L6-nube-e-iac.md` si hay recursos de nube. Diagramas: de 0 a 2 |
-| **Producto instalado** (GLPI, plataforma Git) | `README.md`, `inventario.json`, L1, L2 (mapa de personalización), L3, L5; L4 y L6 si hay bases o recursos de nube propios |
-| **Código propio** | Todas las capas; L5 y L6 si el despliegue lo justifica |
-| **Plataforma de varios servicios** (Compose, Kubernetes) | L1, L2 (servicios y su rol), L3 (flujos de señales y de alertas), L4 (almacenes), L5, L6 si hay nube |
+| **Network only** (for example, a lab network or a segment) | `README.md` (with sheet), `inventory.json`, `L5-servers-and-network.md`, and `L6-cloud-and-iac.md` if there are cloud resources. Diagrams: 0 to 2 |
+| **Installed product** (GLPI, Git platform) | `README.md`, `inventory.json`, L1, L2 (customization map), L3, L5; L4 and L6 if there are own databases or cloud resources |
+| **Own code** | All layers; L5 and L6 if the deployment warrants it |
+| **Multi-service platform** (Compose, Kubernetes) | L1, L2 (services and their role), L3 (signal and alert flows), L4 (stores), L5, L6 if there is cloud |
 
-## 6. Comprobación
+## 6. Checks
 
-Automática, antes de revisar el contenido (`scripts/verificar_paquete.py <paquete> --fuente <repositorio del sistema>`):
-1. Existen `README.md` e `inventario.json`; cada capa marcada «sí» tiene su archivo y ninguna «no» lo tiene.
-2. Cada archivo tiene encabezado, las 8 secciones en orden y pie con commit.
-3. Todo elemento del inventario tiene ID único, estado válido y, si es `verificado`, al menos una evidencia.
-4. Todo ID citado en un documento o diagrama existe en el inventario, y todo elemento del inventario aparece en alguna tabla.
-5. Los enlaces entre documentos resuelven; no hay rutas fuera del repositorio (salvo el campo «Repositorio» de la ficha, que puede dar la ruta local de un sistema sin remoto) ni patrones de credenciales.
-6. Cada evidencia `archivo:línea` existe en el sistema y, si lleva un ancla `«texto»`, el texto aparece en esas líneas (P06); si está en otra línea del mismo archivo, y solo en una, es un aviso que `--reparar` corrige. Los diagramas pasan `lint_diagramas.py` y `verificar_salidas.py`.
-7. Las tablas cumplen la regla 10: hasta 6 columnas y celdas de hasta 260 caracteres (P07, aviso).
-8. Los conteos del texto coinciden con el inventario: los totales del README (P08, falla) y las filas de la tabla de cada capa frente a los elementos de esa capa en `inventario.json` (P08, aviso).
-9. Si la ficha dice que es una **plataforma**, L3 tiene la sección «Cómo integrar una aplicación externa» (P09, falla).
-10. Cada elemento de tipo `contenedor` lleva en el inventario el campo `donde` (dónde corre: VM, servicio administrado, contenedor) y la tabla de contenedores de L2 muestra la columna «Dónde corre» en lugar del tipo (P10, aviso).
+Automatic, before reviewing the content (`scripts/verify_package.py <package> --source <system repository>`):
+1. `README.md` and `inventory.json` exist; each layer marked "yes" has its file and no layer marked "no" has one.
+2. Each file has the header, the 7 sections in order and a footer with the commit.
+3. Every inventory element has a unique ID, a valid status and, if `verified`, at least one piece of evidence.
+4. Every ID cited in a document or diagram exists in the inventory, and every inventory element appears in some table.
+5. Links between documents resolve; there are no paths outside the repository (except the "Repository" field of the sheet, which may give the local path of a system with no remote) and no credential patterns.
+6. Each evidence `file:line` exists in the system and, if it carries an anchor `«text»`, the text appears on those lines (P06); if it is on another line of the same file, and only in one, it is a warning that `--repair` fixes. The diagrams pass `lint_diagrams.py` and `verify_outputs.py`.
+7. The tables meet rule 10: up to 6 columns and cells of up to 260 characters (P07, warning).
+8. The counts in the text match the inventory: the README totals (P08, failure) and the rows of each layer's table against the elements of that layer in `inventory.json` (P08, warning).
+9. If the sheet says it is a **platform**, L3 has the section "How to integrate an external application" (P09, failure).
+10. Each element of type `container` carries the `runs_on` field in the inventory (where it runs: VM, managed service, container), and the L2 container table shows the "Runs on" column instead of the type (P10, warning).
 
-Luego, a mano o con una pasada de verificación aparte: cada afirmación contra el sistema, con la tabla de correcciones.
+Then, by hand or with a separate verification pass: each statement against the system, with the table of corrections.
 
-## 7. Actualización
+## 7. Updating
 
-- Se revisa cada vez que cambia el commit de las fuentes del pie, o cada 180 días si no cambió nada (queda anotado «sin cambios»).
-- Cambia solo lo afectado; se actualiza el pie de todo lo revisado.
-- Un `por confirmar` se cierra únicamente con evidencia nueva.
-- Los bloques `manual` no se tocan: si quedaron desactualizados, se avisa al responsable.
+- It is reviewed each time the commit of the footer's sources changes, or every 180 days if nothing changed (noted as "no changes").
+- Only what is affected changes; the footer of everything reviewed is updated.
+- An `unconfirmed` item is closed only with new evidence.
+- `manual` blocks are not touched: if they are out of date, the person responsible is warned.

@@ -1,37 +1,31 @@
-# Diagramas de arquitectura
+# Architecture diagrams
 
-Borrador. Origen: prueba en un laboratorio de documentación (revisión contra la guía de diagramas del Azure Well-Architected, el modelo C4 y listas de revisión de C4). Estado: propuesta, sin aprobar por el equipo responsable.
+Origin: a test in a documentation lab (review against the Azure Well-Architected diagram guide, the C4 model and C4 review checklists).
 
-Un diagrama de arquitectura es documentación versionada: vive en el repositorio del sistema, se revisa por PR y se puede regenerar o editar. Una imagen sin su fuente no cuenta como documentación.
+An architecture diagram is versioned documentation: it lives in the system's repository, is reviewed by pull request, and can be regenerated or edited. An image without its source does not count as documentation.
 
-## Reglas
+## Rules
 
-1. **La fuente va en el repositorio, el dibujo se deriva.** Formatos permitidos: modelo Structurizr (`.dsl`) para C4, `.drawio` para despliegue y red en Azure, Mermaid para secuencias y relaciones entre entidades. Se exporta a SVG o PNG para leer; nunca se edita solo la imagen.
-2. **Un diagrama, un nivel y un propósito.** Niveles: contexto, contenedores, componentes, despliegue (uno por ambiente), secuencia. No mezclar niveles. Máximo 15 elementos por diagrama; si pasa, se divide.
-3. **Metadatos dentro del diagrama:** título, propósito, nivel, fuente (repositorio y commit o consulta), fecha de revisión y estado (borrador, revisado). Una fecha de revisión de más de 180 días se trata como desactualizada.
-4. **Cada flecha dice qué hace y con qué tecnología.** Prohibidas las etiquetas vagas («usa», «llama», «conecta»). Ejemplo válido: «Consulta datos académicos · SOAP/HTTPS».
-5. **Cada elemento muestra el servicio y su instancia** (tipo de recurso y nombre real).
-6. **Azure:** íconos oficiales de Azure (catálogo `azure2` de draw.io), sin recortar ni girar, con el nombre del servicio cerca. Se dibujan la suscripción, el grupo de recursos y la red virtual como límites. Si un servicio es de acceso público, se dibuja fuera de la red virtual.
-7. **Hecho, por confirmar o juicio.** Lo que no se comprobó contra el código o contra el entorno se dibuja con borde punteado y la palabra «por confirmar». No se dibuja una relación que no se comprobó como si lo estuviera.
-8. **Leyenda siempre, en una línea de texto bajo el diagrama** (colores, formas, bordes y línea punteada). No se usa la imagen de leyenda que genera Structurizr: es tan grande como el diagrama y se elimina al exportar.
-9. **Elegir las vistas según el tipo de sistema, no por costumbre.** En código propio (Spring Boot, Next.js) sirven contexto, contenedores y componentes. En un **producto instalado** (GLPI, una plataforma Git) el nivel de componentes de código no describe nada: la arquitectura está en el mapa de personalización (núcleo del proveedor frente a plugins, configuración y temas propios de la organización), las integraciones (identidad, correo, agentes, API), los flujos de datos clave, las tareas programadas y el despliegue. Una vista con menos de 4 elementos no se publica: se une a otra o se descarta.
-10. **Las salidas se verifican antes de entregarlas:** el SVG lleva los íconos incrustados (sin rutas `file://`, `http` ni `img/`) y todo bloque Mermaid se parsea sin error. Un SVG se exporta con `exportar_drawio.py` (draw.io) o `exportar_structurizr.py` (C4), nunca se edita a mano; si la salida está mal, se corrige el script. En Mermaid no se escribe `;` en un texto (separa instrucciones) y las etiquetas con paréntesis, comas o signos se ponen entre comillas.
-11. **Sin secretos ni hallazgos en el repositorio.** Un diagrama no lleva credenciales, claves ni direcciones internas sensibles. Los hallazgos de seguridad van en un documento aparte, fuera del repositorio de documentación, con los secretos reportados sin su valor.
+1. **The source lives in the repository, the drawing is derived.** Allowed formats: Structurizr model (`.dsl`) for C4, `.drawio` for deployment and network in Azure, Mermaid for sequences and entity relations. It is exported to SVG or PNG to read; the image alone is never edited.
+2. **One diagram, one level and one purpose.** Levels: context, containers, components, deployment (one per environment), sequence. Do not mix levels. Maximum 15 elements per diagram; if it has more, split it.
+3. **Metadata inside the diagram:** title, purpose, level, source (repository and commit or query), review date and status (draft, reviewed). A review date more than 180 days old (this and the 15-element limit are starting guidance: adjust them to your context) is treated as outdated.
+4. **Every arrow says what it does and with which technology.** Vague labels ("uses", "calls", "connects") are prohibited. Valid example: "Queries academic data · SOAP/HTTPS".
+5. **Every element shows the service and its instance** (resource type and real name).
+6. **Azure:** official Azure icons (the `azure2` catalog of draw.io), not cropped or rotated, with the service name nearby. The subscription, the resource group and the virtual network are drawn as boundaries. If a service is publicly accessible, it is drawn outside the virtual network.
+7. **Fact, unconfirmed or judgement.** What was not checked against the code or against the environment is drawn with a dotted border and the word "unconfirmed". A relation that was not checked is not drawn as if it were.
+8. **Legend always, in a line of text under the diagram** (colors, shapes, borders and dotted line). The legend image that Structurizr generates is not used: it is as large as the diagram and is removed when exporting.
+9. **Choose the views by the type of system, not by habit.** In own code (Spring Boot, Next.js) the context, container and component views are useful. In an **installed product** (GLPI, a Git platform) the code component level describes nothing: the architecture is in the customization map (the vendor core versus plugins, and the organization's own configuration and themes), the integrations (identity, email, agents, API), the key data flows, the scheduled tasks and the deployment. A view with fewer than 4 elements is not published: it is merged into another or discarded.
+10. **The outputs are verified before delivery:** the SVG carries its icons embedded (no `file://`, `http` or `img/` paths), and every Mermaid block parses without error. An SVG is exported with `export_drawio.py` (draw.io) or `export_structurizr.py` (C4), never edited by hand; if the output is wrong, the script is fixed. In Mermaid, do not write `;` inside a text (it separates instructions), and labels with parentheses, commas or signs go in quotes.
+11. **No secrets or findings in the repository.** A diagram carries no credentials, keys or sensitive internal addresses. Security findings go in a separate document, outside the documentation repository, with the secrets reported without their value.
 
-## Cómo se comprueba
+## How it is checked
 
-`lint_diagramas.py` aplica automáticamente las reglas 2 a 5, 8 y 9 (vistas con menos de 4 elementos) sobre `.drawio` y sobre el JSON exportado de Structurizr (8 y 16 controles; los de Structurizr incluyen: todo elemento del modelo aparece en alguna vista, nombres de hasta 30 y descripciones de hasta 80 caracteres (S12 y S14) flechas continuas por defecto y color de borde en cada persona, sistema, contenedor y componente, S16, que incluye los nodos de despliegue). `verificar_salidas.py` aplica la regla 10: SVG autocontenidos, Mermaid que parsea y proporción de la imagen. La apariencia está en `estilo-visual.md`. Falla ante metadatos incompletos, íconos fuera del catálogo verificado, flechas sin etiqueta o vistas sin descripción; avisa ante etiquetas vagas, diagramas vencidos o con demasiados elementos.
+`lint_diagrams.py` automatically applies rules 2 to 5, 8 and 9 (views with fewer than 4 elements) to `.drawio` files and to the JSON exported by Structurizr (the Structurizr checks include: every person and system appears in the context view, S15, every model element appears in some view, names up to 30 and descriptions up to 80 characters (S12 and S14), solid arrows by default, and border color on every person, system, container and component, S16, which includes the deployment nodes). `verify_outputs.py` applies rule 10: self-contained SVG, Mermaid that parses and image proportion. The appearance is in `estilo-visual.md`. It fails on incomplete metadata, icons outside the verified catalog, unlabeled arrows or views without a description; it warns about vague labels, outdated diagrams or diagrams with too many elements.
 
-No comprueba que el contenido sea verdadero: eso lo hace la revisión del PR, contrastando cada afirmación con el código o con el entorno (en la prueba, 6 de 17 afirmaciones del primer borrador eran incorrectas).
+It does not check that the content is true: that is done by the pull request review, which checks each claim against the code or the environment (in the test, 6 of 17 claims in the first draft were wrong).
 
-## Qué queda fuera
+## What is left out
 
-- Herramientas de dibujo en línea que no guardan la fuente en el repositorio.
-- Diagramas hechos solo con una IA y sin verificación contra el sistema.
-- Documentación generada con IA sin revisión: sirve como borrador, no como entrega.
-
-## Pendiente de decidir por el equipo responsable
-
-- Dónde viven los scripts (`lint_diagramas.py`, `drawio_desde_json.py`): sugerido `devops-templates`, y el lint como paso del CI de cada repositorio.
-- Si se adopta Structurizr como herramienta oficial de C4. Structurizr Cloud y Lite se cerraron; queda la imagen Docker `structurizr/structurizr`.
-- El plazo de 180 días y el máximo de 15 elementos son criterios de guías de terceros; ajustables.
+- Online drawing tools that do not keep the source in the repository.
+- Diagrams made only with an AI and not verified against the system.
+- AI-generated documentation without review: it serves as a draft, not as a deliverable.

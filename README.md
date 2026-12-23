@@ -1,105 +1,168 @@
 # stratamap
 
-Método, estándar y herramientas para **documentar por capas un sistema recibido sin documentación** (o uno nuevo): función, aplicación, integración, datos, servidores y red, nube. Cada hecho lleva su evidencia y uno de cuatro estados (`verificado`, `inferido`, `por confirmar`, `propuesto`), y los diagramas siguen un estilo común.
+stratamap is a method and a tool for documenting a system that has no documentation. An AI agent reads the code and writes the documentation in layers (L0 to L6), with evidence for every claim. Diagrams are generated from a model, so they can be checked against the code.
 
-Versión: ver `VERSION` · Cambios: `CHANGELOG.md` · Estado: **borrador**, sin aprobación institucional.
+It is for teams that receive a system without documentation and need to understand it, and for the people who must keep that documentation true when the code changes.
 
-## Qué trae
+The method is in `SKILL.md` and in `references/`. The tools are in `scripts/`.
 
-| Carpeta | Contenido |
-|---|---|
-| `SKILL.md` | Las instrucciones del agente (`/stratamap`) |
-| `references/` | Metodología por capas, estándar de documentación, reglas de diagramas, estilo visual y herramientas (qué se usa, qué se probó y por qué) |
-| `scripts/` | Exportar y comprobar: ver la tabla de abajo |
-| `plantillas/` | Esqueleto del paquete `docs/arquitectura-por-capas/`, `workspace.dsl` con el estilo, y estilos sueltos |
-| `ci/` | Pipelines de ejemplo (Azure Pipelines, GitHub Actions y Forgejo Actions) y un gancho de pre-commit |
-| `ejemplos/` | Un sistema **ficticio** con su paquete y su modelo de Structurizr, para probar sin tocar nada propio |
-| `MANIFEST.json` | Huella de cada archivo; `doctor.py` la verifica |
+## How it works
 
-| Script | Qué hace |
-|---|---|
-| `exportar_structurizr.py <carpeta>` | Valida el `workspace.dsl`, exporta JSON, Mermaid y PlantUML, renderiza SVG y corre el lint |
-| `exportar_drawio.py <archivo>` | Exporta SVG con los íconos incrustados |
-| `lint_diagramas.py` | 16 controles de un modelo de Structurizr y los de un diagrama de draw.io |
-| `verificar_salidas.py` | SVG autocontenidos, Mermaid que parsea, forma de la imagen |
-| `verificar_paquete.py <paquete> --fuente <repo>` | Estructura, IDs, estados, evidencia `archivo:línea «ancla»` y tablas legibles |
-| `doctor.py` | Revisa requisitos y la integridad de lo instalado |
-| `prueba_paquete.py` | Prueba que el paquete funciona, sin red y sin Docker |
+- **Evidence.** Every statement points to the code: `file:line «anchor»`. Each statement has one of four states: *verified* (checked in the code), *inferred*, *unconfirmed* (a person must confirm it), or *proposed* (a change, not a fact).
+- **Layers.** The documentation is split into layers, from the business function (L1) to the implementation (L2 onward), with an inventory (`inventory.json`) that lists the evidence.
+- **Diagrams.** C4 diagrams are written as Structurizr DSL and PlantUML, and draw.io is supported. The exporters render them to SVG, and a linter checks the model.
+- **Checks.** Scripts verify that the package is well formed, that the evidence points to real lines, and that the rendered outputs are self-contained and legible.
 
-## Requisitos
+![Context diagram of the example in ejemplos/demo-library](ejemplos/demo-library/context.svg)
 
-- Python 3.10 o más (solo biblioteca estándar).
-- Docker, para exportar y renderizar (`structurizr/structurizr`, `plantuml/plantuml` y, si se usa draw.io, `rlespinasse/drawio-desktop-headless`). Los scripts corren los contenedores **sin red**: nada sale de la máquina.
-- La exportación trabaja en una copia del modelo dentro de la carpeta temporal. Si tu Docker no la ve (Colima, Docker instalado con snap), indica otra con `TMPDIR=<carpeta>`.
-- Node 20 o más, solo para comprobar Mermaid: `npm install` una vez en `scripts/mermaid-check/`.
+## Quick start
 
-Las imágenes se pueden fijar con `STRATAMAP_IMG_STRUCTURIZR`, `STRATAMAP_IMG_PLANTUML` y `STRATAMAP_IMG_DRAWIO` (los nombres `DOCUMENTAR_IMG_*` de la 0.3 siguen valiendo). `python3 -I scripts/doctor.py` muestra con qué versiones se probó y cuáles hay en la máquina.
+### Requirements
 
-## Instalar
+- Python 3.10 or later. The scripts use only the standard library.
+- Docker (or a compatible container runtime), to export and render diagrams. The images are `structurizr/structurizr`, `plantuml/plantuml` and, for draw.io, `rlespinasse/drawio-desktop-headless`.
+- Node 20 or later, only for the Mermaid checker. Run `npm install` once in `scripts/mermaid-check/`.
 
-La instalación la hace el dueño, no el agente.
+Run `python3 -I scripts/doctor.py` to see what is installed and which versions were tested (structurizr 2026.10.26, plantuml 1.2026.10, mermaid 11.17.2 at the time of this release).
 
-```bash
-# como skill del agente (por defecto ~/.claude/skills/stratamap)
-./instalar.sh
-./instalar.sh --destino ~/.codex/skills      # otra carpeta de skills
-./instalar.sh --dry-run                      # muestra qué haría, sin copiar
+### Install
 
-# o dentro de un repositorio, para usar los scripts en su CI
-./instalar.sh --repo ~/repos/mi-sistema  # copia a tools/stratamap/
+Clone the repository and install it as a Claude skill:
+
+```
+git clone https://github.com/dbiscarr-tech/stratamap
+cd stratamap
+./install.sh --dry-run     # shows what would be written, copies nothing
+./install.sh               # installs into ~/.claude/skills/stratamap
 ```
 
-El instalador verifica `MANIFEST.json` antes de copiar, **no pisa** una instalación de otra versión sin `--forzar` y deja un archivo `.instalado` con la versión y la fecha.
+Install into a repository that will hold the documentation, with the adapters of your agents:
 
-## Otros agentes (Codex, Cursor, Copilot, Gemini)
-
-Las instrucciones viven en un solo archivo, `SKILL.md`. Cada agente carga su propio formato, así que el instalador escribe en el repositorio un **adaptador delgado** que contiene las reglas esenciales y manda leer `tools/stratamap/SKILL.md`:
-
-```bash
-./instalar.sh --repo ~/repos/mi-sistema --agente claude,codex,cursor,copilot,gemini
-./instalar.sh --repo ~/repos/mi-sistema --agente todos --dry-run   # ver qué escribiría
+```
+./install.sh --repo /path/to/your/repo --agent all
 ```
 
-| Agente | Qué se escribe | Cómo se invoca |
+With `--repo` the tools go to `tools/stratamap/` inside the repository. `--agent` takes one agent (`claude`, `codex`, `cursor`, `copilot`, `gemini` or `agents`) or `all`.
+
+The installer checks the manifest first and refuses to overwrite another version unless you pass `--force`. It refuses symbolic links and a committed `node_modules`.
+
+The old Spanish names (`instalar.sh`, `--destino`, `--agente`, `--forzar`) still work until version 2.0.
+
+### First use with an AI agent
+
+1. Open the repository of the system in your agent (for example Claude Code).
+2. Ask it to use the stratamap skill and to document a layer, for example: "Document L1 for the billing module, with evidence for every statement."
+3. The agent writes the package under `docs/architecture-layers/` (or `docs/arquitectura-por-capas/` if the package is in Spanish).
+4. Run the checks described below until they pass.
+
+A person reviews the result. The statements marked *unconfirmed* are decisions for the owner of the system.
+
+### Export and verify
+
+```
+python3 -I scripts/verify_package.py docs/architecture-layers --source .     # structure, IDs, states, evidence against the code
+python3 -I scripts/export_structurizr.py docs/architecture-layers/diagrams/<diagram>   # export and render the diagram
+python3 -I scripts/verify_outputs.py docs/architecture-layers                # check the rendered outputs
+python3 -I scripts/lint_diagrams.py structurizr docs/architecture-layers/diagrams/<diagram>/json/workspace.json
+```
+
+`export_structurizr.py` takes the folder that contains `workspace.dsl`. It runs in a temporary copy of the model, and its outputs are copied back.
+
+`verify_package.py --repair` fixes the line references in the inventory and the documents when the code has moved and the anchor is still unique. Review the diff afterwards.
+
+draw.io files are exported with `python3 -I scripts/export_drawio.py <file.drawio>`.
+
+To deliver a package into the repository of the system it documents, `python3 -I scripts/deliver_to_repo.py <package> <repository>` creates a local branch and a commit. It never pushes and never opens a pull request.
+
+### Self-test
+
+```
+python3 -I scripts/test_package.py
+```
+
+It runs offline and without Docker.
+
+## What each check guarantees
+
+| Check | Guarantees | Does not guarantee |
 |---|---|---|
-| Claude Code | `.claude/skills/stratamap/SKILL.md` | `/stratamap` |
-| Codex | `.agents/skills/stratamap/SKILL.md` y un bloque en `AGENTS.md` | `$stratamap` o por descripción |
-| Cursor | `.cursor/rules/stratamap.mdc` (se activa al tocar `docs/arquitectura-por-capas/**` o por descripción) | pedirlo en el chat |
-| GitHub Copilot | `.github/instructions/stratamap.instructions.md` y `.github/prompts/stratamap.prompt.md` | `/stratamap` en el chat |
-| Gemini CLI | un bloque en `GEMINI.md` y `.gemini/commands/stratamap.toml` | `/stratamap <sistema y capa>` |
-| Otro agente | `--agente agents` escribe un bloque en `AGENTS.md`, que muchos agentes leen | pedirlo en el chat |
+| `verify_package.py` | The package is well formed: the inventory and the documents agree, IDs are unique, states are valid, each evidence reference points to a line of the code that contains its anchor. | That the documentation is right, complete, or that the business rules are correct. |
+| `verify_outputs.py` | The SVG files are self-contained (no scripts, no external references), the Mermaid blocks are closed and valid (unless `--no-mermaid`), and the shape of the outputs is as expected. | That the SVG matches the model. Use the re-export step for that. |
+| `export_structurizr.py` | The model is validated, and the JSON, Mermaid and PlantUML outputs and the SVG are produced from it in a container with no network. | Anything about the content of the model beyond its syntax. |
+| `lint_diagrams.py` | The model meets the linter's rules, including the age of the review date (`--max-dias`, 180 days by default). | The accuracy of each element. |
+| `doctor.py --manifest` | The installed files match `MANIFEST.json`. | That the manifest itself was produced by a trusted author. |
+| `test_package.py` | The scripts, the installer and the adapters behave as described in their tests. | Behaviour that the tests do not cover, and draw.io with a real container (the CI of this repository exports the example with real Structurizr and PlantUML containers). |
 
-Los archivos compartidos (`AGENTS.md`, `GEMINI.md`) reciben un bloque entre marcas y no se pierde lo que el equipo ya tenía; los demás se refrescan al reinstalar, salvo que existan sin la marca del paquete (entonces se omiten). Los formatos de cada agente se confirmaron en su documentación el 2026-12-19 y cambian con frecuencia: si uno no carga, `python3 -I scripts/adaptadores.py <repo> <agente> --dry-run` muestra qué se escribiría. Las herramientas (`scripts/`) solo necesitan Python y Docker, no dependen del agente.
+## Security
 
-## Usar en un repositorio
+stratamap is designed to read code that you do not trust.
 
-1. Instalar con `--repo` (y `--agente` con los agentes que use el equipo) y hacer commit de `tools/stratamap/` y de los adaptadores (queda fijada la versión junto al código).
-2. Copiar `plantillas/paquete/` a `docs/arquitectura-por-capas/` y completar la ficha y la matriz de aplicabilidad.
-3. Dejar que el agente trabaje capa por capa (`SKILL.md`). Cada capa parte con una propuesta que el dueño corrige.
-4. Antes de cada commit, el gancho de `ci/pre-commit.sh` corre las comprobaciones; en el pipeline, `ci/azure-pipelines.yml`, `ci/github-actions.yml` o `ci/forgejo-actions.yml`.
+- **Third-party code is read-only and never executed.** The scripts read the source; they do not run the project, its build, or its tests.
+- **Export runs in Docker with no network.** The exporters run the images with `--network none` and work on a temporary copy of the model. Symbolic links are rejected, and outputs are copied back only as regular files.
+- **Caveat: draw.io export.** `export_drawio.py` mounts the folder of the `.drawio` file directly (read/write), not a temporary copy. Use it only on files you trust, or copy the file to a clean folder first.
+- **Installer.** It refuses symbolic links in the target, committed `node_modules`, and overwriting another version without `--force`.
+- **Delivery.** `deliver_to_repo.py` never pushes.
 
-## Usar en un runner de CI
+Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
-El runner **no escribe** la documentación: comprueba que lo escrito sigue siendo verdad. Escribir las capas lo hace una persona o un cliente de IA (en una organización que no puede sacar su código, con un modelo alojado dentro de ella).
+## CI
 
-1. Instalar en el repositorio: `bash instalar.sh --repo <repo>` (crea `tools/stratamap/`).
-2. Copiar la plantilla que corresponda a `.github/workflows/`, `.forgejo/workflows/` o al pipeline de Azure: `ci/github-actions.yml`, `ci/forgejo-actions.yml` o `ci/azure-pipelines.yml`.
-3. Copiar la plantilla junto con el paquete de documentación: sin paquete, todos los pull request salen en rojo. En **Azure Repos** hay que crear además una directiva de rama «Build validation» sobre la rama principal, porque ignora el disparador `pr:` del YAML; sin ella el job no corre. En cada pull request, toque o no la documentación, el job corre `verificar_paquete.py <paquete> --fuente .`, `verificar_salidas.py` y el lint de los modelos. Si el texto citado ya no está en el archivo, el PR falla. Si solo cambió de línea, avisa (`WARN P06`) y `verificar_paquete.py <paquete> --fuente . --reparar` corrige los números. No detecta código nuevo sin documentar ni un cambio de comportamiento que conserve el texto citado. Tampoco comprueba las citas escritas en los documentos (solo las del inventario), las evidencias sin ancla más allá de que la línea exista, ni un ancla que sobreviva en otra línea, por ejemplo en un comentario: avisa, y después de `--reparar` pasa sin aviso. La entrega (`entregar_en_repo.py`) no se hace mientras haya citas movidas.
-4. Las plantillas de GitHub y Azure vuelven a exportar los diagramas y exigen que estén al día: piden Docker en el runner. La de Forgejo verifica sin Docker y **no comprueba** los bloques Mermaid (`--sin-mermaid`) ni que los diagramas estén al día (la reexportación viene comentada).
-   El job ejecuta los scripts de `tools/stratamap/` tal como vienen en el pull request: el runner debe estar aislado y sin secretos, y un cambio en esa carpeta, en el archivo del job o en `diagramas/` (no solo en los `workspace.dsl`) se revisa a mano aunque el check esté verde.
-5. Para dejar la documentación en el repositorio de un sistema ya analizado: `python3 -I tools/stratamap/scripts/entregar_en_repo.py <paquete> <repositorio>` deja una rama y un commit locales; el `push` y el PR los decide el dueño.
+The templates in `ci/` run the deterministic checks on every pull request:
 
-## Licencia
+- `ci/github-actions.yml` (GitHub Actions): verifies the package, exports the diagrams and requires that the committed outputs are up to date. Needs Docker on the runner.
+- `ci/azure-pipelines.yml` (Azure Pipelines): the same steps. Azure Repos Git ignores the `pr:` block, so add a *Build validation* branch policy on the main branch.
+- `ci/forgejo-actions.yml` (Forgejo or Gitea Actions): verifies the package and the outputs without Docker and without Mermaid (`--no-mermaid`). The re-export step is commented out.
+- `ci/pre-commit.sh`: a git hook that runs the package checks when files in the package are staged. Install it with `cp tools/stratamap/ci/pre-commit.sh .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit`. It fails the commit when a check fails.
 
-MIT, ver `LICENSE`. La copia instalada lo incluye.
+The templates and the hook call `ci/check-package.sh`, which checks every package folder that exists (`docs/architecture-layers`, `docs/arquitectura-por-capas`) and fails when there is none. Adjust that script if your repository uses another folder.
 
-## Desarrollar
+**Not verified:** the CI templates for GitHub, Azure Pipelines, Forgejo and the pre-commit hook have not all been run end to end. Treat them as examples and check them in your system before relying on them.
 
-El repositorio de stratamap es la fuente (lo que sigue no aplica a una copia instalada). Los cambios entran por pull request: editar, subir `VERSION` con su entrada en `CHANGELOG.md`, correr `python3 -I desarrollo/manifiesto.py` y `python3 -I scripts/prueba_paquete.py`. La prueba de extremo a extremo y sus resultados están en `desarrollo/pruebas/`.
+Run the runner with no secrets: the job runs the scripts of the pull request and renders its model.
 
-## Actualizar y versionar
+## Images
 
-- La versión está en `VERSION` y se sube con cada cambio de `CHANGELOG.md`.
+The exporters use these images. Override them with environment variables to pin a version or a digest:
 
-- Para actualizar un sistema que ya la usa: instalar la versión nueva con `--forzar` y volver a correr las comprobaciones. Un cambio de versión mayor puede pedir migrar el paquete (el `CHANGELOG.md` lo dice).
+- `STRATAMAP_IMG_STRUCTURIZR`
+- `STRATAMAP_IMG_PLANTUML`
+- `STRATAMAP_IMG_DRAWIO`
+
+The older `DOCUMENTAR_IMG_*` names (version 0.3) still work. The images used by the CI of this repository are pinned by digest, for example:
+
+```
+STRATAMAP_IMG_STRUCTURIZR=structurizr/structurizr@sha256:8aebde645a7cc8d3b9e1e774cd6d75a84ce45d74ae70eb783876182fe7db31a2
+STRATAMAP_IMG_PLANTUML=plantuml/plantuml@sha256:2cf2f097652701319e29b9e6a809e68d4ddb06fbeeb696705c097da8fa6d0507
+```
+
+The example digests are for reference; check that they are current before using them.
+
+## Languages
+
+stratamap works in English and Spanish.
+
+- Documentation, templates and messages are in English by default. Packages in English use the folder `docs/architecture-layers`.
+- Spanish is supported: a package in Spanish uses `docs/arquitectura-por-capas`, and the inventory declares its language.
+- Packages made before version 1.0.0 without a declared language are read as Spanish, so they keep working.
+- The Spanish aliases of the scripts and options work until 2.0. See `references/languages.md`.
+
+## Updating
+
+Update to a new version by cloning the new tag and running the installer with `--force`:
+
+```
+git clone --branch <tag> https://github.com/dbiscarr-tech/stratamap
+cd stratamap
+./install.sh --repo /path/to/your/repo --agent all --force
+```
+
+Read `CHANGELOG.md` first. Check the entry of the version you install.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
 
