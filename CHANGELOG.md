@@ -2,6 +2,12 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.2.1 · 2026-12-23 · command evidence and dash ranges
+- A `verified` item may rest on a command and its date (`az vm show, 2026-12-20`), as the standard already showed (P06).
+- A range written with an en or em dash (`app.py:2–3`) is read as a range. Before, only its first line was read, and `--repair` could corrupt the inventory.
+- The README says what else `--repair` can change.
+- The package format does not change.
+
 ## 1.2.0 · 2026-12-23 · run it without copying it into each repository
 - A composite action (`action.yml`) runs the checks from its own folder over the calling repository. Templates: `ci/github-uses-action.yml` and `ci/forgejo-uses-action.yml`.
 - The skill explains how to use it installed once per user. `install.sh --repo` and the existing templates work as before.

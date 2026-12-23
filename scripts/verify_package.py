@@ -10,11 +10,13 @@ longer holds its «anchor» but exactly one other line of the same file does, th
 What this does not cover: an anchor that survives in another line (a comment, say) after the real code is gone only
 warns, and after --repair it passes silently; evidence without an anchor is not checked for moves or content; ranges are
 never relocated; the `file:line` citations written in the documents are not checked (only those in the inventory); in a
-`verified` item one recognizable reference is enough, other text in its evidence is ignored; new code that nobody
+`verified` item one recognizable reference or `command, YYYY-MM-DD` entry is enough, other text in its evidence is ignored; the
+command is not run, and any text of two words or more followed by a date is taken as one; --repair also rewrites a citation in a
+document that is not in the inventory, or that names the same line with another path form (`./app.py`), so review its diff; new code that nobody
 documented, or a change of behavior that keeps the anchored text, is not detected.
 Exit code 1 if any check fails. Standard library only.
 """
-import json, re, sys
+import datetime, json, re, sys
 from pathlib import Path
 
 args = sys.argv[1:]
@@ -117,7 +119,19 @@ if reparar and not fuente:
     sys.exit("--repair needs --source")
 if fuente:
     # brackets and parentheses are part of real paths (Next.js: app/(admin)/items/[id]/route.ts)
-    REF = re.compile(r"((?:[\w./@+()\[\]-])*\.[A-Za-z][A-Za-z0-9]*|(?:[\w./@+()\[\]-])*(?:Dockerfile|Makefile|Jenkinsfile|Procfile|Gemfile|Rakefile|Vagrantfile)):(\d+)(?:-(\d+))?")
+    REF = re.compile(r"((?:[\w./@+()\[\]-])*\.[A-Za-z][A-Za-z0-9]*|(?:[\w./@+()\[\]-])*(?:Dockerfile|Makefile|Jenkinsfile|Procfile|Gemfile|Rakefile|Vagrantfile)):(\d+)(?:[-–—](\d+))?")
+    COMANDO = re.compile(r"\s*\S+\s.*?\S\s*, (\d{4}-\d\d-\d\d)\s*")  # «az vm show, 2026-12-20»
+
+    def es_comando(texto):
+        m = COMANDO.fullmatch(texto)
+        if not m:
+            return False
+        try:
+            datetime.date.fromisoformat(m.group(1))
+        except ValueError:
+            return False
+        return True
+
     n = 0
     reemplazos = {}  # evidence string as written -> repaired
     movidas = {}  # "file:line" as written -> set of "file:line" where the anchor is now
@@ -128,8 +142,8 @@ if fuente:
         quien = x.get("id") or f"{x.get('from')}→{x.get('to')}"
         if not isinstance(evidencia, list) or not all(isinstance(e, str) for e in evidencia):
             fail("P06", f"{quien}: «evidence» must be a list of texts"); continue
-        if x.get("status") == "verified" and evidencia and not any(REF.search(e) for e in evidencia):
-            fail("P06", f"{quien}: verified without any file:line citation in its evidence")
+        if x.get("status") == "verified" and evidencia and not any(REF.search(e) or es_comando(e) for e in evidencia):
+            fail("P06", f"{quien}: verified without any file:line citation or «command, YYYY-MM-DD» in its evidence")
         for k, ev in enumerate(evidencia):
             cambios = []
             for m in REF.finditer(ev):

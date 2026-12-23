@@ -153,6 +153,17 @@ with tempfile.TemporaryDirectory() as tmp:
         d["elementos"][0].update(estado="verificado", evidencia=[f"{archivo}:1 «FROM x»"]); iv.write_text(json.dumps(d))
         r = correr(args)
         caso(f"P06: reconoce {archivo}", r.returncode == 0 and "WARN P06" not in r.stdout, r.stdout[-200:])
+    r = con_evidencia("comando-fecha", ["az vm show, 2026-12-20"])
+    caso("P06: un verificado con un comando y su fecha pasa", r.returncode == 0, r.stdout[-200:])
+    for nombre, texto in (("comando-sin-fecha", "az vm show"), ("fecha-imposible", "az vm show, 2026-13-40"), ("una-palabra", "visto, 2026-12-20")):
+        r = con_evidencia(nombre, [texto])
+        caso(f"P06: evidencia {nombre} FALLA", r.returncode != 0 and "P06" in r.stdout, r.stdout[-200:])
+    for n, guion in enumerate(("-", "–", "—")):
+        p, args = paquete_con_cita(f"guion{n}", "// a\nfunction GET\n// c\n", "function GET")
+        iv = p / "inventario.json"; d = json.loads(iv.read_text())
+        d["elementos"][0]["evidencia"] = [f"app/(a)/[id]/route.ts:1{guion}3 «function GET»"]; iv.write_text(json.dumps(d, ensure_ascii=False))
+        antes = iv.read_text(); r = correr(args + ["--repair"])
+        caso(f"P06: un rango con U+{ord(guion):04X} se lee entero y --repair no lo toca", r.returncode == 0 and "WARN P06" not in r.stdout and iv.read_text() == antes, r.stdout[-200:])
     caso("P06: reconoce Dockerfile", con_evidencia("docker", ["Dockerfile:1 «FROM x»"]).returncode == 0)
 
     svgs = tmp / "svgs"; svgs.mkdir()
