@@ -2,6 +2,12 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.2.0 · 2026-12-23 · run it without copying it into each repository
+- A composite action (`action.yml`) runs the checks from its own folder over the calling repository. Templates: `ci/github-uses-action.yml` and `ci/forgejo-uses-action.yml`.
+- The skill explains how to use it installed once per user. `install.sh --repo` and the existing templates work as before.
+- The README says how to move from a copy in the repository.
+- The package format does not change.
+
 ## 1.1.0 · 2026-12-22 · presentation material and complete example
 - Presentation guide and slides in `docs/`, in English and Spanish.
 - The example has its fictitious source code, layers L0 to L4 and evidence that `verify_package.py --source` checks. There is a Spanish copy in `ejemplos/demo-biblioteca/`. The example API is now Python, matching its files.

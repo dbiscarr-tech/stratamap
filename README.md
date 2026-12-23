@@ -84,6 +84,27 @@ python3 -I scripts/test_package.py
 
 It runs offline and without Docker.
 
+## Without copying it into the repository
+
+Install the skill once, for your user:
+
+```
+./install.sh            # to ~/.claude/skills/stratamap; --force replaces an earlier version
+```
+
+This works for Claude Code. Other agents still need `--repo`. With this install, the `scripts/…` commands of this README are run with the skill's full path (`~/.claude/skills/stratamap/scripts/…`), never as a relative path from the system being documented.
+
+In each documented repository keep only the package and a short workflow that runs the action, pinned by commit: copy `ci/github-uses-action.yml` or `ci/forgejo-uses-action.yml`. The action runs its own scripts over the repository, so a pull request cannot change the checker. It can still edit or remove the workflow, so review those changes.
+
+The runner must reach github.com. The action has two inputs: `checks` (`verify outputs lint` by default; add `export` with Docker or Podman) and `mermaid` (`false` by default).
+
+### Moving from a copy in the repository
+
+1. Replace your workflow with one of the two templates. Each runs the checks of the copy-based template for the same host. The action's own defaults are fewer: they neither re-export the diagrams nor parse Mermaid. Azure Pipelines and the pre-commit hook have no action: if you use either, keep the copy.
+2. Delete the copy: `git rm -r tools/stratamap`, and remove by hand what git does not track there (such as `node_modules`).
+3. Remove the pre-commit hook if you installed it, and the adapters: the files marked `stratamap:generado` and the blocks between `<!-- stratamap:inicio -->` and `<!-- stratamap:fin -->`.
+4. The documentation package stays where it is.
+
 ## What each check guarantees
 
 | Check | Guarantees | Does not guarantee |
@@ -114,13 +135,14 @@ The templates in `ci/` run the deterministic checks on every pull request:
 - `ci/github-actions.yml` (GitHub Actions): verifies the package, exports the diagrams and requires that the committed outputs are up to date. Needs Docker on the runner.
 - `ci/azure-pipelines.yml` (Azure Pipelines): the same steps. Azure Repos Git ignores the `pr:` block, so add a *Build validation* branch policy on the main branch.
 - `ci/forgejo-actions.yml` (Forgejo or Gitea Actions): verifies the package and the outputs without Docker and without Mermaid (`--no-mermaid`). The re-export step is commented out.
+- `ci/github-uses-action.yml` and `ci/forgejo-uses-action.yml`: the checks of the template above for the same host, through the action, with nothing copied into the repository (see above).
 - `ci/pre-commit.sh`: a git hook that runs the package checks when files in the package are staged. Install it with `cp tools/stratamap/ci/pre-commit.sh .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit`. It fails the commit when a check fails.
 
 The templates and the hook call `ci/check-package.sh`, which checks every package folder that exists (`docs/architecture-layers`, `docs/arquitectura-por-capas`) and fails when there is none. Adjust that script if your repository uses another folder.
 
 **Not verified:** the CI templates for GitHub, Azure Pipelines, Forgejo and the pre-commit hook have not all been run end to end. Treat them as examples and check them in your system before relying on them.
 
-Run the runner with no secrets: the job runs the scripts of the pull request and renders its model.
+Run the runner with no secrets: the job renders the model of the pull request and, with a copy in the repository, runs the scripts of the pull request too.
 
 ## Images
 
