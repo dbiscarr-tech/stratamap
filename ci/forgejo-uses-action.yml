@@ -1,6 +1,10 @@
 # Copy to .forgejo/workflows/documentation.yml. Nothing of stratamap is copied into the repository: the job takes it from GitHub at the pinned commit,
 # so the runner must reach github.com. Replace <commit> with the full commit of the release tag you want.
 # The job runs from the pull request's branch, so a pull request can still edit or remove this file: review those changes.
+# It reads the content of the pull request: use an isolated runner with no secrets, and review by hand any change to
+# this file or under the package's diagrams/ (diagramas/ in Spanish), even when the check is green.
+# Like ci/forgejo-actions.yml, by default it does not re-export the diagrams nor parse the Mermaid blocks.
+# Not confirmed that Forgejo applies `permissions:` below: do not rely on it to limit the job's token.
 name: documentation
 # No path filter on purpose: the evidence points at code files, so the documentation goes stale when the CODE changes.
 on:

@@ -362,11 +362,18 @@ with tempfile.TemporaryDirectory() as tmp:
     r = accion("accion-enlace", lambda d: os.symlink(stub, d / "docs/architecture-layers/enlace"))
     caso("la acción falla con un enlace dentro del paquete", r.returncode != 0 and "symbolic links" in r.stderr, r.stderr[-300:])
     for nombre, entorno in (("desconocido", {"STRATAMAP_CHECKS": "verify nada"}), ("vacio", {"STRATAMAP_CHECKS": " "}),
-                            ("comando", {"STRATAMAP_CHECKS": "verify;touch${IFS}x"}), ("mermaid", {"STRATAMAP_MERMAID": "yes"})):
+                            ("comando", {"STRATAMAP_CHECKS": "verify;touch${IFS}x"}), ("mermaid", {"STRATAMAP_MERMAID": "yes"}),
+                            ("mermaid-sin-outputs", {"STRATAMAP_CHECKS": "verify lint", "STRATAMAP_MERMAID": "true"})):
         r = accion(f"accion-{nombre}", **entorno)
         caso(f"la acción rechaza la entrada {nombre} sin correr nada", r.returncode != 0 and "== stratamap" not in r.stdout and not (tmp / f"accion-{nombre}/x").exists(), r.stdout[-300:] + r.stderr[-300:])
     pasos_shell = [l for l in (RAIZ / "action.yml").read_text().splitlines() if l.strip().startswith("run:")]
     caso("action.yml no escribe las entradas dentro del script", pasos_shell and not any("${{" in l for l in pasos_shell) and "run: |" not in (RAIZ / "action.yml").read_text())
+
+    yml = (RAIZ / "action.yml").read_text(); sh = (RAIZ / "ci/action.sh").read_text()
+    for entrada in ("checks", "mermaid"):
+        variable = f"STRATAMAP_{entrada.upper()}"
+        caso(f"action.yml pasa la entrada {entrada} a la variable que lee action.sh",
+             f"{variable}: ${{{{ inputs.{entrada} }}}}" in yml and "${" + variable in sh)
 
     r3 = repo_nuevo("r3"); (r3 / "a.txt").write_text("// nueva\nancla\n")
     for c in (["add", "a.txt"], ["commit", "-q", "-m", "a"]):

@@ -6,7 +6,7 @@ argument-hint: '<system folder> [layer]  (without a layer, starts with the appli
 
 # /stratamap
 
-Version in `VERSION`, changes in `CHANGELOG.md`; installation and use in `README.md`. Tested on five systems from a lab (two of our own code, two installed products and one platform of several services). The skill is installed once per user, or into one repository (`tools/stratamap/`). Paths such as `scripts/` and `ci/` are relative to the folder of this file: when the current folder is the system being documented, call the scripts by their full path.
+Version in `VERSION`, changes in `CHANGELOG.md`; installation and use in `README.md`. Tested on five systems from a lab (two of our own code, two installed products and one platform of several services). The skill is installed once per user, or into one repository (`tools/stratamap/`). `<skill>` below is the full path of the folder of this file, and `ci/`, `references/`, `plantillas/` and `scripts/` are inside it. Always replace it: never run a relative `scripts/…` from the system being documented, which may carry its own file with that name.
 
 **System owner**: the person who is accountable for the system and approves publishing its documentation. Wherever this skill says "system owner", it means this person.
 
@@ -21,20 +21,20 @@ Version in `VERSION`, changes in `CHANGELOG.md`; installation and use in `README
 - Current source: read the current version of the repository (`git fetch` and `origin/main`), not an outdated local copy.
 
 ## Steps
-0. **Prepare.** Run `python3 -I scripts/doctor.py`: it warns if Docker, an image or Node is missing. To start a new package, copy `plantillas/paquete/` to `docs/architecture-layers/` and `plantillas/workspace-base.dsl` to `docs/architecture-layers/diagrams/<name>/workspace.dsl`. New packages declare `"language": "en"` in `inventory.json` (Spanish is available with `"es"`; see `references/languages.md`).
+0. **Prepare.** Run `python3 -I <skill>/scripts/doctor.py`: it warns if Docker, an image or Node is missing. To start a new package, copy `plantillas/paquete/` to `docs/architecture-layers/` and `plantillas/workspace-base.dsl` to `docs/architecture-layers/diagrams/<name>/workspace.dsl`. New packages declare `"language": "en"` in `inventory.json` (Spanish is available with `"es"`; see `references/languages.md`).
 1. **Choose the system type** (own code, installed product, platform of several services, infrastructure only) and apply the matrix in `references/metodologia-por-capas.md` to know which layers apply. A layer that does not apply is recorded with its reason and is not filled in.
 2. **For each layer that applies**, in order L0 to L6: proposal → facts (extractor) → model → verification in a separate pass → render → gates → system owner review. The details and the quality gates are in the methodology.
 3. **Write the package** in the format of `references/estandar-documentacion.md`: `README.md` (system sheet and matrix), `inventory.json` and one `L<n>-*.md` per layer with the 7 sections and the traceability footer. Table before diagram; the diagrams respect the methodology's budget.
 4. **Draw** with `scripts/plantillas/estilos-structurizr.dsl` and the rules in `references/estilo-visual.md`: white boxes with a colored border, short text, frames to group, solid lines except for `unconfirmed` and `proposed`.
 5. **Export and check**, always with the scripts:
-   - `python3 -I scripts/export_structurizr.py <folder with workspace.dsl>`: validates, exports, renders and runs the lint.
-   - `python3 -I scripts/export_drawio.py <file.drawio>`: SVG with the icons embedded.
-   - `python3 -I scripts/verify_outputs.py <folder>`: self-contained SVG, Mermaid that parses, image proportion.
-   - `python3 -I scripts/verify_package.py <package> --source <system repository>`: structure, IDs, states and evidence.
+   - `python3 -I <skill>/scripts/export_structurizr.py <folder with workspace.dsl>`: validates, exports, renders and runs the lint.
+   - `python3 -I <skill>/scripts/export_drawio.py <file.drawio>`: SVG with the icons embedded.
+   - `python3 -I <skill>/scripts/verify_outputs.py <folder>`: self-contained SVG, Mermaid that parses, image proportion.
+   - `python3 -I <skill>/scripts/verify_package.py <package> --source <system repository>`: structure, IDs, states and evidence.
 6. **Look at the result.** Render the image and review it against the reference example before delivering it; the lint measures the shape, not whether it reads well.
 7. **Keep the check in the repository.** If the system has a repository, propose to the system owner a pipeline; it is not added without their approval. Prefer the action, which copies nothing into the repository: `ci/github-uses-action.yml` or `ci/forgejo-uses-action.yml`. Where the runner cannot reach github.com, or for Azure Pipelines and the hook `ci/pre-commit.sh`, the tools must be installed into the repository (`install.sh --repo`).
 8. **Deliver:** what was documented, the state of each layer, what is `unconfirmed`, and what needs a decision from the system owner.
-9. **Offer to upload it to the system's repository.** The documentation belongs to the system it describes, not to whoever generated it: it is not versioned in the lab or in the tool's repository, and the example packages are not either. Offer the system owner `python3 -I scripts/deliver_to_repo.py <package> <system repository>`: it copies the package to `docs/architecture-layers/` (a package in Spanish, to `docs/arquitectura-por-capas/`), checks it once installed, and leaves a **local** branch and commit. The `push` and the pull request only with their approval; security findings do not go in the delivery.
+9. **Offer to upload it to the system's repository.** The documentation belongs to the system it describes, not to whoever generated it: it is not versioned in the lab or in the tool's repository, and the example packages are not either. Offer the system owner `python3 -I <skill>/scripts/deliver_to_repo.py <package> <system repository>`: it copies the package to `docs/architecture-layers/` (a package in Spanish, to `docs/arquitectura-por-capas/`), checks it once installed, and leaves a **local** branch and commit. The `push` and the pull request only with their approval; security findings do not go in the delivery.
 
 ## When something goes wrong
 Every observation from the system owner is noted in the defect log in `references/metodologia-por-capas.md` with the layer, where it originates, the fix in the process and the check that would stop it. If a script should have detected it, add the check instead of fixing the output.

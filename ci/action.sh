@@ -16,6 +16,10 @@ read -r -d '' -a pasos <<<"${STRATAMAP_CHECKS-verify outputs lint}" || true
 for p in "${pasos[@]}"; do
   case "$p" in verify|outputs|lint|export) ;; *) fallar "unknown check '$p': use verify, outputs, lint or export" ;; esac
 done
+# an option that would be ignored would let the caller believe that something was checked
+if [ "$mermaid" = true ]; then
+  case " ${pasos[*]} " in *" outputs "*) ;; *) fallar "mermaid is true but checks has no 'outputs', which is what parses Mermaid" ;; esac
+fi
 for p in "${pasos[@]}"; do
   echo "== stratamap $(cat "$AQUI/VERSION"): $p"
   if [ "$p" = outputs ] && [ "$mermaid" = true ]; then
