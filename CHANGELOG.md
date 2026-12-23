@@ -5,7 +5,10 @@ Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor
 ## 1.2.1 · 2026-12-23 · command evidence and dash ranges
 - A `verified` item may rest on a command and its date (`az vm show, 2026-12-20`), as the standard already showed (P06).
 - A range written with an en or em dash (`app.py:2–3`) is read as a range. Before, only its first line was read, and `--repair` could corrupt the inventory.
-- The README says what else `--repair` can change.
+- The date of a command cannot be in the future, and the check lists the `verified` items that rest only on commands.
+- A credential inside a command of the inventory fails (P05).
+- `--repair` no longer relocates a citation followed by a spaced dash and a number (`app.py:8 – 9`).
+- The delivery note, the adapters and the README say that `verified` may rest on a command; the README says what else `--repair` can change.
 - The package format does not change.
 
 ## 1.2.0 · 2026-12-23 · run it without copying it into each repository

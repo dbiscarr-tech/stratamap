@@ -11,8 +11,9 @@ What this does not cover: an anchor that survives in another line (a comment, sa
 warns, and after --repair it passes silently; evidence without an anchor is not checked for moves or content; ranges are
 never relocated; the `file:line` citations written in the documents are not checked (only those in the inventory); in a
 `verified` item one recognizable reference or `command, YYYY-MM-DD` entry is enough, other text in its evidence is ignored; the
-command is not run, and any text of two words or more followed by a date is taken as one; --repair also rewrites a citation in a
-document that is not in the inventory, or that names the same line with another path form (`./app.py`), so review its diff; new code that nobody
+command is not run, and any text of two words or more followed by a past date is taken as one; a `host:5432` inside a command is
+read as a file citation and fails (write the port apart, `-p 5432`); --repair also rewrites a citation in a document that is not in
+the inventory, or that the inventory also uses with another path form (`./app.py`), so review its diff; new code that nobody
 documented, or a change of behavior that keeps the anchored text, is not detected.
 Exit code 1 if any check fails. Standard library only.
 """
@@ -102,6 +103,22 @@ for i in sorted(propios - set(ids)): fail("P04", f"cited id that does not exist 
 for i in ids:
     if i not in texto: fail("P04", f"inventory element that appears in no document: {i}")
 
+# «az vm show, 2026-12-20»: evidence that comes from a command; it is not run, only its form is read
+COMANDO = re.compile(r"\s*\S+\s.*?\S\s*, (\d{4}-\d\d-\d\d)\s*")
+
+def es_comando(texto):
+    m = COMANDO.fullmatch(texto)
+    if not m:
+        return False
+    try:
+        fecha = datetime.date.fromisoformat(m.group(1))
+    except ValueError:
+        return False
+    # one day of slack: the machine that checks may be in an earlier time zone than whoever wrote the date
+    return fecha <= datetime.date.today() + datetime.timedelta(days=1)
+
+SECRETO = re.compile(r"(?i)(password|passwd|secret|token)\s*[:=]\s*[^\s`]{6,}|postgres://[^ ]*:[^ ]*@")
+
 # P5: relative links resolve; no paths outside the repository; no credential patterns.
 for f in [readme, *capas_md.values()]:
     t = f.read_text()
@@ -112,7 +129,12 @@ for f in [readme, *capas_md.values()]:
     # the ficha's «Repositorio» / «Repository» field may give the local path (a system without remote has no other locator)
     sin_repo = "\n".join(l for l in t.splitlines() if not l.startswith(("| Repositorio", "| Repository")))
     if re.search(r"(?:~/|/Users/|/home/)", sin_repo): fail("P05", f"{f.name}: path outside the repository")
-    if re.search(r"(?i)(password|passwd|secret|token)\s*[:=]\s*[^\s`]{6,}|postgres://[^ ]*:[^ ]*@", t): fail("P05", f"{f.name}: possible credential")
+    if SECRETO.search(t): fail("P05", f"{f.name}: possible credential")
+# commands are where a password gets pasted; anchors quote code, so the other entries are not searched. The value is not printed.
+for x in inv["elements"] + inv["relations"]:
+    evidencia = x.get("evidence")
+    if isinstance(evidencia, list) and any(isinstance(e, str) and COMANDO.fullmatch(e) and SECRETO.search(e) for e in evidencia):
+        fail("P05", f"{x.get('id') or str(x.get('from')) + '→' + str(x.get('to'))}: possible credential in a command of its evidence")
 
 # P6 (needs --source): each `file:line` evidence points to an existing line, and that line holds its «anchor».
 if reparar and not fuente:
@@ -120,22 +142,11 @@ if reparar and not fuente:
 if fuente:
     # brackets and parentheses are part of real paths (Next.js: app/(admin)/items/[id]/route.ts)
     REF = re.compile(r"((?:[\w./@+()\[\]-])*\.[A-Za-z][A-Za-z0-9]*|(?:[\w./@+()\[\]-])*(?:Dockerfile|Makefile|Jenkinsfile|Procfile|Gemfile|Rakefile|Vagrantfile)):(\d+)(?:[-–—](\d+))?")
-    COMANDO = re.compile(r"\s*\S+\s.*?\S\s*, (\d{4}-\d\d-\d\d)\s*")  # «az vm show, 2026-12-20»
-
-    def es_comando(texto):
-        m = COMANDO.fullmatch(texto)
-        if not m:
-            return False
-        try:
-            datetime.date.fromisoformat(m.group(1))
-        except ValueError:
-            return False
-        return True
-
     n = 0
     reemplazos = {}  # evidence string as written -> repaired
     movidas = {}  # "file:line" as written -> set of "file:line" where the anchor is now
     quietas = set()  # citations used somewhere without having moved: never rewritten in the documents
+    solo_comando = []  # verified items that rest on nothing this script can check
     raiz = fuente.resolve()
     for x in inv["elements"] + inv["relations"]:
         evidencia = x.get("evidence", [])
@@ -144,6 +155,8 @@ if fuente:
             fail("P06", f"{quien}: «evidence» must be a list of texts"); continue
         if x.get("status") == "verified" and evidencia and not any(REF.search(e) or es_comando(e) for e in evidencia):
             fail("P06", f"{quien}: verified without any file:line citation or «command, YYYY-MM-DD» in its evidence")
+        elif x.get("status") == "verified" and evidencia and not any(REF.search(e) for e in evidencia):
+            solo_comando.append(quien)
         for k, ev in enumerate(evidencia):
             cambios = []
             for m in REF.finditer(ev):
@@ -164,7 +177,11 @@ if fuente:
                 if fin <= len(lineas) and (not ancla or ancla.group(1) in "\n".join(lineas[ini - 1:fin])):
                     quietas.add(cita); continue
                 donde = [i for i, l in enumerate(lineas, 1) if ancla and not m.group(3) and ancla.group(1) in l]
-                if len(donde) == 1:
+                if len(donde) == 1 and re.match(r"\s*[-–—]\s*\d", ev[m.end():]):
+                    # «file:8 – 9»: rewriting the first number would corrupt what reads as a range
+                    quietas.add(cita)
+                    print(f"WARN P06 {cita}: «{ancla.group(1)}» is now on line {donde[0]}; not relocated because a dash and a number follow, review by hand")
+                elif len(donde) == 1:
                     nueva = f"{escrita}:{donde[0]}"
                     movidas.setdefault(cita, set()).add(nueva)
                     cambios.append((m.end() - len(cita), m.end(), nueva))
@@ -180,6 +197,8 @@ if fuente:
                     ev = ev[:a] + nueva + ev[b:]
                 reemplazos[evidencia[k]] = ev
     print(f"P06: {n} file:line reference(s) checked")
+    if solo_comando:
+        print(f"NOTE P06: {len(solo_comando)} verified item(s) rest only on commands, which are not run: {', '.join(solo_comando)}")
     if reparar and movidas:
         destinos = [inv_path, readme, *capas_md.values()]
         fuera = [f.name for f in destinos if not f.resolve().is_relative_to(d)]
@@ -208,7 +227,7 @@ if fuente:
                 print(f"WARN P06 {a}: not changed in the documents because it has other uses ({', '.join(sorted(b))}); review by hand")
         if unicas:
             # one pass, so that 8→10 and 10→12 do not chain
-            patron = re.compile(r"(?<![\w./@+-])(" + "|".join(map(re.escape, sorted(unicas, key=len, reverse=True))) + r")(?!\d|[,\-–—]\d)")
+            patron = re.compile(r"(?<![\w./@+-])(" + "|".join(map(re.escape, sorted(unicas, key=len, reverse=True))) + r")(?!\d|,\d|[ \t]*[-–—][ \t]*\d)")
             for f in [readme, *capas_md.values()]:
                 escribir(f, lambda texto: patron.sub(lambda m: unicas[m.group(1)], texto))
         print(f"P06: {len(movidas)} citation(s) relocated; review the diff before keeping it")
