@@ -1,0 +1,20 @@
+# Copy to .github/workflows/documentation.yml. Nothing of stratamap is copied into the repository: the job takes it from GitHub at the pinned commit,
+# so the runner must reach github.com. Replace <commit> with the full commit of the release tag you want.
+# The job runs from the pull request's branch, so a pull request can still edit or remove this file: review those changes.
+name: documentation
+# No path filter on purpose: the evidence points at code files, so the documentation goes stale when the CODE changes.
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  documentation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dbiscarr-tech/stratamap@<commit> # v1.2.0
+        # with:
+        #   checks: verify outputs lint export   # export needs Docker or Podman on the runner
+        #   mermaid: "true"                      # needs Node and npm; without it, a package with Mermaid and no SVG fails

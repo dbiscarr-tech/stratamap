@@ -340,6 +340,34 @@ with tempfile.TemporaryDirectory() as tmp:
         caso("CI falla si no puede leer todo el paquete", r.returncode != 0 and "read completely" in r.stderr, r.stdout + r.stderr)
     r = ci("ci-nada", "verify", lambda d: (d / "x").write_text(""))
     caso("CI falla si no hay paquete", r.returncode != 0 and "no documentation package" in r.stderr, r.stdout + r.stderr)
+    # the action: its own scripts check the repository it is run from, whatever that repository carries
+    def accion(nombre, preparar=None, **entorno):
+        d = tmp / nombre
+        shutil.copytree(RAIZ / "ejemplos/demo-library/source", d)
+        shutil.copytree(RAIZ / "ejemplos/demo-library", d / "docs/architecture-layers")
+        if preparar:
+            preparar(d)
+        subprocess.run(["git", "-C", str(d), "init", "-q"], check=True)
+        return subprocess.run(["bash", str(RAIZ / "ci/action.sh")], cwd=d, capture_output=True, text=True, env={**os.environ, **entorno})
+    r = accion("accion-bien")
+    caso("la acción pasa con un paquete que calza con su código", r.returncode == 0 and all(f": {p}" in r.stdout for p in ("verify", "outputs", "lint")), r.stdout[-400:] + r.stderr[-300:])
+    def roto(d):
+        (d / "db/schema.sql").write_text("-- empty\n")
+        falso = d / "tools/stratamap/scripts"; falso.mkdir(parents=True)
+        (falso / "verify_package.py").write_text("raise SystemExit(0)\n")
+    r = accion("accion-rota", roto)
+    caso("la acción falla con evidencia rota aunque el repositorio traiga su propio verificador", r.returncode != 0 and "db/schema.sql" in r.stdout, r.stdout[-400:])
+    r = accion("accion-tools", roto, TOOLS=str(tmp / "accion-rota/tools/stratamap/scripts"))
+    caso("la acción ignora la variable TOOLS de quien la llama", r.returncode != 0 and "db/schema.sql" in r.stdout, r.stdout[-400:])
+    r = accion("accion-enlace", lambda d: os.symlink(stub, d / "docs/architecture-layers/enlace"))
+    caso("la acción falla con un enlace dentro del paquete", r.returncode != 0 and "symbolic links" in r.stderr, r.stderr[-300:])
+    for nombre, entorno in (("desconocido", {"STRATAMAP_CHECKS": "verify nada"}), ("vacio", {"STRATAMAP_CHECKS": " "}),
+                            ("comando", {"STRATAMAP_CHECKS": "verify;touch${IFS}x"}), ("mermaid", {"STRATAMAP_MERMAID": "yes"})):
+        r = accion(f"accion-{nombre}", **entorno)
+        caso(f"la acción rechaza la entrada {nombre} sin correr nada", r.returncode != 0 and "== stratamap" not in r.stdout and not (tmp / f"accion-{nombre}/x").exists(), r.stdout[-300:] + r.stderr[-300:])
+    pasos_shell = [l for l in (RAIZ / "action.yml").read_text().splitlines() if l.strip().startswith("run:")]
+    caso("action.yml no escribe las entradas dentro del script", pasos_shell and not any("${{" in l for l in pasos_shell) and "run: |" not in (RAIZ / "action.yml").read_text())
+
     r3 = repo_nuevo("r3"); (r3 / "a.txt").write_text("// nueva\nancla\n")
     for c in (["add", "a.txt"], ["commit", "-q", "-m", "a"]):
         subprocess.run(["git", "-C", str(r3), *c], capture_output=True, env=GENV)

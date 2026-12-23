@@ -6,7 +6,7 @@ argument-hint: '<system folder> [layer]  (without a layer, starts with the appli
 
 # /stratamap
 
-Version in `VERSION`, changes in `CHANGELOG.md`; installation and use in `README.md`. Tested on five systems from a lab (two of our own code, two installed products and one platform of several services). The commands below run from the folder where this skill is installed (or `tools/stratamap/` if it was installed into a repository).
+Version in `VERSION`, changes in `CHANGELOG.md`; installation and use in `README.md`. Tested on five systems from a lab (two of our own code, two installed products and one platform of several services). The skill is installed once per user, or into one repository (`tools/stratamap/`). Paths such as `scripts/` and `ci/` are relative to the folder of this file: when the current folder is the system being documented, call the scripts by their full path.
 
 **System owner**: the person who is accountable for the system and approves publishing its documentation. Wherever this skill says "system owner", it means this person.
 
@@ -32,7 +32,7 @@ Version in `VERSION`, changes in `CHANGELOG.md`; installation and use in `README
    - `python3 -I scripts/verify_outputs.py <folder>`: self-contained SVG, Mermaid that parses, image proportion.
    - `python3 -I scripts/verify_package.py <package> --source <system repository>`: structure, IDs, states and evidence.
 6. **Look at the result.** Render the image and review it against the reference example before delivering it; the lint measures the shape, not whether it reads well.
-7. **Keep the check in the repository.** If the system has a repository, propose to the system owner the pipeline from `ci/` (Azure Pipelines, GitHub Actions or Forgejo Actions; the last one runs only the deterministic checks, without Docker) and the hook `ci/pre-commit.sh`; they are not installed without the system owner's approval.
+7. **Keep the check in the repository.** If the system has a repository, propose to the system owner a pipeline; it is not added without their approval. Prefer the action, which copies nothing into the repository: `ci/github-uses-action.yml` or `ci/forgejo-uses-action.yml`. Where the runner cannot reach github.com, or for Azure Pipelines and the hook `ci/pre-commit.sh`, the tools must be installed into the repository (`install.sh --repo`).
 8. **Deliver:** what was documented, the state of each layer, what is `unconfirmed`, and what needs a decision from the system owner.
 9. **Offer to upload it to the system's repository.** The documentation belongs to the system it describes, not to whoever generated it: it is not versioned in the lab or in the tool's repository, and the example packages are not either. Offer the system owner `python3 -I scripts/deliver_to_repo.py <package> <system repository>`: it copies the package to `docs/architecture-layers/` (a package in Spanish, to `docs/arquitectura-por-capas/`), checks it once installed, and leaves a **local** branch and commit. The `push` and the pull request only with their approval; security findings do not go in the delivery.
 
