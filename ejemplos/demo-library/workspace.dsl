@@ -5,7 +5,7 @@ workspace "Library" "Book loans and return reminders (fictitious system)." {
 
     properties {
         "language" "en"
-        "reviewed" "2026-12-19"
+        "reviewed" "2026-12-22"
         "commit" "a1b2c3d"
         "branch" "main"
     }
@@ -17,8 +17,8 @@ workspace "Library" "Book loans and return reminders (fictitious system)." {
         }
         library = softwareSystem "Library" "Loans and return reminders." {
             group "Application" {
-                web = container "Web application" "Search and loan screens." "Next.js"
-                api = container "API" "Loan rules and reminders." "Node.js"
+                web = container "Web application" "Search and loan screens." "TypeScript"
+                api = container "API" "Loan rules and reminders." "Python"
             }
             group "Data" {
                 database = container "Database" "Books and loans." "PostgreSQL" "Database"
@@ -29,9 +29,9 @@ workspace "Library" "Book loans and return reminders (fictitious system)." {
             identity = softwareSystem "Identity provider" "Validates sign-in." "External,Unconfirmed"
         }
 
-        reader -> library.web "Requests loans" "HTTPS"
-        librarian -> library.web "Records returns" "HTTPS"
-        library.web -> library.api "Sends the operations" "JSON, HTTPS"
+        reader -> library.web "Requests loans" "HTTP"
+        librarian -> library.web "Records returns" "HTTP"
+        library.web -> library.api "Sends the operations" "JSON, HTTP"
         library.api -> library.database "Reads and writes loans" "SQL"
         library.api -> mail "Sends return reminders" "SMTP"
         library.web -> identity "Validates access" "OIDC" "Unconfirmed"

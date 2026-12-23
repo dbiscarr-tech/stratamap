@@ -6,6 +6,8 @@ It is for teams that receive a system without documentation and need to understa
 
 The method is in `SKILL.md` and in `references/`. The tools are in `scripts/`.
 
+To present it to a team: [guide](docs/presentation.md), [slides](docs/slides.html) and the complete example in [ejemplos/demo-library](ejemplos/demo-library/README.md). En español: [guía](docs/presentation.es.md), [láminas](docs/slides.es.html) y [ejemplo](ejemplos/demo-biblioteca/README.md).
+
 ## How it works
 
 - **Evidence.** Every statement points to the code: `file:line «anchor»`. Each statement has one of four states: *verified* (checked in the code), *inferred*, *unconfirmed* (a person must confirm it), or *proposed* (a change, not a fact).

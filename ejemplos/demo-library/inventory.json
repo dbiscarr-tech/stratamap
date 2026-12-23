@@ -2,7 +2,7 @@
  "language": "en",
  "system": "library",
  "commit": "a1b2c3d",
- "reviewed": "2026-12-19",
+ "reviewed": "2026-12-22",
  "elements": [
   {
    "id": "L1-reader",
@@ -10,7 +10,7 @@
    "name": "Reader",
    "status": "verified",
    "evidence": [
-    "src/rutas.py:12 «/prestamos»"
+    "api/routes.py:14 «@bp.post(\"/loans\")»"
    ]
   },
   {
@@ -19,7 +19,7 @@
    "name": "Librarian",
    "status": "inferred",
    "evidence": [
-    "src/rutas.py:40 «/admin»"
+    "api/routes.py:20 «\"/admin/returns/»"
    ]
   },
   {
@@ -28,7 +28,7 @@
    "name": "Library",
    "status": "verified",
    "evidence": [
-    "src/app.py:1"
+    "api/app.py:6 «Flask(\"library\")»"
    ]
   },
   {
@@ -37,7 +37,7 @@
    "name": "Mail server",
    "status": "verified",
    "evidence": [
-    "src/avisos.py:8 «SMTP_HOST»"
+    "api/reminders.py:8 «SMTP_HOST =»"
    ]
   },
   {
@@ -46,7 +46,7 @@
    "name": "Identity provider",
    "status": "unconfirmed",
    "evidence": [
-    "src/login.py:5 «OIDC_URL»"
+    "web/login.ts:2 «const OIDC_URL»"
    ]
   },
   {
@@ -55,9 +55,9 @@
    "name": "Web application",
    "status": "verified",
    "evidence": [
-    "web/app.tsx:1"
+    "web/app.tsx:6 «function searchBooks»"
    ],
-   "runs_on": "Web service"
+   "runs_on": "Not in the repository"
   },
   {
    "id": "L2-api",
@@ -65,9 +65,9 @@
    "name": "API",
    "status": "verified",
    "evidence": [
-    "src/app.py:1"
+    "api/app.py:6 «Flask(\"library\")»"
    ],
-   "runs_on": "Web service"
+   "runs_on": "Not in the repository"
   },
   {
    "id": "L2-database",
@@ -75,9 +75,72 @@
    "name": "Database",
    "status": "verified",
    "evidence": [
-    "db/esquema.sql:1"
+    "db/schema.sql:12 «CREATE TABLE loan»"
    ],
-   "runs_on": "Managed database"
+   "runs_on": "Not in the repository"
+  },
+  {
+   "id": "L3-search",
+   "type": "endpoint",
+   "name": "GET /books",
+   "status": "verified",
+   "evidence": [
+    "api/routes.py:9 «@bp.get(\"/books\")»"
+   ]
+  },
+  {
+   "id": "L3-loans",
+   "type": "endpoint",
+   "name": "POST /loans",
+   "status": "verified",
+   "evidence": [
+    "api/routes.py:14 «@bp.post(\"/loans\")»"
+   ]
+  },
+  {
+   "id": "L3-returns",
+   "type": "endpoint",
+   "name": "POST /admin/returns/{id}",
+   "status": "verified",
+   "evidence": [
+    "api/routes.py:20 «\"/admin/returns/»"
+   ]
+  },
+  {
+   "id": "L3-reminders",
+   "type": "job",
+   "name": "Reminder job",
+   "status": "verified",
+   "evidence": [
+    "api/reminders.py:11 «def send_reminders»"
+   ]
+  },
+  {
+   "id": "L4-reader",
+   "type": "table",
+   "name": "reader",
+   "status": "verified",
+   "evidence": [
+    "db/schema.sql:1 «CREATE TABLE reader»"
+   ]
+  },
+  {
+   "id": "L4-book",
+   "type": "table",
+   "name": "book",
+   "status": "verified",
+   "evidence": [
+    "db/schema.sql:7 «CREATE TABLE book»"
+   ]
+  },
+  {
+   "id": "L4-loan",
+   "type": "table",
+   "name": "loan",
+   "status": "verified",
+   "evidence": [
+    "db/schema.sql:12 «CREATE TABLE loan»"
+   ]
   }
  ],
  "relations": [
@@ -85,20 +148,21 @@
    "from": "L1-reader",
    "to": "L1-library",
    "what": "Searches for books and requests loans",
-   "protocol": "HTTPS",
+   "protocol": "HTTP",
    "status": "verified",
    "evidence": [
-    "src/rutas.py:12 «/prestamos»"
+    "api/routes.py:9 «@bp.get(\"/books\")»",
+    "api/routes.py:14 «@bp.post(\"/loans\")»"
    ]
   },
   {
    "from": "L1-librarian",
    "to": "L1-library",
    "what": "Records returns",
-   "protocol": "HTTPS",
+   "protocol": "HTTP",
    "status": "inferred",
    "evidence": [
-    "src/rutas.py:40 «/admin»"
+    "api/routes.py:20 «\"/admin/returns/»"
    ]
   },
   {
@@ -108,7 +172,7 @@
    "protocol": "SMTP",
    "status": "verified",
    "evidence": [
-    "src/avisos.py:8 «SMTP_HOST»"
+    "api/reminders.py:18 «server.send_message»"
    ]
   },
   {
@@ -118,17 +182,37 @@
    "protocol": "OIDC",
    "status": "unconfirmed",
    "evidence": [
-    "src/login.py:5 «OIDC_URL»"
+    "web/login.ts:5 «`${OIDC_URL}/token`»"
+   ]
+  },
+  {
+   "from": "L1-reader",
+   "to": "L2-web",
+   "what": "Requests loans",
+   "protocol": "HTTP",
+   "status": "verified",
+   "evidence": [
+    "web/app.tsx:11 «function requestLoan»"
+   ]
+  },
+  {
+   "from": "L1-librarian",
+   "to": "L2-web",
+   "what": "Records returns",
+   "protocol": "HTTP",
+   "status": "inferred",
+   "evidence": [
+    "web/app.tsx:20 «function recordReturn»"
    ]
   },
   {
    "from": "L2-web",
    "to": "L2-api",
    "what": "Sends the operations",
-   "protocol": "JSON, HTTPS",
+   "protocol": "JSON, HTTP",
    "status": "verified",
    "evidence": [
-    "web/app.tsx:20"
+    "web/app.tsx:13 «`${API_URL}/loans`»"
    ]
   },
   {
@@ -138,27 +222,7 @@
    "protocol": "SQL",
    "status": "verified",
    "evidence": [
-    "src/datos.py:4"
-   ]
-  },
-  {
-   "from": "L1-reader",
-   "to": "L2-web",
-   "what": "Requests loans",
-   "protocol": "HTTPS",
-   "status": "verified",
-   "evidence": [
-    "src/rutas.py:12"
-   ]
-  },
-  {
-   "from": "L1-librarian",
-   "to": "L2-web",
-   "what": "Records returns",
-   "protocol": "HTTPS",
-   "status": "inferred",
-   "evidence": [
-    "src/rutas.py:40"
+    "api/data.py:10 «psycopg.connect»"
    ]
   },
   {
@@ -168,7 +232,7 @@
    "protocol": "SMTP",
    "status": "verified",
    "evidence": [
-    "src/avisos.py:8"
+    "api/reminders.py:18 «server.send_message»"
    ]
   },
   {
@@ -178,7 +242,97 @@
    "protocol": "OIDC",
    "status": "unconfirmed",
    "evidence": [
-    "src/login.py:5"
+    "web/login.ts:5 «`${OIDC_URL}/token`»"
+   ]
+  },
+  {
+   "from": "L2-web",
+   "to": "L3-search",
+   "what": "Searches for books",
+   "protocol": "HTTP",
+   "status": "verified",
+   "evidence": [
+    "web/app.tsx:7 «`${API_URL}/books?q=»"
+   ]
+  },
+  {
+   "from": "L3-search",
+   "to": "L4-book",
+   "what": "Reads the titles",
+   "protocol": "SQL",
+   "status": "verified",
+   "evidence": [
+    "api/data.py:16 «SELECT id, title FROM book»"
+   ]
+  },
+  {
+   "from": "L2-web",
+   "to": "L3-loans",
+   "what": "Requests a loan",
+   "protocol": "HTTP",
+   "status": "verified",
+   "evidence": [
+    "web/app.tsx:13 «`${API_URL}/loans`»"
+   ]
+  },
+  {
+   "from": "L2-web",
+   "to": "L3-returns",
+   "what": "Records a return",
+   "protocol": "HTTP",
+   "status": "verified",
+   "evidence": [
+    "web/app.tsx:22 «`${API_URL}/admin/returns/»"
+   ]
+  },
+  {
+   "from": "L3-loans",
+   "to": "L4-loan",
+   "what": "Creates the loan",
+   "protocol": "SQL",
+   "status": "verified",
+   "evidence": [
+    "api/data.py:20 «INSERT INTO loan»"
+   ]
+  },
+  {
+   "from": "L3-returns",
+   "to": "L4-loan",
+   "what": "Closes the loan",
+   "protocol": "SQL",
+   "status": "verified",
+   "evidence": [
+    "api/data.py:24 «UPDATE loan»"
+   ]
+  },
+  {
+   "from": "L3-reminders",
+   "to": "L4-loan",
+   "what": "Reads loans about to fall due",
+   "protocol": "SQL",
+   "status": "verified",
+   "evidence": [
+    "api/data.py:28 «SELECT reader.email»"
+   ]
+  },
+  {
+   "from": "L3-reminders",
+   "to": "L4-reader",
+   "what": "Reads the email",
+   "protocol": "SQL",
+   "status": "verified",
+   "evidence": [
+    "api/data.py:28 «SELECT reader.email»"
+   ]
+  },
+  {
+   "from": "L3-reminders",
+   "to": "L4-book",
+   "what": "Reads the title",
+   "protocol": "SQL",
+   "status": "verified",
+   "evidence": [
+    "api/data.py:28 «SELECT reader.email»"
    ]
   }
  ]
