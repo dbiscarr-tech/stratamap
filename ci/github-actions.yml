@@ -2,7 +2,7 @@
 # Assumes the tools were installed in the repository with: install.sh --repo <repo>
 name: documentacion
 # The job runs the pull request's own scripts and renders its workspace.dsl: use an isolated runner with no secrets, and
-# review by hand any change under tools/stratamap/, to this file or under the package's diagramas/, even when the check is green.
+# review by hand any change under tools/stratamap/, to this file or under the package's diagrams/ (diagramas/ in Spanish), even when the check is green.
 # No path filter on purpose: the evidence points at code files, so the documentation goes stale when the CODE changes,
 # not only when the docs do. A red check on a code pull request means "update the documentation package".
 on:
@@ -21,24 +21,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
       - name: Verify the package
-        # the package is docs/architecture-layers, or docs/arquitectura-por-capas (the name used before 1.0.0)
-        run: |
-          P=docs/architecture-layers
-          [ -d "$P" ] || P=docs/arquitectura-por-capas
-          python3 -I $TOOLS/verify_package.py "$P" --source .
+        run: bash tools/stratamap/ci/check-package.sh verify
       - name: Install the Mermaid checker
         run: cd $TOOLS/mermaid-check && npm ci
       - name: Export the diagrams and check that they are up to date
-        run: |
-          P=docs/architecture-layers
-          [ -d "$P" ] || P=docs/arquitectura-por-capas
-          for d in "$P"/diagramas/*/; do
-            [ -f "$d/workspace.dsl" ] && python3 -I $TOOLS/export_structurizr.py "$d"
-          done
-          git add --intent-to-add -- "$P"   # so that new, uncommitted exports also count
-          git diff --exit-code -- "$P/diagramas"
+        run: bash tools/stratamap/ci/check-package.sh export
       - name: Verify the outputs
-        run: |
-          P=docs/architecture-layers
-          [ -d "$P" ] || P=docs/arquitectura-por-capas
-          python3 -I $TOOLS/verify_outputs.py "$P"
+        run: bash tools/stratamap/ci/check-package.sh outputs

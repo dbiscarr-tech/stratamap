@@ -51,6 +51,12 @@ if inv_archivo is None:
     sys.exit(f"{paquete}: not a package (inventory.json is missing)")
 inv = json.loads(inv_archivo.read_text())
 ingles = inv.get("language") == "en"
+# read everything that is needed before touching the repository; either vocabulary, whatever the declared language
+commit = inv.get("commit")
+revisado = inv.get("reviewed") or inv.get("revisado")
+sistema = inv.get("system") or inv.get("sistema")
+if not commit or not revisado:
+    sys.exit(f"{inv_archivo.name} needs «commit» and «reviewed» (or «revisado»): nothing is copied.")
 if destino is None:
     destino = "docs/architecture-layers" if ingles else "docs/arquitectura-por-capas"
 rama = "docs/architecture-layers" if ingles else "docs/arquitectura-por-capas"
@@ -69,42 +75,52 @@ base = git("rev-parse", "--abbrev-ref", "HEAD")
 if dry:
     print(f"[dry-run] would copy {paquete.name} to {repo.name}/{destino}, create the branch {rama} from {base} and make a local commit.")
     sys.exit(0)
-git("checkout", "-b", rama)
-shutil.copytree(paquete, repo / destino, ignore=shutil.ignore_patterns("*.png", "__pycache__"))
-if ingles:
-    (repo / destino / "PROVENANCE.md").write_text(f"""# Provenance of this documentation
+def deshacer():
+    """Leave the repository as it was found: it had no changes and the destination did not exist."""
+    git("reset", "-q", check=False)
+    shutil.rmtree(repo / destino, ignore_errors=True)
+    git("checkout", base, check=False)
+    git("branch", "-D", rama, check=False)
+    for padre in (repo / destino).parents:  # leave no empty folders behind
+        if padre == repo or not padre.is_dir() or any(padre.iterdir()):
+            break
+        padre.rmdir()
 
-- System: {inv.get('sistema', inv.get('system', repo.name))} · Documented commit: `{inv['commit']}` · Reviewed: {inv['revisado']}.
+
+git("checkout", "-b", rama)
+try:
+    shutil.copytree(paquete, repo / destino, ignore=shutil.ignore_patterns("*.png", "__pycache__"))
+    if ingles:
+        (repo / destino / "PROVENANCE.md").write_text(f"""# Provenance of this documentation
+
+- System: {sistema or repo.name} · Documented commit: `{commit}` · Reviewed: {revisado}.
 - Status: **draft written by an AI agent with the `stratamap` method, not reviewed by the responsible team.** Every statement carries its status: `verified` (with `file:line`), `inferred`, `unconfirmed` or `proposed`.
 - What to review first: the system card and the matrix in `README.md` (fields marked «unconfirmed») and everything marked `inferred`.
 - From the moment it enters this repository it is corrected here, next to the code; `inventory.json` must stay consistent with the layer documents.
 - Security findings are not versioned here: they go separately to the responsible person.
 """)
-else:
-    (repo / destino / "PROCEDENCIA.md").write_text(f"""# Procedencia de esta documentación
+    else:
+        (repo / destino / "PROCEDENCIA.md").write_text(f"""# Procedencia de esta documentación
 
-- Sistema: {inv.get('sistema', repo.name)} · Commit documentado: `{inv['commit']}` · Revisado: {inv['revisado']}.
+- Sistema: {sistema or repo.name} · Commit documentado: `{commit}` · Revisado: {revisado}.
 - Estado: **borrador escrito por un agente de IA con el método `stratamap`, sin revisión del equipo responsable.** Cada afirmación lleva su estado: `verificado` (con `archivo:línea`), `inferido`, `por confirmar` o `propuesto`.
 - Qué revisar primero: la ficha del sistema y la matriz de `README.md` (campos «por confirmar») y todo lo marcado `inferido`.
 - Desde que entra a este repositorio se corrige aquí, junto al código; debe mantener `inventario.json` coherente con los documentos de capa.
 - Los hallazgos de seguridad no se versionan aquí: van por separado al responsable.
 """)
-r = subprocess.run([sys.executable, "-I", str(AQUI / "verify_package.py"), str(repo / destino), "--source", str(repo)], capture_output=True, text=True)
-print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip())
-if r.returncode or "WARN P06" in r.stdout:  # moved citations are not delivered: fix them first
-    print(r.stdout + r.stderr)
-    git("checkout", base)
-    git("branch", "-D", rama)
-    shutil.rmtree(repo / destino)
-    for padre in (repo / destino).parents:  # leave no empty folders behind
-        if padre == repo or any(padre.iterdir()):
-            break
-        padre.rmdir()
-    sys.exit("The delivery does not pass the check as it would be installed; everything was undone. Fix the package and repeat.")
-git("add", destino)
-if ingles:
-    git("commit", "-m", f"docs: architecture documentation by layers (draft, documented commit {inv['commit']})")
-else:
-    git("commit", "-m", f"docs: documentación de arquitectura por capas (borrador, commit documentado {inv['commit']})")
+    r = subprocess.run([sys.executable, "-I", str(AQUI / "verify_package.py"), str(repo / destino), "--source", str(repo)], capture_output=True, text=True)
+    print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip())
+    if r.returncode or "WARN P06" in r.stdout:  # moved citations are not delivered: fix them first
+        print(r.stdout + r.stderr)
+        deshacer()
+        sys.exit("The delivery does not pass the check as it would be installed; everything was undone. Fix the package and repeat.")
+    git("add", destino)
+    if ingles:
+        git("commit", "-m", f"docs: architecture documentation by layers (draft, documented commit {commit})")
+    else:
+        git("commit", "-m", f"docs: documentación de arquitectura por capas (borrador, commit documentado {commit})")
+except BaseException:  # any failure after this point, a failed commit included
+    deshacer()
+    raise
 print(f"Done, local only: branch {rama} with one commit in {repo}.")
 print(f"To publish it (needs the owner's approval): git -C {repo} push -u origin {rama}  and open the pull request.")

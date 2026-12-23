@@ -114,7 +114,7 @@ The templates in `ci/` run the deterministic checks on every pull request:
 - `ci/forgejo-actions.yml` (Forgejo or Gitea Actions): verifies the package and the outputs without Docker and without Mermaid (`--no-mermaid`). The re-export step is commented out.
 - `ci/pre-commit.sh`: a git hook that runs the package checks when files in the package are staged. Install it with `cp tools/stratamap/ci/pre-commit.sh .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit`. It fails the commit when a check fails.
 
-The templates use the package folder `docs/architecture-layers`, or `docs/arquitectura-por-capas` if that is the one present. Adjust the paths if your repository uses another.
+The templates and the hook call `ci/check-package.sh`, which checks every package folder that exists (`docs/architecture-layers`, `docs/arquitectura-por-capas`) and fails when there is none. Adjust that script if your repository uses another folder.
 
 **Not verified:** the CI templates for GitHub, Azure Pipelines, Forgejo and the pre-commit hook have not all been run end to end. Treat them as examples and check them in your system before relying on them.
 

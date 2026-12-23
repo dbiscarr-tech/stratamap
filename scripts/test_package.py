@@ -263,6 +263,52 @@ with tempfile.TemporaryDirectory() as tmp:
     caso("deliver_to_repo crea rama y commit locales con PROCEDENCIA.md", r.returncode == 0 and (r2 / "docs/arquitectura-por-capas/PROCEDENCIA.md").exists() and "arquitectura por capas" in log, r.stdout + r.stderr)
     r = subprocess.run(ENT + [str(sin_evidencia), str(r2)], capture_output=True, text=True, env=GENV)
     caso("no pisa una entrega que ya existe", r.returncode != 0)
+    en = tmp / "paquete-en"; shutil.copytree(RAIZ / "ejemplos/demo-library", en)
+    di = json.loads((en / "inventory.json").read_text())
+    for x in di["elements"] + di["relations"]:
+        x.update(status="inferred", evidence=[])
+    (en / "inventory.json").write_text(json.dumps(di))
+    r4 = repo_nuevo("r4")
+    r = subprocess.run(ENT + [str(en), str(r4)], capture_output=True, text=True, env=GENV)
+    caso("entrega un paquete en inglés con PROVENANCE.md", r.returncode == 0 and (r4 / "docs/architecture-layers/PROVENANCE.md").exists(), r.stdout + r.stderr)
+    for nombre, preparar in (("sin fecha de revisión", lambda d: (en / "inventory.json").write_text(json.dumps({k: v for k, v in di.items() if k != "reviewed"}))),
+                             ("con el commit rechazado", lambda d: ((d / ".git/hooks/pre-commit").write_text("#!/bin/sh\nexit 1\n"), (d / ".git/hooks/pre-commit").chmod(0o755)))):
+        (en / "inventory.json").write_text(json.dumps(di))
+        d = repo_nuevo("r-" + nombre.split()[-1]); preparar(d)
+        r = subprocess.run(ENT + [str(en), str(d)], capture_output=True, text=True, env=GENV)
+        estado = subprocess.run(["git", "-C", str(d), "status", "--porcelain"], capture_output=True, text=True).stdout
+        ramas = subprocess.run(["git", "-C", str(d), "branch"], capture_output=True, text=True).stdout
+        caso(f"una entrega {nombre} no deja nada en el repositorio", r.returncode != 0 and not estado and not (d / "docs").exists() and "architecture-layers" not in ramas, r.stdout + r.stderr + estado)
+
+    # the script behind the CI templates and the hook: it must not pass by looking at nothing
+    stub = tmp / "stub"; stub.mkdir()
+    (stub / "export_structurizr.py").write_text("import sys; from pathlib import Path\nPath(sys.argv[1], 'context.svg').write_text('new')\n")
+    (stub / "verify_package.py").write_text("import sys; sys.exit('arquitectura-por-capas' in sys.argv[1])\n")
+    def ci(nombre, paso, preparar):
+        d = tmp / nombre; d.mkdir(); preparar(d)
+        for orden in (["init", "-q"], ["add", "-A"]):
+            subprocess.run(["git", "-C", str(d), *orden], check=True)
+        return subprocess.run(["bash", str(RAIZ / "ci/check-package.sh"), paso], cwd=d, capture_output=True, text=True, env={**os.environ, "TOOLS": str(stub)})
+    def modelo(carpeta, svg="new", dsl=True):
+        def preparar(d):
+            m = d / "docs/architecture-layers" / carpeta / "m"; m.mkdir(parents=True)
+            (m / "context.svg").write_text(svg); (m / "workspace.json").write_text("{}")
+            if dsl:
+                (m / "workspace.dsl").write_text("workspace {}")
+        return preparar
+    for carpeta in ("diagrams", "diagramas"):
+        r = ci(f"ci-viejo-{carpeta}", "export", modelo(carpeta, "old"))
+        caso(f"CI falla con un diagrama desactualizado en {carpeta}/", r.returncode != 0 and "+new" in r.stdout, r.stdout + r.stderr)
+    r = ci("ci-al-dia", "export", modelo("diagrams"))
+    caso("CI pasa con los diagramas al día", r.returncode == 0, r.stdout + r.stderr)
+    r = ci("ci-huerfano", "export", modelo("diagrams", dsl=False))
+    caso("CI falla con un workspace.json sin su modelo", r.returncode != 0 and "no workspace.dsl" in r.stderr, r.stdout + r.stderr)
+    r = ci("ci-enlace", "export", lambda d: ((d / "docs/architecture-layers").mkdir(parents=True), os.symlink(stub, d / "docs/architecture-layers/diagrams")))
+    caso("CI falla con un enlace dentro del paquete", r.returncode != 0 and "symbolic links" in r.stderr, r.stdout + r.stderr)
+    r = ci("ci-dos", "verify", lambda d: [(d / "docs" / n).mkdir(parents=True) for n in ("architecture-layers", "arquitectura-por-capas")])
+    caso("CI revisa las dos carpetas si existen", r.returncode != 0, r.stdout + r.stderr)
+    r = ci("ci-nada", "verify", lambda d: (d / "x").write_text(""))
+    caso("CI falla si no hay paquete", r.returncode != 0 and "no documentation package" in r.stderr, r.stdout + r.stderr)
     r3 = repo_nuevo("r3"); (r3 / "a.txt").write_text("// nueva\nancla\n")
     for c in (["add", "a.txt"], ["commit", "-q", "-m", "a"]):
         subprocess.run(["git", "-C", str(r3), *c], capture_output=True, env=GENV)

@@ -2,7 +2,7 @@
 #   install.sh --repo <repo>      (they live in tools/stratamap/)
 trigger: none
 # The job runs the pull request's own scripts and renders its workspace.dsl: use an isolated runner with no secrets, and
-# review by hand any change under tools/stratamap/, to this file or under the package's diagramas/, even when the check is green.
+# review by hand any change under tools/stratamap/, to this file or under the package's diagrams/ (diagramas/ in Spanish), even when the check is green.
 # Azure Repos Git IGNORES the «pr:» block: add a «Build validation» branch policy on the main branch, or this never runs.
 # No path filter on purpose: the evidence points at code files, so the documentation goes stale when the CODE changes,
 # not only when the docs do. A red check on a code pull request means "update the documentation package".
@@ -16,32 +16,16 @@ pool:
 variables:
   TOOLS: tools/stratamap/scripts
 
-# Each step picks the package folder itself: a shell variable is written without the Azure macro syntax, so the
-# package name is never confused with a command substitution. Backticks are not used either.
 steps:
-  - script: |
-      P=docs/architecture-layers
-      [ -d "$P" ] || P=docs/arquitectura-por-capas
-      python3 -I $(TOOLS)/verify_package.py "$P" --source .
+  - script: bash tools/stratamap/ci/check-package.sh verify
     displayName: Verify the package (structure, IDs, states, evidence, tables)
 
   - script: cd $(TOOLS)/mermaid-check && npm ci
     displayName: Install the Mermaid checker
 
   # Regenerates the diagrams and fails if the committed outputs differ: the SVG always matches the .dsl
-  - script: |
-      set -e
-      P=docs/architecture-layers
-      [ -d "$P" ] || P=docs/arquitectura-por-capas
-      for d in "$P"/diagramas/*/; do
-        [ -f "$d/workspace.dsl" ] && python3 -I $(TOOLS)/export_structurizr.py "$d"
-      done
-      git add --intent-to-add -- "$P"   # so that new, uncommitted exports also count
-      git diff --exit-code -- "$P/diagramas"
+  - script: bash tools/stratamap/ci/check-package.sh export
     displayName: Export the diagrams and check that they are up to date
 
-  - script: |
-      P=docs/architecture-layers
-      [ -d "$P" ] || P=docs/arquitectura-por-capas
-      python3 -I $(TOOLS)/verify_outputs.py "$P"
+  - script: bash tools/stratamap/ci/check-package.sh outputs
     displayName: Verify the outputs (self-contained SVG, Mermaid, shape)

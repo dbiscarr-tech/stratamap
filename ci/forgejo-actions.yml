@@ -3,7 +3,7 @@
 # Only the deterministic checks run here (standard library, no Docker, no network): they fail the pull request when the
 # evidence does not match the code. Writing the layers is done by a person or an AI client, never by this job.
 # The job RUNS the scripts in tools/stratamap/ as they are in the pull request: use an isolated runner with no secrets, and
-# review by hand any change under tools/stratamap/, to this file or under the package's diagramas/, even when the check is green.
+# review by hand any change under tools/stratamap/, to this file or under the package's diagrams/ (diagramas/ in Spanish), even when the check is green.
 # Mermaid blocks are NOT checked here (--no-mermaid; a package with Mermaid and no SVG fails), nor whether the committed diagrams are up to date.
 name: documentacion
 # No path filter on purpose: the evidence points at code files, so the documentation goes stale when the CODE changes,
@@ -19,15 +19,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Verify the package against the code
-        run: |
-          P=docs/architecture-layers
-          [ -d "$P" ] || P=docs/arquitectura-por-capas
-          python3 -I $TOOLS/verify_package.py "$P" --source .
+        run: bash tools/stratamap/ci/check-package.sh verify
       - name: Verify the exported diagrams
         run: |
-          P=docs/architecture-layers
-          [ -d "$P" ] || P=docs/arquitectura-por-capas
-          python3 -I $TOOLS/verify_outputs.py "$P" --no-mermaid   # Mermaid needs Node: drop the flag if the runner has it and run npm ci in $TOOLS/mermaid-check
-          for j in $(find "$P/diagramas" -name workspace.json); do python3 -I $TOOLS/lint_diagrams.py structurizr "$j"; done
+          bash tools/stratamap/ci/check-package.sh outputs --no-mermaid   # Mermaid needs Node: drop the flag if the runner has it and run npm ci in $TOOLS/mermaid-check
+          bash tools/stratamap/ci/check-package.sh lint
       # Optional, needs Docker or Podman on the runner: re-export and require that the committed diagrams are up to date.
-      # - run: P=docs/architecture-layers; [ -d "$P" ] || P=docs/arquitectura-por-capas; for d in "$P"/diagramas/*/; do python3 -I $TOOLS/export_structurizr.py "$d"; done && git add --intent-to-add -- "$P" && git diff --exit-code -- "$P/diagramas"
+      # - run: bash tools/stratamap/ci/check-package.sh export
