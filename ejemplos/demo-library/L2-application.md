@@ -9,18 +9,18 @@ Which software pieces make up the library.
 - A web application, an API and a database.
 
 ## 3. Inventory
-| ID | Name | Runs on | Status | Evidence |
-|---|---|---|---|---|
-| L2-web | Web application | Web service | verified | `web/app.tsx:6 «function searchBooks»` |
-| L2-api | API | Web service | verified | `api/app.py:6 «Flask("library")»` |
-| L2-database | Database | Managed database | verified | `db/schema.sql:12 «CREATE TABLE loan»` |
+| ID | Name | Runs on | Technology | Status | Evidence |
+|---|---|---|---|---|---|
+| L2-web | Web application | Not in the repository | TypeScript | verified | `web/app.tsx:6 «function searchBooks»` |
+| L2-api | API | Not in the repository | Python, Flask | verified | `api/app.py:6 «Flask("library")»` |
+| L2-database | Database | Not in the repository | PostgreSQL | verified | `db/schema.sql:12 «CREATE TABLE loan»` |
 
 ## 4. Relations and flows
 | From | To | What it does | Protocol | Status | Evidence |
 |---|---|---|---|---|---|
-| L1-reader | L2-web | Requests loans | HTTPS | verified | `web/app.tsx:11 «function requestLoan»` |
-| L1-librarian | L2-web | Records returns | HTTPS | inferred | `web/app.tsx:20 «function recordReturn»` |
-| L2-web | L2-api | Sends the operations | JSON, HTTPS | verified | `web/app.tsx:13 «`${API_URL}/loans`»` |
+| L1-reader | L2-web | Requests loans | HTTP | verified | `web/app.tsx:11 «function requestLoan»` |
+| L1-librarian | L2-web | Records returns | HTTP | inferred | `web/app.tsx:20 «function recordReturn»` |
+| L2-web | L2-api | Sends the operations | JSON, HTTP | verified | `web/app.tsx:13 «`${API_URL}/loans`»` |
 | L2-api | L2-database | Reads and writes loans | SQL | verified | `api/data.py:10 «psycopg.connect»` |
 | L2-api | L1-mail | Sends return reminders | SMTP | verified | `api/reminders.py:18 «server.send_message»` |
 | L2-web | L1-identity | Validates access | OIDC | unconfirmed | `web/login.ts:5 «`${OIDC_URL}/token`»` |

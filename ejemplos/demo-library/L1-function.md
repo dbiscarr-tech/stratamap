@@ -11,19 +11,19 @@ What the library does and who it deals with. Covers the web application; leaves 
 - Sign-in goes through an external identity provider (unconfirmed).
 
 ## 3. Inventory
-| ID | Name | Status | Evidence |
-|---|---|---|---|
-| L1-reader | Reader | verified | `api/routes.py:14 «@bp.post("/loans")»` |
-| L1-librarian | Librarian | inferred | `api/routes.py:20 «"/admin/returns/»` |
-| L1-library | Library | verified | `api/app.py:6 «Flask("library")»` |
-| L1-mail | Mail server | verified | `api/reminders.py:8 «SMTP_HOST =»` |
-| L1-identity | Identity provider | unconfirmed | `web/login.ts:2 «const OIDC_URL»` |
+| ID | Name | Type | Status | Evidence |
+|---|---|---|---|---|
+| L1-reader | Reader | person | verified | `api/routes.py:14 «@bp.post("/loans")»` |
+| L1-librarian | Librarian | person | inferred | `api/routes.py:20 «"/admin/returns/»` |
+| L1-library | Library | system | verified | `api/app.py:6 «Flask("library")»` |
+| L1-mail | Mail server | external system | verified | `api/reminders.py:8 «SMTP_HOST =»` |
+| L1-identity | Identity provider | external system | unconfirmed | `web/login.ts:2 «const OIDC_URL»` |
 
 ## 4. Relations and flows
 | From | To | What it does | Protocol | Status | Evidence |
 |---|---|---|---|---|---|
-| L1-reader | L1-library | Searches for books and requests loans | HTTPS | verified | `api/routes.py:14 «@bp.post("/loans")»` |
-| L1-librarian | L1-library | Records returns | HTTPS | inferred | `api/routes.py:20 «"/admin/returns/»` |
+| L1-reader | L1-library | Searches for books and requests loans | HTTP | verified | `api/routes.py:9 «@bp.get("/books")»`, `api/routes.py:14 «@bp.post("/loans")»` |
+| L1-librarian | L1-library | Records returns | HTTP | inferred | `api/routes.py:20 «"/admin/returns/»` |
 | L1-library | L1-mail | Sends return reminders | SMTP | verified | `api/reminders.py:18 «server.send_message»` |
 | L1-library | L1-identity | Validates sign-in | OIDC | unconfirmed | `web/login.ts:5 «`${OIDC_URL}/token`»` |
 

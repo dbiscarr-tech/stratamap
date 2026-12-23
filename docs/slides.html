@@ -25,9 +25,9 @@ section span{position:absolute;right:3vw;bottom:2vh;color:#64748b;font-size:2vh}
 <section><h2>Every claim has evidence and a state</h2><table><tr><th>State</th><th>Meaning</th></tr><tr><td>verified</td><td>Checked in the code</td></tr><tr><td>inferred</td><td>Deduced from another source</td></tr><tr><td>unconfirmed</td><td>A person must confirm it</td></tr><tr><td>proposed</td><td>Does not exist yet</td></tr></table><span>5 / 10</span></section>
 <section><h2>Example: a fictitious library</h2><img src="../ejemplos/demo-library/context.svg" alt="Context diagram"><span>6 / 10</span></section>
 <section><h2>The pieces inside</h2><img src="../ejemplos/demo-library/containers.svg" alt="Container diagram"><span>7 / 10</span></section>
-<section><h2>Follow one claim</h2><p>L1 says: the library sends return reminders (verified).</p><pre>api/reminders.py:21 «server.send_message»</pre><pre>            server.send_message(message)</pre><p>What the code does not say stays visible: who schedules the job, and which identity provider is used.</p><span>8 / 10</span></section>
+<section><h2>Follow one claim</h2><p>L1 says: the library sends return reminders (verified).</p><pre>api/reminders.py:18 «server.send_message»</pre><pre>            server.send_message(message)</pre><p>What the code does not say stays visible: who schedules the job, and which identity provider is used.</p><span>8 / 10</span></section>
 <section><h2>What the checks say, and what they do not</h2><pre>python3 -I scripts/verify_package.py ejemplos/demo-library \
-    --source ejemplos/demo-library/source</pre><ul><li>They check structure, states and that each citation points to its text</li><li>They do not check that the documentation is right or complete</li><li>A person reviews the result</li></ul><span>9 / 10</span></section>
+    --source ejemplos/demo-library/source</pre><ul><li>They check structure, states and the citations of the inventory; a warning means a line moved</li><li>They do not check that the documentation is right or complete</li><li>A person reviews the result</li></ul><span>9 / 10</span></section>
 <section><h2>Getting started</h2><pre>git clone https://github.com/dbiscarr-tech/stratamap
 cd stratamap
 ./install.sh --repo /path/to/your/repo --agent all</pre><p>Then ask your agent: “Document L1 of this system with stratamap”.</p><span>10 / 10</span></section>

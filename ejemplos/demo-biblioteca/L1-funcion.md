@@ -11,19 +11,19 @@ Qué hace la biblioteca y con quién se relaciona. Cubre la aplicación web; dej
 - El inicio de sesión pasa por un proveedor de identidad externo (por confirmar).
 
 ## 3. Inventario
-| ID | Nombre | Estado | Evidencia |
-|---|---|---|---|
-| L1-reader | Lector | verificado | `api/routes.py:14 «@bp.post("/loans")»` |
-| L1-librarian | Bibliotecario | inferido | `api/routes.py:20 «"/admin/returns/»` |
-| L1-library | Biblioteca | verificado | `api/app.py:6 «Flask("library")»` |
-| L1-mail | Servidor de correo | verificado | `api/reminders.py:8 «SMTP_HOST =»` |
-| L1-identity | Proveedor de identidad | por confirmar | `web/login.ts:2 «const OIDC_URL»` |
+| ID | Nombre | Tipo | Estado | Evidencia |
+|---|---|---|---|---|
+| L1-reader | Lector | persona | verificado | `api/routes.py:14 «@bp.post("/loans")»` |
+| L1-librarian | Bibliotecario | persona | inferido | `api/routes.py:20 «"/admin/returns/»` |
+| L1-library | Biblioteca | sistema | verificado | `api/app.py:6 «Flask("library")»` |
+| L1-mail | Servidor de correo | sistema externo | verificado | `api/reminders.py:8 «SMTP_HOST =»` |
+| L1-identity | Proveedor de identidad | sistema externo | por confirmar | `web/login.ts:2 «const OIDC_URL»` |
 
 ## 4. Relaciones y flujos
 | Desde | Hacia | Qué hace | Protocolo | Estado | Evidencia |
 |---|---|---|---|---|---|
-| L1-reader | L1-library | Busca libros y pide préstamos | HTTPS | verificado | `api/routes.py:14 «@bp.post("/loans")»` |
-| L1-librarian | L1-library | Registra devoluciones | HTTPS | inferido | `api/routes.py:20 «"/admin/returns/»` |
+| L1-reader | L1-library | Busca libros y pide préstamos | HTTP | verificado | `api/routes.py:9 «@bp.get("/books")»`, `api/routes.py:14 «@bp.post("/loans")»` |
+| L1-librarian | L1-library | Registra devoluciones | HTTP | inferido | `api/routes.py:20 «"/admin/returns/»` |
 | L1-library | L1-mail | Envía recordatorios de devolución | SMTP | verificado | `api/reminders.py:18 «server.send_message»` |
 | L1-library | L1-identity | Valida el inicio de sesión | OIDC | por confirmar | `web/login.ts:5 «`${OIDC_URL}/token`»` |
 

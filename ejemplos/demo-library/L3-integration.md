@@ -6,22 +6,25 @@ Document status: draft · Reviewed: 2026-12-22 by agent, no owner review · Comm
 How the pieces talk to each other and to the outside, and the critical flows.
 
 ## 2. Summary
-- Loans and returns are synchronous calls from the web application to the API.
+- Searches, loans and returns are synchronous calls from the web application to the API.
 - Reminders are a separate job; the repository does not say who runs it.
 - There is no retry if the mail server fails.
 
 ## 3. Inventory
-| ID | Name | Mode | Status | Evidence |
-|---|---|---|---|---|
-| L3-loans | POST /loans | synchronous | verified | `api/routes.py:14 «@bp.post("/loans")»` |
-| L3-returns | POST /admin/returns/{id} | synchronous | verified | `api/routes.py:20 «"/admin/returns/»` |
-| L3-reminders | Reminder job | asynchronous | verified | `api/reminders.py:11 «def send_reminders»` |
+| ID | Name | Type | Mode | Status | Evidence |
+|---|---|---|---|---|---|
+| L3-search | GET /books | endpoint | synchronous | verified | `api/routes.py:9 «@bp.get("/books")»` |
+| L3-loans | POST /loans | endpoint | synchronous | verified | `api/routes.py:14 «@bp.post("/loans")»` |
+| L3-returns | POST /admin/returns/{id} | endpoint | synchronous | verified | `api/routes.py:20 «"/admin/returns/»` |
+| L3-reminders | Reminder job | job | asynchronous | verified | `api/reminders.py:11 «def send_reminders»` |
 
 ## 4. Relations and flows
 | From | To | What it does | Protocol | Status | Evidence |
 |---|---|---|---|---|---|
-| L2-web | L3-loans | Requests a loan | HTTPS | verified | `web/app.tsx:13 «`${API_URL}/loans`»` |
-| L2-web | L3-returns | Records a return | HTTPS | verified | `web/app.tsx:22 «`${API_URL}/admin/returns/»` |
+| L2-web | L3-search | Searches for books | HTTP | verified | `web/app.tsx:7 «`${API_URL}/books?q=»` |
+| L3-search | L4-book | Reads the titles | SQL | verified | `api/data.py:16 «SELECT id, title FROM book»` |
+| L2-web | L3-loans | Requests a loan | HTTP | verified | `web/app.tsx:13 «`${API_URL}/loans`»` |
+| L2-web | L3-returns | Records a return | HTTP | verified | `web/app.tsx:22 «`${API_URL}/admin/returns/»` |
 | L3-loans | L4-loan | Creates the loan | SQL | verified | `api/data.py:20 «INSERT INTO loan»` |
 | L3-returns | L4-loan | Closes the loan | SQL | verified | `api/data.py:24 «UPDATE loan»` |
 | L3-reminders | L4-loan | Reads loans about to fall due | SQL | verified | `api/data.py:28 «SELECT reader.email»` |

@@ -57,7 +57,7 @@
    "evidence": [
     "web/app.tsx:6 «function searchBooks»"
    ],
-   "runs_on": "Servicio web"
+   "runs_on": "No está en el repositorio"
   },
   {
    "id": "L2-api",
@@ -67,7 +67,7 @@
    "evidence": [
     "api/app.py:6 «Flask(\"library\")»"
    ],
-   "runs_on": "Servicio web"
+   "runs_on": "No está en el repositorio"
   },
   {
    "id": "L2-database",
@@ -77,7 +77,16 @@
    "evidence": [
     "db/schema.sql:12 «CREATE TABLE loan»"
    ],
-   "runs_on": "Base de datos administrada"
+   "runs_on": "No está en el repositorio"
+  },
+  {
+   "id": "L3-search",
+   "type": "endpoint",
+   "name": "GET /books",
+   "status": "verificado",
+   "evidence": [
+    "api/routes.py:9 «@bp.get(\"/books\")»"
+   ]
   },
   {
    "id": "L3-loans",
@@ -139,9 +148,10 @@
    "from": "L1-reader",
    "to": "L1-library",
    "what": "Busca libros y pide préstamos",
-   "protocol": "HTTPS",
+   "protocol": "HTTP",
    "status": "verificado",
    "evidence": [
+    "api/routes.py:9 «@bp.get(\"/books\")»",
     "api/routes.py:14 «@bp.post(\"/loans\")»"
    ]
   },
@@ -149,7 +159,7 @@
    "from": "L1-librarian",
    "to": "L1-library",
    "what": "Registra devoluciones",
-   "protocol": "HTTPS",
+   "protocol": "HTTP",
    "status": "inferido",
    "evidence": [
     "api/routes.py:20 «\"/admin/returns/»"
@@ -179,7 +189,7 @@
    "from": "L1-reader",
    "to": "L2-web",
    "what": "Pide préstamos",
-   "protocol": "HTTPS",
+   "protocol": "HTTP",
    "status": "verificado",
    "evidence": [
     "web/app.tsx:11 «function requestLoan»"
@@ -189,7 +199,7 @@
    "from": "L1-librarian",
    "to": "L2-web",
    "what": "Registra devoluciones",
-   "protocol": "HTTPS",
+   "protocol": "HTTP",
    "status": "inferido",
    "evidence": [
     "web/app.tsx:20 «function recordReturn»"
@@ -199,7 +209,7 @@
    "from": "L2-web",
    "to": "L2-api",
    "what": "Envía las operaciones",
-   "protocol": "JSON, HTTPS",
+   "protocol": "JSON, HTTP",
    "status": "verificado",
    "evidence": [
     "web/app.tsx:13 «`${API_URL}/loans`»"
@@ -237,9 +247,29 @@
   },
   {
    "from": "L2-web",
+   "to": "L3-search",
+   "what": "Busca libros",
+   "protocol": "HTTP",
+   "status": "verificado",
+   "evidence": [
+    "web/app.tsx:7 «`${API_URL}/books?q=»"
+   ]
+  },
+  {
+   "from": "L3-search",
+   "to": "L4-book",
+   "what": "Lee los títulos",
+   "protocol": "SQL",
+   "status": "verificado",
+   "evidence": [
+    "api/data.py:16 «SELECT id, title FROM book»"
+   ]
+  },
+  {
+   "from": "L2-web",
    "to": "L3-loans",
    "what": "Pide un préstamo",
-   "protocol": "HTTPS",
+   "protocol": "HTTP",
    "status": "verificado",
    "evidence": [
     "web/app.tsx:13 «`${API_URL}/loans`»"
@@ -249,7 +279,7 @@
    "from": "L2-web",
    "to": "L3-returns",
    "what": "Registra una devolución",
-   "protocol": "HTTPS",
+   "protocol": "HTTP",
    "status": "verificado",
    "evidence": [
     "web/app.tsx:22 «`${API_URL}/admin/returns/»"

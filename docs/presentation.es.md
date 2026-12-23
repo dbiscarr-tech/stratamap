@@ -44,7 +44,7 @@ Abrir `docs/slides.es.html` en un navegador desde un clon del repositorio (GitHu
 ## Preguntas que suelen salir
 
 - **¿Reemplaza a una persona?** No. Una persona revisa el paquete; lo que queda `por confirmar` necesita a alguien que conozca el sistema.
-- **Si la comprobación pasa, ¿la documentación está bien?** No. Significa que el paquete está bien formado y que cada cita apunta a una línea que contiene su texto.
+- **Si la comprobación pasa, ¿la documentación está bien?** No. Significa que el paquete está bien formado y que las citas del inventario apuntan a su texto. Un `WARN P06` indica que una línea se movió. Las citas escritas en los documentos no se comprueban.
 - **¿Ejecuta el sistema?** No. Solo lo lee.
 - **¿El código sale de la organización?** El método prohíbe enviarlo a servicios externos sin autorización del dueño del sistema. El agente de IA que uses es uno de esos servicios, salvo que corra dentro de tu organización: decídelo antes de empezar.
 

@@ -17,7 +17,7 @@ workspace "Biblioteca" "Préstamo de libros y recordatorios de devolución (sist
         }
         library = softwareSystem "Biblioteca" "Préstamos y recordatorios." {
             group "Aplicación" {
-                web = container "Aplicación web" "Búsqueda y préstamos." "Next.js"
+                web = container "Aplicación web" "Búsqueda y préstamos." "TypeScript"
                 api = container "API" "Préstamos y recordatorios." "Python"
             }
             group "Datos" {
@@ -29,9 +29,9 @@ workspace "Biblioteca" "Préstamo de libros y recordatorios de devolución (sist
             identity = softwareSystem "Proveedor de identidad" "Valida el inicio de sesión." "External,Unconfirmed"
         }
 
-        reader -> library.web "Pide préstamos" "HTTPS"
-        librarian -> library.web "Registra devoluciones" "HTTPS"
-        library.web -> library.api "Envía las operaciones" "JSON, HTTPS"
+        reader -> library.web "Pide préstamos" "HTTP"
+        librarian -> library.web "Registra devoluciones" "HTTP"
+        library.web -> library.api "Envía las operaciones" "JSON, HTTP"
         library.api -> library.database "Lee y escribe préstamos" "SQL"
         library.api -> mail "Envía recordatorios" "SMTP"
         library.web -> identity "Valida el acceso" "OIDC" "Unconfirmed"

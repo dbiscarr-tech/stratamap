@@ -44,7 +44,7 @@ Open `docs/slides.html` in a browser from a clone of the repository (GitHub show
 ## Questions that come up
 
 - **Does it replace a person?** No. A person reviews the package; what is `unconfirmed` needs someone who knows the system.
-- **Does a passing check mean the documentation is right?** No. It means the package is well formed and each citation points to a line that holds its text.
+- **Does a passing check mean the documentation is right?** No. It means the package is well formed and the citations of the inventory point to their text. A `WARN P06` means a line moved. The citations written in the documents are not checked.
 - **Does it run the system?** No. It only reads it.
 - **Does the code leave the organization?** The method forbids sending it to external services without the system owner's authorization. The AI agent you use is such a service unless it runs inside your organization: decide that before starting.
 

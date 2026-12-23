@@ -29,12 +29,12 @@ Tipo de sistema: **código propio**.
 | L2 Aplicación | sí | `L2-aplicacion.md` | hecha |
 | L3 Integración | sí | `L3-integracion.md` | hecha |
 | L4 Datos | sí | `L4-datos.md` | hecha |
-| L5 Servidores y red | no | Lo opera otro equipo | — |
-| L6 Nube e IaC | no | Sin recursos propios | — |
+| L5 Servidores y red | no | Supuesto del ejemplo: lo opera otro equipo (por confirmar) | — |
+| L6 Nube e IaC | no | Supuesto del ejemplo: sin recursos propios (por confirmar) | — |
 
 ## Archivos
 
-- `inventory.json`: fuente de hechos (14 elementos, 17 relaciones).
+- `inventory.json`: fuente de hechos (15 elementos, 19 relaciones).
 - `L1-funcion.md`
 - `L2-aplicacion.md`
 - `L3-integracion.md`

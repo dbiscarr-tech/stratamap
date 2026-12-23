@@ -9,18 +9,18 @@ Qué piezas de software forman la biblioteca.
 - Una aplicación web, una API y una base de datos.
 
 ## 3. Inventario
-| ID | Nombre | Dónde corre | Estado | Evidencia |
-|---|---|---|---|---|
-| L2-web | Aplicación web | Servicio web | verificado | `web/app.tsx:6 «function searchBooks»` |
-| L2-api | API | Servicio web | verificado | `api/app.py:6 «Flask("library")»` |
-| L2-database | Base de datos | Base de datos administrada | verificado | `db/schema.sql:12 «CREATE TABLE loan»` |
+| ID | Nombre | Dónde corre | Tecnología | Estado | Evidencia |
+|---|---|---|---|---|---|
+| L2-web | Aplicación web | No está en el repositorio | TypeScript | verificado | `web/app.tsx:6 «function searchBooks»` |
+| L2-api | API | No está en el repositorio | Python, Flask | verificado | `api/app.py:6 «Flask("library")»` |
+| L2-database | Base de datos | No está en el repositorio | PostgreSQL | verificado | `db/schema.sql:12 «CREATE TABLE loan»` |
 
 ## 4. Relaciones y flujos
 | Desde | Hacia | Qué hace | Protocolo | Estado | Evidencia |
 |---|---|---|---|---|---|
-| L1-reader | L2-web | Pide préstamos | HTTPS | verificado | `web/app.tsx:11 «function requestLoan»` |
-| L1-librarian | L2-web | Registra devoluciones | HTTPS | inferido | `web/app.tsx:20 «function recordReturn»` |
-| L2-web | L2-api | Envía las operaciones | JSON, HTTPS | verificado | `web/app.tsx:13 «`${API_URL}/loans`»` |
+| L1-reader | L2-web | Pide préstamos | HTTP | verificado | `web/app.tsx:11 «function requestLoan»` |
+| L1-librarian | L2-web | Registra devoluciones | HTTP | inferido | `web/app.tsx:20 «function recordReturn»` |
+| L2-web | L2-api | Envía las operaciones | JSON, HTTP | verificado | `web/app.tsx:13 «`${API_URL}/loans`»` |
 | L2-api | L2-database | Lee y escribe préstamos | SQL | verificado | `api/data.py:10 «psycopg.connect»` |
 | L2-api | L1-mail | Envía recordatorios de devolución | SMTP | verificado | `api/reminders.py:18 «server.send_message»` |
 | L2-web | L1-identity | Valida el acceso | OIDC | por confirmar | `web/login.ts:5 «`${OIDC_URL}/token`»` |

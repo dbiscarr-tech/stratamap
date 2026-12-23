@@ -29,12 +29,12 @@ System type: **own code**.
 | L2 Application | yes | `L2-application.md` | done |
 | L3 Integration | yes | `L3-integration.md` | done |
 | L4 Data | yes | `L4-data.md` | done |
-| L5 Servers and network | no | Operated by another team | — |
-| L6 Cloud and IaC | no | No resources of its own | — |
+| L5 Servers and network | no | Assumed for the example: another team runs it (unconfirmed) | — |
+| L6 Cloud and IaC | no | Assumed for the example: no resources of its own (unconfirmed) | — |
 
 ## Files
 
-- `inventory.json`: source of facts (14 elements, 17 relations).
+- `inventory.json`: source of facts (15 elements, 19 relations).
 - `L1-function.md`
 - `L2-application.md`
 - `L3-integration.md`
