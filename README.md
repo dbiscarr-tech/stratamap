@@ -10,7 +10,7 @@ To present it to a team: [guide](docs/presentation.md), [slides](docs/slides.htm
 
 ## How it works
 
-- **Evidence.** Every statement points to the code: `file:line «anchor»`. Each statement has one of four states: *verified* (checked in the code), *inferred*, *unconfirmed* (a person must confirm it), or *proposed* (a change, not a fact).
+- **Evidence.** Every statement points to its source: the code (`file:line «anchor»`) or a command and its date (`command, YYYY-MM-DD`). Each statement has one of four states: *verified* (checked in the code, or against a command that the check does not run), *inferred*, *unconfirmed* (a person must confirm it), or *proposed* (a change, not a fact).
 - **Layers.** The documentation is split into layers, from the business function (L1) to the implementation (L2 onward), with an inventory (`inventory.json`) that lists the evidence.
 - **Diagrams.** C4 diagrams are written as Structurizr DSL and PlantUML, and draw.io is supported. The exporters render them to SVG, and a linter checks the model.
 - **Checks.** Scripts verify that the package is well formed, that the evidence points to real lines, and that the rendered outputs are self-contained and legible.
@@ -70,7 +70,7 @@ python3 -I scripts/lint_diagrams.py structurizr docs/architecture-layers/diagram
 
 `export_structurizr.py` takes the folder that contains `workspace.dsl`. It runs in a temporary copy of the model, and its outputs are copied back.
 
-`verify_package.py --repair` fixes the line references in the inventory and the documents when the code has moved and the anchor is still unique. Review the diff afterwards.
+`verify_package.py --repair` fixes the line references in the inventory and the documents when the code has moved and the anchor is still unique. Review the diff afterwards: it can also change a citation in a document that is not in the inventory, and one that the inventory also uses with another path form: with `app.py:8` moved and `./app.py:8` still valid in the inventory, `app.py:8` is rewritten in the documents. A citation written in a document with a path form other than the inventory's is not updated.
 
 draw.io files are exported with `python3 -I scripts/export_drawio.py <file.drawio>`.
 

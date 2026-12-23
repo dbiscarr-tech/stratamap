@@ -109,7 +109,7 @@ try:
         (repo / destino / "PROVENANCE.md").write_text(f"""# Provenance of this documentation
 
 - System: {sistema or repo.name} · Documented commit: `{commit}` · Reviewed: {revisado}.
-- Status: **draft written by an AI agent with the `stratamap` method, not reviewed by the responsible team.** Every statement carries its status: `verified` (with `file:line`), `inferred`, `unconfirmed` or `proposed`.
+- Status: **draft written by an AI agent with the `stratamap` method, not reviewed by the responsible team.** Every statement carries its status: `verified` (with `file:line`, or with a command and its date, which the check does not run), `inferred`, `unconfirmed` or `proposed`.
 - What to review first: the system card and the matrix in `README.md` (fields marked «unconfirmed») and everything marked `inferred`.
 - From the moment it enters this repository it is corrected here, next to the code; `inventory.json` must stay consistent with the layer documents.
 - Security findings are not versioned here: they go separately to the responsible person.
@@ -118,7 +118,7 @@ try:
         (repo / destino / "PROCEDENCIA.md").write_text(f"""# Procedencia de esta documentación
 
 - Sistema: {sistema or repo.name} · Commit documentado: `{commit}` · Revisado: {revisado}.
-- Estado: **borrador escrito por un agente de IA con el método `stratamap`, sin revisión del equipo responsable.** Cada afirmación lleva su estado: `verificado` (con `archivo:línea`), `inferido`, `por confirmar` o `propuesto`.
+- Estado: **borrador escrito por un agente de IA con el método `stratamap`, sin revisión del equipo responsable.** Cada afirmación lleva su estado: `verificado` (con `archivo:línea`, o con un comando y su fecha, que la comprobación no ejecuta), `inferido`, `por confirmar` o `propuesto`.
 - Qué revisar primero: la ficha del sistema y la matriz de `README.md` (campos «por confirmar») y todo lo marcado `inferido`.
 - Desde que entra a este repositorio se corrige aquí, junto al código; debe mantener `inventario.json` coherente con los documentos de capa.
 - Los hallazgos de seguridad no se versionan aquí: van por separado al responsable.
