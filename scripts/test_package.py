@@ -280,6 +280,22 @@ with tempfile.TemporaryDirectory() as tmp:
         ramas = subprocess.run(["git", "-C", str(d), "branch"], capture_output=True, text=True).stdout
         caso(f"una entrega {nombre} no deja nada en el repositorio", r.returncode != 0 and not estado and not (d / "docs").exists() and "architecture-layers" not in ramas, r.stdout + r.stderr + estado)
 
+    def estado_de(d):
+        return tuple(subprocess.run(["git", "-C", str(d), *a], capture_output=True, text=True).stdout for a in (["status", "--porcelain"], ["branch", "-a"], ["rev-parse", "--abbrev-ref", "HEAD"]))
+    def rechaza(d):
+        h = d / ".git/hooks/pre-commit"; h.write_text("#!/bin/sh\nexit 1\n"); h.chmod(0o755)
+    def suelto(d):
+        subprocess.run(["git", "-C", str(d), "checkout", "-q", "--detach"], check=True); rechaza(d)
+    def al_cambiar(d):
+        h = d / ".git/hooks/post-checkout"; h.write_text("#!/bin/sh\nexit 1\n"); h.chmod(0o755)
+    def ignora(d):
+        (d / ".git/info/exclude").write_text("*.svg\n")
+    (en / "inventory.json").write_text(json.dumps(di))
+    for nombre, preparar in (("desde un HEAD suelto", suelto), ("con un gancho post-checkout que falla", al_cambiar), ("a un repositorio que ignora los SVG", ignora)):
+        d = repo_nuevo("e-" + nombre.split()[-1]); (d / "docs").mkdir(); preparar(d); antes = estado_de(d)
+        r = subprocess.run(ENT + [str(en), str(d)], capture_output=True, text=True, env=GENV)
+        caso(f"una entrega fallida {nombre} deja el repositorio igual", r.returncode != 0 and estado_de(d) == antes and (d / "docs").is_dir() and not any((d / "docs").iterdir()), r.stdout + r.stderr + repr(estado_de(d)))
+
     # the script behind the CI templates and the hook: it must not pass by looking at nothing
     stub = tmp / "stub"; stub.mkdir()
     (stub / "export_structurizr.py").write_text("import sys; from pathlib import Path\nPath(sys.argv[1], 'context.svg').write_text('new')\n")
@@ -307,6 +323,18 @@ with tempfile.TemporaryDirectory() as tmp:
     caso("CI falla con un enlace dentro del paquete", r.returncode != 0 and "symbolic links" in r.stderr, r.stdout + r.stderr)
     r = ci("ci-dos", "verify", lambda d: [(d / "docs" / n).mkdir(parents=True) for n in ("architecture-layers", "arquitectura-por-capas")])
     caso("CI revisa las dos carpetas si existen", r.returncode != 0, r.stdout + r.stderr)
+    r = ci("ci-sin-modelo", "export", lambda d: ((d / "docs/architecture-layers/diagrams/m").mkdir(parents=True), (d / "docs/architecture-layers/diagrams/m/structurizr-Context.svg").write_text("x")))
+    caso("CI falla con un diagrama exportado sin su modelo", r.returncode != 0 and "no workspace.dsl" in r.stderr, r.stdout + r.stderr)
+    def ignorado(d):
+        modelo("diagrams")(d); (d / "docs/architecture-layers/diagrams/m/context.svg").unlink(); (d / ".gitignore").write_text("*.svg\n")
+    r = ci("ci-ignorado", "export", ignorado)
+    caso("CI falla si git ignora una salida", r.returncode != 0 and "ignores exported files" in r.stderr, r.stdout + r.stderr)
+    if os.geteuid():
+        r = ci("ci-ilegible", "export", modelo("diagrams"))
+        cerrada = tmp / "ci-ilegible/docs/architecture-layers/diagrams/m"; cerrada.chmod(0)
+        r = subprocess.run(["bash", str(RAIZ / "ci/check-package.sh"), "export"], cwd=tmp / "ci-ilegible", capture_output=True, text=True, env={**os.environ, "TOOLS": str(stub)})
+        cerrada.chmod(0o755)
+        caso("CI falla si no puede leer todo el paquete", r.returncode != 0 and "read completely" in r.stderr, r.stdout + r.stderr)
     r = ci("ci-nada", "verify", lambda d: (d / "x").write_text(""))
     caso("CI falla si no hay paquete", r.returncode != 0 and "no documentation package" in r.stderr, r.stdout + r.stderr)
     r3 = repo_nuevo("r3"); (r3 / "a.txt").write_text("// nueva\nancla\n")

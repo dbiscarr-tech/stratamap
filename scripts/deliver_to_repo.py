@@ -71,24 +71,39 @@ if not (repo / destino).resolve().is_relative_to(repo.resolve()):
 enlaces = [p for p in paquete.rglob("*") if p.is_symlink()]
 if enlaces:  # a link would copy the content of any file of this machine into the commit
     sys.exit(f"{enlaces[0]} is a symbolic link: the package may only carry files.")
-base = git("rev-parse", "--abbrev-ref", "HEAD")
+if ".." in Path(destino).parts:
+    sys.exit(f"{destino}: «..» is not allowed in the destination")
+rama_base = git("symbolic-ref", "-q", "HEAD", check=False).removeprefix("refs/heads/")  # empty when HEAD is detached
+base = rama_base or git("rev-parse", "HEAD")
+if git("rev-parse", "-q", "--verify", f"refs/heads/{rama}", check=False):
+    sys.exit(f"The branch {rama} already exists in the repository: nothing is copied.")
+creadas = [p for p in (repo / destino).parents if not p.exists()]  # the only folders an undo may remove
 if dry:
     print(f"[dry-run] would copy {paquete.name} to {repo.name}/{destino}, create the branch {rama} from {base} and make a local commit.")
     sys.exit(0)
 def deshacer():
-    """Leave the repository as it was found: it had no changes and the destination did not exist."""
+    """Leave the repository as it was found: it had no changes, and neither the destination nor the branch existed."""
     git("reset", "-q", check=False)
-    shutil.rmtree(repo / destino, ignore_errors=True)
-    git("checkout", base, check=False)
-    git("branch", "-D", rama, check=False)
-    for padre in (repo / destino).parents:  # leave no empty folders behind
-        if padre == repo or not padre.is_dir() or any(padre.iterdir()):
+    copia = repo / destino
+    if copia.is_dir():
+        for c in (copia, *(p for p in copia.rglob("*") if p.is_dir())):
+            c.chmod(c.stat().st_mode | 0o700)  # a read-only folder in the package must not survive
+        shutil.rmtree(copia, ignore_errors=True)
+    git("checkout", "-q", *([] if rama_base else ["--detach"]), base, check=False)
+    git("branch", "-q", "-D", rama, check=False)
+    for padre in creadas:
+        if not padre.is_dir() or any(padre.iterdir()):
             break
         padre.rmdir()
+    ahora = git("symbolic-ref", "-q", "HEAD", check=False).removeprefix("refs/heads/") or git("rev-parse", "HEAD", check=False)
+    if ahora != base or copia.exists() or git("status", "--porcelain", check=False):
+        print(f"WARNING: the delivery could not be undone completely; check {repo} (it was on {base}).", file=sys.stderr)
+        return False
+    return True
 
 
-git("checkout", "-b", rama)
 try:
+    git("checkout", "-q", "-b", rama)
     shutil.copytree(paquete, repo / destino, ignore=shutil.ignore_patterns("*.png", "__pycache__"))
     if ingles:
         (repo / destino / "PROVENANCE.md").write_text(f"""# Provenance of this documentation
@@ -112,15 +127,19 @@ try:
     print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip())
     if r.returncode or "WARN P06" in r.stdout:  # moved citations are not delivered: fix them first
         print(r.stdout + r.stderr)
-        deshacer()
-        sys.exit("The delivery does not pass the check as it would be installed; everything was undone. Fix the package and repeat.")
+        sys.exit("The delivery does not pass the check as it would be installed. Fix the package and repeat.")
     git("add", destino)
+    en_disco = {p.relative_to(repo).as_posix() for p in (repo / destino).rglob("*") if p.is_file()}
+    faltan = sorted(en_disco - set(git("-c", "core.quotePath=false", "ls-files", "-z", "--", destino).split("\0")))
+    if faltan:  # ignored by the target repository: the commit would be missing part of the package
+        sys.exit(f"The repository ignores {len(faltan)} file(s) of the package, for example {faltan[0]}: nothing is delivered.")
     if ingles:
         git("commit", "-m", f"docs: architecture documentation by layers (draft, documented commit {commit})")
     else:
         git("commit", "-m", f"docs: documentación de arquitectura por capas (borrador, commit documentado {commit})")
 except BaseException:  # any failure after this point, a failed commit included
-    deshacer()
+    if deshacer():
+        print("Nothing was delivered: the repository is as it was.", file=sys.stderr)
     raise
 print(f"Done, local only: branch {rama} with one commit in {repo}.")
 print(f"To publish it (needs the owner's approval): git -C {repo} push -u origin {rama}  and open the pull request.")

@@ -9,4 +9,4 @@ Design approved on 2026-12-22. Vocabulary: `references/languages.md`.
 - [x] 5. SKILL.md and references in English, without internal leftovers. Haiku; three inconsistencies fixed by the coordinator
 - [x] 6. Templates and demo example in English (a Spanish package stays as a test fixture). Haiku; `test_package.py` OK
 - [x] 7. README, SECURITY.md, CONTRIBUTING.md, CHANGELOG, CI templates, pinned images. Haiku; hook message test and lost aliases fixed by the coordinator, 153 cases OK
-- [ ] 8. Reviews, CI and pull request
+- [x] 8. Reviews, CI and pull request. Code (Sonnet) and security (Opus, two passes); `test_package.py` OK (169 cases)
