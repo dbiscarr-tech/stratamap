@@ -5,7 +5,7 @@ Usage: python3 -I test_package.py
 Checks the manifest, the bundled examples (must pass), deliberately broken inputs (must fail), the templates
 and a real install into a throwaway repository (relocation: the scripts must not depend on where they live).
 """
-import base64, json, os, shutil, subprocess, sys, tempfile
+import base64, json, os, re, shutil, subprocess, sys, tempfile
 try:
     import tomllib  # Python 3.11 or more
 except ImportError:
@@ -65,6 +65,99 @@ with tempfile.TemporaryDirectory() as tmp:
     inv = roto / "inventario.json"; d = json.loads(inv.read_text()); d["elementos"][0]["estado"] = "inventado"; inv.write_text(json.dumps(d))
     r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(roto)])
     caso("un estado inventado FALLA", r.returncode != 0)
+
+    # P11: section 5 shows the image; P12: an arrow carries the state of the inventory
+    base_es = RAIZ / "desarrollo/fixtures/demo-biblioteca-es"
+    def con_diagrama(nombre, seccion, archivos=("v.svg",), flecha=None):
+        p = tmp / nombre; shutil.copytree(base_es, p)
+        capa = p / "L1-funcion.md"
+        texto, n = re.subn(r"(?ms)^(## (?:\d+\. )?Diagramas\n).*?(?=^## )", lambda m: m.group(1) + seccion + "\n\n", capa.read_text())
+        assert n == 1
+        capa.write_text(texto)
+        (p / "diagramas").mkdir(exist_ok=True)
+        for a in archivos:
+            (p / "diagramas" / a).parent.mkdir(exist_ok=True)
+            (p / "diagramas" / a).write_text("<svg/>")
+        if flecha is not None:
+            inv = json.loads((p / "inventario.json").read_text())
+            rel = inv["relaciones"][0]; rel["estado"] = flecha[0]
+            por_id = {e["id"]: e["nombre"] for e in inv["elementos"]}
+            (p / "inventario.json").write_text(json.dumps(inv, ensure_ascii=False))
+            a_, b_ = por_id[rel["desde"]], por_id[rel["hacia"]]
+            modelo = {"model": {"softwareSystems": [
+                {"id": "1", "name": a_, "relationships": [{"sourceId": "1", "destinationId": "2", "tags": "Relationship" + flecha[1]}]},
+                {"id": "2", "name": b_}]}}
+            (p / "diagramas" / "workspace.json").write_text(json.dumps(modelo, ensure_ascii=False))
+        return correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    for nombre, seccion, archivos, falla in (
+            ("p11-mostrada", "![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg",), False),
+            ("p11-solo-enlace", "[imagen](diagramas/v.svg)", ("v.svg",), True),
+            ("p11-ruta-suelta", "Vista (`diagramas/v.svg`).", ("v.svg",), True),
+            ("p11-varias", "[svg](diagramas/v.svg), [png](diagramas/v.png)", ("v.svg", "v.png"), False),
+            ("p11-formato", "[fuente editable](diagramas/v.drawio)", ("v.drawio",), False),
+            ("p11-mermaid", "```mermaid\nflowchart LR\n```", (), False),
+            ("p11-clicable", "[![v](diagramas/v.svg)](diagramas/v.svg)", ("v.svg",), False),
+            ("p11-html", "<img src=\"diagramas/v.svg\" alt=v> [imagen](diagramas/v.svg)", ("v.svg",), False),
+            ("p11-ancla", "![v](diagramas/v.svg#x) [imagen](diagramas/v.svg#y)", ("v.svg",), False),
+            ("p11-referencia", "[imagen][r]\n\n[r]: diagramas/v.svg", ("v.svg",), True),
+            ("p11-con-espacio", "[imagen](<diagramas/a b.svg>)", ("a b.svg",), True),
+            ("p11-comentada", "<!-- ![v](diagramas/v.svg) --> [imagen](diagramas/v.svg)", ("v.svg",), True),
+            ("p11-como-codigo", "`![v](diagramas/v.svg)` [imagen](diagramas/v.svg)", ("v.svg",), True),
+            ("p11-comodin", "Los `*.svg` se generan. ![v](diagramas/v.svg)", ("v.svg",), False),
+            ("p11-dos-modelos", "[imagen](diagramas/a/v.svg)", ("a/v.svg", "b/v.svg"), True),
+            ("p11-solo-carpeta", "Las vistas están en diagramas/puml/.", ("v.svg",), True),
+            ("p11-solo-fuente", "[fuente](diagramas/workspace.dsl)", ("v.svg", "workspace.dsl"), True),
+            ("p11-otra-capa", "El diagrama de contenedores (L2) muestra lo mismo.", ("v.svg",), False)):
+        r = con_diagrama(nombre, seccion, archivos)
+        caso(f"P11: {nombre} {'FALLA' if falla else 'pasa'}", ("P11" in r.stdout) == falla and r.returncode == int(falla), r.stdout[-300:])
+    for nombre, estado, marca, falla in (
+            ("p12-sin-marca", "propuesto", "", True), ("p12-marcada", "propuesto", ",Propuesto", False),
+            ("p12-marca-de-mas", "verificado", ",Por confirmar", True), ("p12-marca-cruzada", "por confirmar", ",Propuesto", True),
+            ("p12-verificada", "verificado", "", False), ("p12-inferida-con-marca", "inferido", ",Por confirmar", False)):
+        r = con_diagrama(nombre, "No hay diagrama: prueba.", (), (estado, marca))
+        caso(f"P12: {nombre} {'FALLA' if falla else 'pasa'}", ("FAIL P12" in r.stdout) == falla and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
+
+    for nombre, modelo, falla, aviso in (
+            ("p12-ilegible", "{", True, "not a readable"), ("p12-forma", "[]", True, "not a readable"),
+            ("p12-sin-exportar", None, False, "no exported workspace.json")):
+        p = tmp / nombre; shutil.copytree(base_es, p); (p / "diagramas").mkdir(exist_ok=True)
+        (p / "workspace.json").unlink()
+        if modelo is None:
+            (p / "diagramas" / "workspace.dsl").write_text("workspace {}")
+        else:
+            (p / "diagramas" / "workspace.json").write_text(modelo)
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P12: {nombre}", aviso in r.stdout and r.returncode == int(falla) and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
+    homonimo = tmp / "p12-homonimo"
+    con_diagrama("p12-homonimo", "No hay diagrama: prueba.", (), ("propuesto", ""))
+    inv = json.loads((homonimo / "inventario.json").read_text())
+    destino_ = next(e for e in inv["elementos"] if e["id"] == inv["relaciones"][0]["hacia"])
+    inv["elementos"].append({**destino_, "id": "L5-homonimo"})
+    (homonimo / "inventario.json").write_text(json.dumps(inv, ensure_ascii=False))
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(homonimo)])
+    caso("P12: un nombre repetido en el inventario no oculta la flecha", "FAIL P12" in r.stdout, r.stdout[-300:])
+
+    def modelo_con(nombre, donde, nombres, ids=None):
+        con_diagrama(nombre, "No hay diagrama: prueba.", (), ("propuesto", ""))
+        p = tmp / nombre
+        modelo = json.loads((p / "diagramas" / "workspace.json").read_text())
+        for i, e in enumerate(modelo["model"]["softwareSystems"]):
+            if nombres:
+                e["name"] = nombres[i]
+            if ids:
+                e["properties"] = {"stratamap.id": ids[i]}
+        (p / "diagramas" / "workspace.json").unlink()
+        (p / "workspace.json").unlink()
+        (p / donde).mkdir(exist_ok=True)
+        (p / donde / "workspace.json").write_text(json.dumps(modelo, ensure_ascii=False))
+        return correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    r = modelo_con("p12-otra-carpeta", "dibujos", None)
+    caso("P12: revisa un workspace.json guardado en otra carpeta", "FAIL P12" in r.stdout, r.stdout[-300:])
+    rel_ = json.loads((base_es / "inventario.json").read_text())["relaciones"][0]
+    r = modelo_con("p12-por-id", "diagramas", ["Uno", "Dos"], [rel_["desde"], rel_["hacia"]])
+    caso("P12: empareja por la propiedad stratamap.id", "FAIL P12" in r.stdout, r.stdout[-300:])
+    r = modelo_con("p12-inyeccion", "diagramas", ["x\n::error::FAKE##vso[y]\x1b", "Dos"])
+    caso("un nombre del modelo no puede abrir una línea ni un comando de CI", "\n::error" not in r.stdout and "##vso" not in r.stdout and "\x1b" not in r.stdout and "WARN P12" in r.stdout, r.stdout[-300:])
 
     # P08 and P09: counts in the text, and a platform's integration section
     cuenta = tmp / "cuenta"; shutil.copytree(RAIZ / "desarrollo/fixtures/demo-biblioteca-es", cuenta)

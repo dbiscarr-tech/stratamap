@@ -18,7 +18,7 @@ Document status: draft · Reviewed: YYYY-MM-DD by <person or agent> · Commit: `
 |---|---|---|---|---|---|
 
 ## 5. Diagrams
-<Link to the source and to the SVG, with one line on what it shows and its legend in text. If there is no diagram, one line with the reason.>
+<The image, shown: ![What it is](diagrams/...svg), with links to the source and to the file, one line on what it shows and its legend in text. A link is enough only if the format cannot be shown or the view has several versions of the image. If there is no diagram, one line with the reason.>
 
 ## 6. Gaps and unconfirmed
 - <What is missing, who can confirm it and what happens if it is assumed wrongly.>
