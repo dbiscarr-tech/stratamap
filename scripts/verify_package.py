@@ -232,6 +232,71 @@ if fuente:
                 escribir(f, lambda texto: patron.sub(lambda m: unicas[m.group(1)], texto))
         print(f"P06: {len(movidas)} citation(s) relocated; review the diff before keeping it")
 
+# P11: section 5 shows its diagrams. An image that Markdown renders is embedded; a format it cannot render, or a view
+# with several images, stays as a link. A diagram path written without a link is never enough.
+MOSTRABLES = {".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp"}
+IMAGENES = MOSTRABLES | {".pdf", ".vsdx"}
+ENLACE = re.compile(r"(!?)\[(?:[^\[\]]|\[[^\]]*\])*\]\(\s*<?([^)>#\s]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+
+def vista(ruta):
+    return ruta.stem.lower().removeprefix("structurizr-")
+
+versiones = {}
+CARPETAS = [c for c in (d / "diagrams", d / "diagramas") if c.is_dir()]
+for g in [*d.glob("*"), *(x for c in CARPETAS for x in c.rglob("*"))]:
+    if g.suffix.lower() in IMAGENES and not vista(g).endswith("-key"):
+        versiones.setdefault(vista(g), set()).add(g.resolve())
+for f in capas_md.values():
+    m = re.search(r"^## (?:\d+\. )?(?:Diagrams|Diagramas)[ \t]*$(.*?)(?=^## |\Z)", f.read_text(), re.M | re.S)
+    if not m:
+        continue
+    seccion = re.sub(r"^(```|~~~).*?^\1", "", m.group(1), flags=re.M | re.S)  # Mermaid blocks are already shown
+    enlaces = ENLACE.findall(seccion)
+    sueltas = ENLACE.sub("", seccion)
+    for ruta in re.findall(r"`([^`\s]+\.(?:dsl|svg|png|jpe?g|gif|webp|drawio|mmd|puml|pdf|vsdx))`", sueltas, re.I):
+        fail("P11", f"{f.name}: diagram cited without a link: {ruta}")
+    mostradas = {(f.parent / r).resolve() for marca, r in enlaces if marca}
+    for marca, ruta in enlaces:
+        destino = (f.parent / ruta).resolve()
+        if marca or destino.suffix.lower() not in MOSTRABLES or not destino.is_file():
+            continue
+        if destino not in mostradas and len(versiones.get(vista(destino), ())) <= 1:
+            fail("P11", f"{f.name}: image linked but not shown: {ruta}")
+
+# P12: an arrow says the same as the inventory: «unconfirmed» and «proposed» relations carry that tag in the diagram.
+# A diagram element is matched by the property «stratamap.id», or else by having the inventory name.
+MARCAS = {"unconfirmed": {"Unconfirmed", "Por confirmar"}, "proposed": {"Proposed", "Propuesto"}}
+por_nombre = {e.get("name"): e["id"] for e in inv["elements"]}
+estados_par = {}
+for r in inv["relations"]:
+    estados_par.setdefault((r["from"], r["to"]), set()).add(r.get("status"))
+for w in sorted([*d.glob("workspace.json"), *(x for c in CARPETAS for x in c.rglob("workspace.json"))]):
+    modelo = json.loads(w.read_text()).get("model", {})
+    nodos, flechas = {}, []
+    pendientes = [e for k in ("people", "softwareSystems", "customElements") for e in modelo.get(k, [])]
+    while pendientes:
+        e = pendientes.pop()
+        nodos[e["id"]] = (e.get("name"), (e.get("properties") or {}).get("stratamap.id") or por_nombre.get(e.get("name")))
+        flechas += e.get("relationships", [])
+        pendientes += e.get("containers", []) + e.get("components", [])
+    sin_par = []
+    for r in flechas:
+        if r.get("linkedRelationshipId") or r["sourceId"] not in nodos or r["destinationId"] not in nodos:
+            continue  # implied by another arrow, or an end that is not a software element
+        (a, ida), (b, idb) = nodos[r["sourceId"]], nodos[r["destinationId"]]
+        estados = estados_par.get((ida, idb))
+        if not estados:
+            sin_par.append(f"{a} → {b}")
+            continue
+        puestas = set((r.get("tags") or "").split(","))
+        tienen = {s for s, marcas in MARCAS.items() if marcas & puestas}
+        esperadas = estados if estados <= set(MARCAS) else set()
+        de_mas = set() if "inferred" in estados else tienen - estados  # a dashed arrow for an inferred fact is only cautious
+        if (esperadas and not tienen & esperadas) or de_mas:
+            fail("P12", f"{w.parent.name}/{w.name}: the arrow {a} → {b} does not show the state of the inventory ({', '.join(sorted(map(str, estados)))})")
+    if sin_par:
+        print(f"WARN P12 {len(sin_par)} arrow(s) with no relation in the inventory, state not checked: {'; '.join(sorted(sin_par))}")
+
 # P07 (warning only): readable tables. More than 6 columns or a cell over 260 characters means the table
 # should be split or the detail moved to a paragraph (style guide, "Tablas").
 avisos = 0

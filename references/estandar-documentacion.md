@@ -67,7 +67,7 @@ Always the same order, so the reader knows where to look:
 | 2 | Summary | Up to 5 bullet points with what a reader in a hurry must know |
 | 3 | Inventory | Table: ID, name, type, technology and version, status, evidence |
 | 4 | Relations and flows | Table: source, destination, what it does, protocol or port, status, evidence |
-| 5 | Diagrams | Link to the source and to the SVG, with one line on what it shows and its legend in text (not as an image). If there is no diagram, one line with the reason |
+| 5 | Diagrams | **The image, shown** (`![…](…)`), with links to the source and to the file, one line on what it shows and its legend in text (not as an image). If the format cannot be shown (anything but SVG, PNG, JPG, GIF, WebP) or the view has several versions of the image, a link is enough. A Mermaid block in the document is already shown. If there is no diagram, one line with the reason |
 | 6 | Gaps and unconfirmed | What is missing, who can confirm it and what happens if it is assumed wrongly |
 | 7 | Risks | Only with `manual`, and with the reference to the findings document |
 | 8 | Traceability footer | As in rule 7 |
@@ -146,6 +146,8 @@ Automatic, before reviewing the content (`scripts/verify_package.py <package> --
 8. The counts in the text match the inventory: the README totals (P08, failure) and the rows of each layer's table against the elements of that layer in `inventory.json` (P08, warning).
 9. If the sheet says it is a **platform**, L3 has the section "How to integrate an external application" (P09, failure).
 10. Each element of type `container` carries the `runs_on` field in the inventory (where it runs: VM, managed service, container), and the L2 container table shows the "Runs on" column instead of the type (P10, warning).
+11. Section 5 shows its diagrams (P11, failure): no diagram path is written without a link, and a linked image is also embedded unless its format cannot be shown or the view has several versions.
+12. An arrow of the diagram says the same as the inventory (P12, failure): an `unconfirmed` or `proposed` relation carries that tag, and a `verified` one carries neither (an `inferred` one may). Elements are matched by the property `stratamap.id` or by their inventory name; arrows with no relation in the inventory are listed as a warning.
 
 Then, by hand or with a separate verification pass: each statement against the system, with the table of corrections.
 

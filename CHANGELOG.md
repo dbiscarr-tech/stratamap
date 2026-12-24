@@ -2,6 +2,13 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.3.0 · 2026-12-24 · diagrams are shown and arrows carry their state
+- Section 5 of a layer shows the image. A link is enough only for a format that Markdown cannot show or for a view with several versions of the image.
+- New check P11 (failure): a diagram path without a link, or a single image that is linked but not shown.
+- New check P12 (failure): an `unconfirmed` or `proposed` relation of the inventory is drawn without its tag, or an arrow is tagged and the inventory says `verified` or the other state.
+- **A package that passed with 1.2.1 can fail now.** To fix it: embed the images in section 5 and add the tag to the arrows in `workspace.dsl`, then export again.
+- The package format does not change.
+
 ## 1.2.1 · 2026-12-23 · command evidence and dash ranges
 - A `verified` item may rest on a command and its date (`az vm show, 2026-12-20`), as the standard already showed (P06).
 - A range written with an en or em dash (`app.py:2–3`) is read as a range. Before, only its first line was read, and `--repair` could corrupt the inventory.
