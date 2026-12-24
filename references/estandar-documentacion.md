@@ -147,7 +147,7 @@ Automatic, before reviewing the content (`scripts/verify_package.py <package> --
 9. If the sheet says it is a **platform**, L3 has the section "How to integrate an external application" (P09, failure).
 10. Each element of type `container` carries the `runs_on` field in the inventory (where it runs: VM, managed service, container), and the L2 container table shows the "Runs on" column instead of the type (P10, warning).
 11. Section 5 shows its diagrams (P11, failure): no diagram path is written without a link, a section that names the diagram folder or source shows or links an image when there is one, and a linked image is also embedded unless its format cannot be shown or the view has several versions.
-12. An arrow of the diagram says the same as the inventory (P12, failure): an `unconfirmed` or `proposed` relation carries that tag, and a `verified` one carries neither (an `inferred` one may). Elements are matched by the property `stratamap.id` or by their inventory name, and a container with no relation of its own takes the one of its system; arrows with no relation in the inventory are listed as a warning.
+12. An arrow of the diagram says the same as the inventory (P12, failure): an `unconfirmed` or `proposed` relation carries that tag, and a `verified` one carries neither (an `inferred` one may). Elements are matched by the property `stratamap.id` or by their inventory name, and a container with no relation of its own takes the one of its system (then only a missing tag fails); arrows with no relation in the inventory are listed as a warning.
 
 Then, by hand or with a separate verification pass: each statement against the system, with the table of corrections.
 

@@ -19,7 +19,8 @@ P11 reads section 5 only: a diagram that is never mentioned there is not noticed
 image extension (a `.pdf` beside the `.svg`) counts as another version, so a link is enough.
 P12 compares each exported workspace.json (not the .dsl, so a stale export passes); an arrow whose ends are not found
 in the inventory (nor for what contains them) only warns (renaming an end is enough), `stratamap.id` is trusted even if it
-names another element, an arrow matched through its system is only asked for a missing tag,
+names another element, an arrow matched through its system is only asked for a missing tag, at equal distance only the relation found from the
+source end is read (the one on the target end is ignored),
 and relations of the same pair are not told apart.
 Exit code 1 if any check fails. Standard library only.
 """

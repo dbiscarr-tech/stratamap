@@ -182,6 +182,25 @@ with tempfile.TemporaryDirectory() as tmp:
         r = contenedor(nombre, estado, marca, propio)
         caso(f"P12: {nombre} {'FALLA' if falla else 'pasa'}", ("FAIL P12" in r.stdout) == falla and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
 
+    for nombre, donde in (("p12-contenedor-destino", "destino"), ("p12-componente", "componente")):
+        con_diagrama(nombre, "No hay diagrama: prueba.", (), ("propuesto", ""))
+        p = tmp / nombre
+        inv = json.loads((p / "inventario.json").read_text())
+        por_id = {e["id"]: e["nombre"] for e in inv["elementos"]}
+        a_, b_ = por_id[inv["relaciones"][0]["desde"]], por_id[inv["relaciones"][0]["hacia"]]
+        flecha = {"sourceId": "1", "destinationId": "3", "tags": "Relationship"}
+        interno = {"id": "3", "name": "Interno"}
+        origen, destino_ = {"id": "1", "name": a_}, {"id": "2", "name": b_, "containers": [interno]}
+        if donde == "componente":
+            flecha = {"sourceId": "4", "destinationId": "2", "tags": "Relationship"}
+            origen["containers"] = [{"id": "3", "name": "Interno", "components": [{"id": "4", "name": "Pieza", "relationships": [flecha]}]}]
+            destino_ = {"id": "2", "name": b_}
+        else:
+            origen["relationships"] = [flecha]
+        (p / "diagramas" / "workspace.json").write_text(json.dumps({"model": {"softwareSystems": [origen, destino_]}}, ensure_ascii=False))
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P12: {nombre} FALLA", "FAIL P12" in r.stdout and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
+
     # P08 and P09: counts in the text, and a platform's integration section
     cuenta = tmp / "cuenta"; shutil.copytree(RAIZ / "desarrollo/fixtures/demo-biblioteca-es", cuenta)
     rd = cuenta / "README.md"; t = rd.read_text()
