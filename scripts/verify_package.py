@@ -15,14 +15,21 @@ command is not run, and any text of two words or more followed by a past date is
 read as a file citation and fails (write the port apart, `-p 5432`); --repair also rewrites a citation in a document that is not in
 the inventory, or that the inventory also uses with another path form (`./app.py`), so review its diff; new code that nobody
 documented, or a change of behavior that keeps the anchored text, is not detected.
-P11 reads section 5 only: a diagram that is never cited there, or cited as a folder or without backticks, is not noticed.
-P12 compares the exported workspace.json (not the .dsl, so a stale export passes) of the package root and of diagrams/;
-an arrow whose ends are not found in the inventory only warns, and relations of the same pair are not told apart.
+P11 reads section 5 only: a diagram that is never mentioned there is not noticed, and any file with the same name and an
+image extension (a `.pdf` beside the `.svg`) counts as another version, so a link is enough.
+P12 compares each exported workspace.json (not the .dsl, so a stale export passes); an arrow whose ends are not found
+in the inventory only warns (renaming an end is enough), `stratamap.id` is trusted even if it names another element,
+and relations of the same pair are not told apart.
 Exit code 1 if any check fails. Standard library only.
 """
 import datetime, json, re, sys
 from pathlib import Path
 from urllib.parse import unquote
+
+def decir(mensaje):
+    """Print one line: names come from the package, so they must not start a CI logging command."""
+    limpio = "".join(c if c.isprintable() else repr(c)[1:-1] for c in str(mensaje))
+    print(limpio.replace("##", "# #"))
 
 args = sys.argv[1:]
 fuente = None
@@ -62,7 +69,7 @@ SECCIONES = [("Purpose and scope", "Propósito y alcance"), ("Summary", "Resumen
 fallos = []
 
 def fail(regla, msg):
-    fallos.append(f"FAIL {regla} {msg}"); print(fallos[-1])
+    fallos.append(f"FAIL {regla} {msg}"); decir(fallos[-1])
 
 # P1: README.md and the inventory exist; layers marked «yes»/«sí» as done have their file, «no» ones do not.
 readme = d / "README.md"
@@ -184,12 +191,12 @@ if fuente:
                 if len(donde) == 1 and re.match(r"\s*[-–—]\s*\d", ev[m.end():]):
                     # «file:8 – 9»: rewriting the first number would corrupt what reads as a range
                     quietas.add(cita)
-                    print(f"WARN P06 {cita}: «{ancla.group(1)}» is now on line {donde[0]}; not relocated because a dash and a number follow, review by hand")
+                    decir(f"WARN P06 {cita}: «{ancla.group(1)}» is now on line {donde[0]}; not relocated because a dash and a number follow, review by hand")
                 elif len(donde) == 1:
                     nueva = f"{escrita}:{donde[0]}"
                     movidas.setdefault(cita, set()).add(nueva)
                     cambios.append((m.end() - len(cita), m.end(), nueva))
-                    print(f"WARN P06 {cita}: «{ancla.group(1)}» is now on line {donde[0]}")
+                    decir(f"WARN P06 {cita}: «{ancla.group(1)}» is now on line {donde[0]}")
                 elif fin > len(lineas):
                     quietas.add(cita)
                     fail("P06", f"{cita}: the file has only {len(lineas)} lines")
@@ -200,9 +207,9 @@ if fuente:
                 for a, b, nueva in reversed(cambios):
                     ev = ev[:a] + nueva + ev[b:]
                 reemplazos[evidencia[k]] = ev
-    print(f"P06: {n} file:line reference(s) checked")
+    decir(f"P06: {n} file:line reference(s) checked")
     if solo_comando:
-        print(f"NOTE P06: {len(solo_comando)} verified item(s) rest only on commands, which are not run: {', '.join(solo_comando)}")
+        decir(f"NOTE P06: {len(solo_comando)} verified item(s) rest only on commands, which are not run: {', '.join(solo_comando)}")
     if reparar and movidas:
         destinos = [inv_path, readme, *capas_md.values()]
         fuera = [f.name for f in destinos if not f.resolve().is_relative_to(d)]
@@ -228,13 +235,13 @@ if fuente:
         unicas = {a: next(iter(b)) for a, b in movidas.items() if len(b) == 1 and a not in quietas}
         for a, b in movidas.items():
             if a not in unicas:
-                print(f"WARN P06 {a}: not changed in the documents because it has other uses ({', '.join(sorted(b))}); review by hand")
+                decir(f"WARN P06 {a}: not changed in the documents because it has other uses ({', '.join(sorted(b))}); review by hand")
         if unicas:
             # one pass, so that 8→10 and 10→12 do not chain
             patron = re.compile(r"(?<![\w./@+-])(" + "|".join(map(re.escape, sorted(unicas, key=len, reverse=True))) + r")(?!\d|,\d|[ \t]*[-–—][ \t]*\d)")
             for f in [readme, *capas_md.values()]:
                 escribir(f, lambda texto: patron.sub(lambda m: unicas[m.group(1)], texto))
-        print(f"P06: {len(movidas)} citation(s) relocated; review the diff before keeping it")
+        decir(f"P06: {len(movidas)} citation(s) relocated; review the diff before keeping it")
 
 # P11: section 5 shows its diagrams. An image that Markdown renders is embedded; a format it cannot render, or a view
 # with several images, stays as a link. A diagram path written without a link is never enough.
@@ -282,6 +289,11 @@ for f in capas_md.values():
     sueltas = ENLACE.sub("", IMAGEN.sub("", seccion))
     for ruta in re.findall(r"`([^`\s*?<>{}]+\.(?:dsl|svg|png|jpe?g|gif|webp|drawio|mmd|puml|pdf|vsdx))`", sueltas, re.I):
         fail("P11", f"{f.name}: diagram cited without a link: {ruta}")
+    enlazada = any((destino(f, r) or Path()).suffix.lower() in IMAGENES | {".drawio"} for r in enlaces)
+    nombra = re.search(r"(?:diagrams|diagramas)/|\.dsl\b", seccion)
+    hay_imagen = any(g.suffix.lower() in MOSTRABLES for rutas in versiones.values() for g in rutas)
+    if nombra and hay_imagen and not mostradas and not enlazada and not re.search(r"^[ \t]*(?:```|~~~)[ \t]*mermaid", m.group(1), re.M):
+        fail("P11", f"{f.name}: section 5 names the diagrams and shows none")
     for ruta in enlaces:
         a_donde = destino(f, ruta)
         if a_donde is None or a_donde.suffix.lower() not in MOSTRABLES or not a_donde.is_file():
@@ -315,9 +327,9 @@ def leer_modelo(w):
         salida.append((nodos[r["sourceId"]], nodos[r["destinationId"]], set((r.get("tags") or "").split(","))))
     return salida
 
-modelos = sorted([*d.glob("workspace.json"), *(x for c in CARPETAS for x in c.rglob("workspace.json"))])
-if not modelos and any([*d.glob("workspace.dsl"), *(x for c in CARPETAS for x in c.rglob("workspace.dsl"))]):
-    print("WARN P12 there is a workspace.dsl and no exported workspace.json: arrow states were not checked")
+modelos = sorted(d.rglob("workspace.json"))  # wherever it is kept, as the export step does
+if not modelos and any(d.rglob("workspace.dsl")):
+    decir("WARN P12 there is a workspace.dsl and no exported workspace.json: arrow states were not checked")
 for w in modelos:
     try:
         flechas = leer_modelo(w)
@@ -336,7 +348,7 @@ for w in modelos:
         if (esperadas and not tienen & esperadas) or de_mas:
             fail("P12", f"{w.parent.name}/{w.name}: the arrow {a} → {b} does not show the state of the inventory ({', '.join(sorted(map(str, estados)))})")
     if sin_par:
-        print(f"WARN P12 {len(sin_par)} arrow(s) with no relation in the inventory, state not checked: {'; '.join(sorted(map(str, sin_par)))}")
+        decir(f"WARN P12 {len(sin_par)} arrow(s) with no relation in the inventory, state not checked: {'; '.join(sorted(map(str, sin_par)))}")
 
 # P07 (warning only): readable tables. More than 6 columns or a cell over 260 characters means the table
 # should be split or the detail moved to a paragraph (style guide, "Tablas").
@@ -350,13 +362,13 @@ for f in [readme, *capas_md.values()]:
         if bloque:
             cols = bloque[0][1].count("|") - 1
             if cols > 6:
-                avisos += 1; print(f"WARN P07 {f.name}:{bloque[0][0]}: table of {cols} columns (maximum 6)")
+                avisos += 1; decir(f"WARN P07 {f.name}:{bloque[0][0]}: table of {cols} columns (maximum 6)")
             for m, l in bloque:
                 celdas = [c for c in l.strip("|").split("|")]
                 if any(len(c) > 260 for c in celdas):
-                    avisos += 1; print(f"WARN P07 {f.name}:{m}: cell over 260 characters; move the detail to a paragraph"); break
+                    avisos += 1; decir(f"WARN P07 {f.name}:{m}: cell over 260 characters; move the detail to a paragraph"); break
             bloque = []
-print(f"P07: {avisos} table warning(s)")
+decir(f"P07: {avisos} table warning(s)")
 
 # P08: the counts stated in the text match the inventory (README totals; rows of each layer's inventory section).
 m = re.search(r"\((\d+) (?:elementos|elements), (\d+) (?:relaciones|relations)\)", readme.read_text())
@@ -368,7 +380,7 @@ for capa, f in sorted(capas_md.items()):
     if sec:
         filas = len(re.findall(rf"^\| {capa}-", sec.group(1), re.M))
         reales = len([i for i in ids if i.startswith(capa + "-")])
-        if filas != reales: print(f"WARN P08 {f.name}: the document's inventory has {filas} rows and the JSON {reales} elements of {capa} (the missing ones must appear in another section)")
+        if filas != reales: decir(f"WARN P08 {f.name}: the document's inventory has {filas} rows and the JSON {reales} elements of {capa} (the missing ones must appear in another section)")
 
 # P09: a platform must explain how an outside application plugs into it (what matters most to the people who will use it).
 tipo = re.search(r"^(?:Tipo de sistema|System type): (.+)$", readme.read_text(), re.M)
@@ -381,10 +393,10 @@ if tipo and any(p in tipo.group(1).lower() for p in ("plataforma", "platform")):
 # P10 (warning only): every container says where it runs, both in the inventory (`runs_on`) and in the L2 table.
 sin_donde = [e["id"] for e in inv["elements"] if e.get("type") == "container" and not e.get("runs_on")]
 if sin_donde and "L2" in capas_md:
-    print(f"WARN P10: containers without «runs on» in the inventory: {', '.join(sin_donde)}")
+    decir(f"WARN P10: containers without «runs on» in the inventory: {', '.join(sin_donde)}")
 elif "L2" in capas_md and any(e.get("type") == "container" for e in inv["elements"]) and not any(c in capas_md["L2"].read_text() for c in ("Dónde corre", "Runs on")):
-    print("WARN P10: the L2 container table has no «Runs on» column (or «Dónde corre»)")
+    decir("WARN P10: the L2 container table has no «Runs on» column (or «Dónde corre»)")
 
-print(f"{d.name}: {len(ids)} elements, {len(inv['relations'])} relations, {len(capas_md)} layers")
-print("OK" if not fallos else f"{len(fallos)} check(s) failed")
+decir(f"{d.name}: {len(ids)} elements, {len(inv['relations'])} relations, {len(capas_md)} layers")
+decir("OK" if not fallos else f"{len(fallos)} check(s) failed")
 sys.exit(1 if fallos else 0)

@@ -4,7 +4,7 @@ Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor
 
 ## 1.3.0 · 2026-12-24 · diagrams are shown and arrows carry their state
 - Section 5 of a layer shows the image. A link is enough only for a format that Markdown cannot show or for a view with several versions of the image.
-- New check P11 (failure): a diagram path without a link, or a single image that is linked but not shown.
+- New check P11 (failure): a diagram path without a link, a section that only names the folder or the source while an image exists, or a single image that is linked but not shown.
 - New check P12 (failure): an `unconfirmed` or `proposed` relation of the inventory is drawn without its tag, or an arrow is tagged and the inventory says `verified` or the other state.
 - **A package that passed with 1.2.1 can fail now.** To fix it: embed the images in section 5 and add the tag to the arrows in `workspace.dsl`, then export again.
 - The package format does not change.

@@ -104,7 +104,10 @@ with tempfile.TemporaryDirectory() as tmp:
             ("p11-comentada", "<!-- ![v](diagramas/v.svg) --> [imagen](diagramas/v.svg)", ("v.svg",), True),
             ("p11-como-codigo", "`![v](diagramas/v.svg)` [imagen](diagramas/v.svg)", ("v.svg",), True),
             ("p11-comodin", "Los `*.svg` se generan. ![v](diagramas/v.svg)", ("v.svg",), False),
-            ("p11-dos-modelos", "[imagen](diagramas/a/v.svg)", ("a/v.svg", "b/v.svg"), True)):
+            ("p11-dos-modelos", "[imagen](diagramas/a/v.svg)", ("a/v.svg", "b/v.svg"), True),
+            ("p11-solo-carpeta", "Las vistas están en diagramas/puml/.", ("v.svg",), True),
+            ("p11-solo-fuente", "[fuente](diagramas/workspace.dsl)", ("v.svg", "workspace.dsl"), True),
+            ("p11-otra-capa", "El diagrama de contenedores (L2) muestra lo mismo.", ("v.svg",), False)):
         r = con_diagrama(nombre, seccion, archivos)
         caso(f"P11: {nombre} {'FALLA' if falla else 'pasa'}", ("P11" in r.stdout) == falla and r.returncode == int(falla), r.stdout[-300:])
     for nombre, estado, marca, falla in (
@@ -133,6 +136,28 @@ with tempfile.TemporaryDirectory() as tmp:
     (homonimo / "inventario.json").write_text(json.dumps(inv, ensure_ascii=False))
     r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(homonimo)])
     caso("P12: un nombre repetido en el inventario no oculta la flecha", "FAIL P12" in r.stdout, r.stdout[-300:])
+
+    def modelo_con(nombre, donde, nombres, ids=None):
+        con_diagrama(nombre, "No hay diagrama: prueba.", (), ("propuesto", ""))
+        p = tmp / nombre
+        modelo = json.loads((p / "diagramas" / "workspace.json").read_text())
+        for i, e in enumerate(modelo["model"]["softwareSystems"]):
+            if nombres:
+                e["name"] = nombres[i]
+            if ids:
+                e["properties"] = {"stratamap.id": ids[i]}
+        (p / "diagramas" / "workspace.json").unlink()
+        (p / "workspace.json").unlink()
+        (p / donde).mkdir(exist_ok=True)
+        (p / donde / "workspace.json").write_text(json.dumps(modelo, ensure_ascii=False))
+        return correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    r = modelo_con("p12-otra-carpeta", "dibujos", None)
+    caso("P12: revisa un workspace.json guardado en otra carpeta", "FAIL P12" in r.stdout, r.stdout[-300:])
+    rel_ = json.loads((base_es / "inventario.json").read_text())["relaciones"][0]
+    r = modelo_con("p12-por-id", "diagramas", ["Uno", "Dos"], [rel_["desde"], rel_["hacia"]])
+    caso("P12: empareja por la propiedad stratamap.id", "FAIL P12" in r.stdout, r.stdout[-300:])
+    r = modelo_con("p12-inyeccion", "diagramas", ["x\n::error::FAKE##vso[y]\x1b", "Dos"])
+    caso("un nombre del modelo no puede abrir una línea ni un comando de CI", "\n::error" not in r.stdout and "##vso" not in r.stdout and "\x1b" not in r.stdout and "WARN P12" in r.stdout, r.stdout[-300:])
 
     # P08 and P09: counts in the text, and a platform's integration section
     cuenta = tmp / "cuenta"; shutil.copytree(RAIZ / "desarrollo/fixtures/demo-biblioteca-es", cuenta)
