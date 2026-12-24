@@ -156,8 +156,31 @@ with tempfile.TemporaryDirectory() as tmp:
     rel_ = json.loads((base_es / "inventario.json").read_text())["relaciones"][0]
     r = modelo_con("p12-por-id", "diagramas", ["Uno", "Dos"], [rel_["desde"], rel_["hacia"]])
     caso("P12: empareja por la propiedad stratamap.id", "FAIL P12" in r.stdout, r.stdout[-300:])
-    r = modelo_con("p12-inyeccion", "diagramas", ["x\n::error::FAKE##vso[y]\x1b", "Dos"])
+    r = modelo_con("p12-inyeccion", "diagramas", ["x\n::error::FAKE##vso[y]###vso[z]\x1b", "Dos"])
     caso("un nombre del modelo no puede abrir una línea ni un comando de CI", "\n::error" not in r.stdout and "##vso" not in r.stdout and "\x1b" not in r.stdout and "WARN P12" in r.stdout, r.stdout[-300:])
+
+    def contenedor(nombre, estado, marca, propio=None):
+        con_diagrama(nombre, "No hay diagrama: prueba.", (), (estado, ""))
+        p = tmp / nombre
+        inv = json.loads((p / "inventario.json").read_text())
+        rel = inv["relaciones"][0]
+        por_id = {e["id"]: e["nombre"] for e in inv["elementos"]}
+        if propio:
+            inv["elementos"].append({"id": "L2-interno", "tipo": "contenedor", "nombre": "Interno", "estado": "verificado", "evidencia": ["a.py:1"]})
+            inv["relaciones"].append({"desde": "L2-interno", "hacia": rel["hacia"], "estado": propio, "evidencia": ["a.py:1"]})
+            (p / "inventario.json").write_text(json.dumps(inv, ensure_ascii=False))
+        modelo = {"model": {"softwareSystems": [
+            {"id": "1", "name": por_id[rel["desde"]], "containers": [
+                {"id": "3", "name": "Interno", "relationships": [{"sourceId": "3", "destinationId": "2", "tags": "Relationship" + marca}]}]},
+            {"id": "2", "name": por_id[rel["hacia"]]}]}}
+        (p / "diagramas" / "workspace.json").write_text(json.dumps(modelo, ensure_ascii=False))
+        return correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    for nombre, estado, marca, propio, falla in (
+            ("p12-contenedor-sin-marca", "propuesto", "", None, True), ("p12-contenedor-marcada", "propuesto", ",Propuesto", None, False),
+            ("p12-contenedor-prudente", "verificado", ",Por confirmar", None, False),
+            ("p12-contenedor-relacion-propia", "propuesto", "", "verificado", False)):
+        r = contenedor(nombre, estado, marca, propio)
+        caso(f"P12: {nombre} {'FALLA' if falla else 'pasa'}", ("FAIL P12" in r.stdout) == falla and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
 
     # P08 and P09: counts in the text, and a platform's integration section
     cuenta = tmp / "cuenta"; shutil.copytree(RAIZ / "desarrollo/fixtures/demo-biblioteca-es", cuenta)

@@ -2,6 +2,11 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.3.1 · 2026-12-24 · arrows of a container, and three «#» in a name
+- P12 checks an arrow that leaves or reaches a container when the inventory records the relation for its system. Before, it only warned. A package that passed with 1.3.0 can fail now: tag that arrow and export again.
+- A name with three or more `#` no longer prints two of them together.
+- The package format does not change.
+
 ## 1.3.0 · 2026-12-24 · diagrams are shown and arrows carry their state
 - Section 5 of a layer shows the image. A link is enough only for a format that Markdown cannot show or for a view with several versions of the image.
 - New check P11 (failure): a diagram path without a link, a section that only names the folder or the source while an image exists, or a single image that is linked but not shown.

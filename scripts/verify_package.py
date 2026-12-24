@@ -18,7 +18,8 @@ documented, or a change of behavior that keeps the anchored text, is not detecte
 P11 reads section 5 only: a diagram that is never mentioned there is not noticed, and any file with the same name and an
 image extension (a `.pdf` beside the `.svg`) counts as another version, so a link is enough.
 P12 compares each exported workspace.json (not the .dsl, so a stale export passes); an arrow whose ends are not found
-in the inventory only warns (renaming an end is enough), `stratamap.id` is trusted even if it names another element,
+in the inventory (nor for what contains them) only warns (renaming an end is enough), `stratamap.id` is trusted even if it
+names another element, an arrow matched through its system is only asked for a missing tag,
 and relations of the same pair are not told apart.
 Exit code 1 if any check fails. Standard library only.
 """
@@ -29,7 +30,7 @@ from urllib.parse import unquote
 def decir(mensaje):
     """Print one line: names come from the package, so they must not start a CI logging command."""
     limpio = "".join(c if c.isprintable() else repr(c)[1:-1] for c in str(mensaje))
-    print(limpio.replace("##", "# #"))
+    print(re.sub(r"#(?=#)", "# ", limpio))  # no two «#» in a row, however many there were
 
 args = sys.argv[1:]
 fuente = None
@@ -313,13 +314,14 @@ for r in inv["relations"]:
 def leer_modelo(w):
     modelo = json.loads(w.read_text()).get("model", {})
     nodos, flechas = {}, []
-    pendientes = [e for k in ("people", "softwareSystems", "customElements") for e in modelo.get(k, [])]
+    pendientes = [(e, []) for k in ("people", "softwareSystems", "customElements") for e in modelo.get(k, [])]
     while pendientes:
-        e = pendientes.pop()
+        e, padres = pendientes.pop()
         propio = (e.get("properties") or {}).get("stratamap.id")
-        nodos[e["id"]] = (e.get("name"), [propio] if propio else por_nombre.get(e.get("name"), []))
+        cadena = [[propio] if propio else por_nombre.get(e.get("name"), []), *padres]  # itself, then what contains it
+        nodos[e["id"]] = (e.get("name"), cadena)
         flechas += e.get("relationships", [])
-        pendientes += e.get("containers", []) + e.get("components", [])
+        pendientes += [(h, cadena) for h in e.get("containers", []) + e.get("components", [])]
     salida = []
     for r in flechas:
         if r.get("linkedRelationshipId") or r["sourceId"] not in nodos or r["destinationId"] not in nodos:
@@ -337,14 +339,22 @@ for w in modelos:
         fail("P12", f"{w.parent.name}/{w.name}: not a readable Structurizr model; export it again")
         continue
     sin_par = []
-    for (a, ids_a), (b, ids_b), puestas in flechas:
-        estados = set().union(*(estados_par.get((x, y), set()) for x in ids_a for y in ids_b))
+    for (a, cadena_a), (b, cadena_b), puestas in flechas:
+        # the nearest relation wins: an arrow of a container may be recorded in the inventory for its system
+        niveles = sorted(((i, j) for i in range(len(cadena_a)) for j in range(len(cadena_b))), key=lambda n: (sum(n), n))
+        estados, heredada = set(), False
+        for i, j in niveles:
+            estados = set().union(*(estados_par.get((x, y), set()) for x in cadena_a[i] for y in cadena_b[j]))
+            if estados:
+                heredada = i + j > 0
+                break
         if not estados:
             sin_par.append(f"{a} → {b}")
             continue
         tienen = {s for s, marcas in MARCAS.items() if marcas & puestas}
         esperadas = estados if estados <= set(MARCAS) else set()
-        de_mas = set() if "inferred" in estados else tienen - estados  # a dashed arrow for an inferred fact is only cautious
+        # more doubt than the inventory is only cautious for an inferred fact, or when the state is the system's, not this arrow's
+        de_mas = set() if heredada or "inferred" in estados else tienen - estados
         if (esperadas and not tienen & esperadas) or de_mas:
             fail("P12", f"{w.parent.name}/{w.name}: the arrow {a} → {b} does not show the state of the inventory ({', '.join(sorted(map(str, estados)))})")
     if sin_par:
