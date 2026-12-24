@@ -76,6 +76,7 @@ with tempfile.TemporaryDirectory() as tmp:
         capa.write_text(texto)
         (p / "diagramas").mkdir(exist_ok=True)
         for a in archivos:
+            (p / "diagramas" / a).parent.mkdir(exist_ok=True)
             (p / "diagramas" / a).write_text("<svg/>")
         if flecha is not None:
             inv = json.loads((p / "inventario.json").read_text())
@@ -94,7 +95,16 @@ with tempfile.TemporaryDirectory() as tmp:
             ("p11-ruta-suelta", "Vista (`diagramas/v.svg`).", ("v.svg",), True),
             ("p11-varias", "[svg](diagramas/v.svg), [png](diagramas/v.png)", ("v.svg", "v.png"), False),
             ("p11-formato", "[fuente editable](diagramas/v.drawio)", ("v.drawio",), False),
-            ("p11-mermaid", "```mermaid\nflowchart LR\n```", (), False)):
+            ("p11-mermaid", "```mermaid\nflowchart LR\n```", (), False),
+            ("p11-clicable", "[![v](diagramas/v.svg)](diagramas/v.svg)", ("v.svg",), False),
+            ("p11-html", "<img src=\"diagramas/v.svg\" alt=v> [imagen](diagramas/v.svg)", ("v.svg",), False),
+            ("p11-ancla", "![v](diagramas/v.svg#x) [imagen](diagramas/v.svg#y)", ("v.svg",), False),
+            ("p11-referencia", "[imagen][r]\n\n[r]: diagramas/v.svg", ("v.svg",), True),
+            ("p11-con-espacio", "[imagen](<diagramas/a b.svg>)", ("a b.svg",), True),
+            ("p11-comentada", "<!-- ![v](diagramas/v.svg) --> [imagen](diagramas/v.svg)", ("v.svg",), True),
+            ("p11-como-codigo", "`![v](diagramas/v.svg)` [imagen](diagramas/v.svg)", ("v.svg",), True),
+            ("p11-comodin", "Los `*.svg` se generan. ![v](diagramas/v.svg)", ("v.svg",), False),
+            ("p11-dos-modelos", "[imagen](diagramas/a/v.svg)", ("a/v.svg", "b/v.svg"), True)):
         r = con_diagrama(nombre, seccion, archivos)
         caso(f"P11: {nombre} {'FALLA' if falla else 'pasa'}", ("P11" in r.stdout) == falla and r.returncode == int(falla), r.stdout[-300:])
     for nombre, estado, marca, falla in (
@@ -103,6 +113,26 @@ with tempfile.TemporaryDirectory() as tmp:
             ("p12-verificada", "verificado", "", False), ("p12-inferida-con-marca", "inferido", ",Por confirmar", False)):
         r = con_diagrama(nombre, "No hay diagrama: prueba.", (), (estado, marca))
         caso(f"P12: {nombre} {'FALLA' if falla else 'pasa'}", ("FAIL P12" in r.stdout) == falla and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
+
+    for nombre, modelo, falla, aviso in (
+            ("p12-ilegible", "{", True, "not a readable"), ("p12-forma", "[]", True, "not a readable"),
+            ("p12-sin-exportar", None, False, "no exported workspace.json")):
+        p = tmp / nombre; shutil.copytree(base_es, p); (p / "diagramas").mkdir(exist_ok=True)
+        (p / "workspace.json").unlink()
+        if modelo is None:
+            (p / "diagramas" / "workspace.dsl").write_text("workspace {}")
+        else:
+            (p / "diagramas" / "workspace.json").write_text(modelo)
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P12: {nombre}", aviso in r.stdout and r.returncode == int(falla) and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
+    homonimo = tmp / "p12-homonimo"
+    con_diagrama("p12-homonimo", "No hay diagrama: prueba.", (), ("propuesto", ""))
+    inv = json.loads((homonimo / "inventario.json").read_text())
+    destino_ = next(e for e in inv["elementos"] if e["id"] == inv["relaciones"][0]["hacia"])
+    inv["elementos"].append({**destino_, "id": "L5-homonimo"})
+    (homonimo / "inventario.json").write_text(json.dumps(inv, ensure_ascii=False))
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(homonimo)])
+    caso("P12: un nombre repetido en el inventario no oculta la flecha", "FAIL P12" in r.stdout, r.stdout[-300:])
 
     # P08 and P09: counts in the text, and a platform's integration section
     cuenta = tmp / "cuenta"; shutil.copytree(RAIZ / "desarrollo/fixtures/demo-biblioteca-es", cuenta)

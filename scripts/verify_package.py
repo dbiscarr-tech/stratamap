@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a documentation package (docs/architecture-layers or docs/arquitectura-por-capas) against the documentation standard, section 6 (checks P01 to P10).
+"""Check a documentation package (docs/architecture-layers or docs/arquitectura-por-capas) against the documentation standard, section 6 (checks P01 to P12).
 
 Usage: python3 -I scripts/verify_package.py <package folder> [--source <source repo folder>] [--repair]
 (Spanish aliases: --fuente, --reparar.) Both languages are accepted, English or Spanish, also mixed within one package:
@@ -15,10 +15,14 @@ command is not run, and any text of two words or more followed by a past date is
 read as a file citation and fails (write the port apart, `-p 5432`); --repair also rewrites a citation in a document that is not in
 the inventory, or that the inventory also uses with another path form (`./app.py`), so review its diff; new code that nobody
 documented, or a change of behavior that keeps the anchored text, is not detected.
+P11 reads section 5 only: a diagram that is never cited there, or cited as a folder or without backticks, is not noticed.
+P12 compares the exported workspace.json (not the .dsl, so a stale export passes) of the package root and of diagrams/;
+an arrow whose ends are not found in the inventory only warns, and relations of the same pair are not told apart.
 Exit code 1 if any check fails. Standard library only.
 """
 import datetime, json, re, sys
 from pathlib import Path
+from urllib.parse import unquote
 
 args = sys.argv[1:]
 fuente = None
@@ -236,66 +240,103 @@ if fuente:
 # with several images, stays as a link. A diagram path written without a link is never enough.
 MOSTRABLES = {".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp"}
 IMAGENES = MOSTRABLES | {".pdf", ".vsdx"}
-ENLACE = re.compile(r"(!?)\[(?:[^\[\]]|\[[^\]]*\])*\]\(\s*<?([^)>#\s]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+EXPORTADAS = {"puml", "png", "svg", "drawio"}  # subfolders that hold exports of the model in their parent folder
+RUTA = r"\(\s*(<[^<>\n]*>|[^)\s]+)(?:\s+\"[^\"\n]*\")?\s*\)"
+TEXTO = r"\[(?:[^\[\]]|\[[^\]]*\])*\]"
+IMAGEN = re.compile("!" + TEXTO + RUTA)
+ENLACE = re.compile(TEXTO + RUTA)
+IMG_HTML = re.compile(r"<img\b[^>]*?\bsrc\s*=\s*[\"']([^\"']+)[\"'][^>]*>", re.I)
+DEFINICION = re.compile(r"^ {0,3}\[([^\]]+)\]:[ \t]*(<[^<>\n]*>|\S+)", re.M)
+POR_REFERENCIA = re.compile(r"(!?)\[([^\[\]]*)\]\[([^\[\]]*)\]")
 
 def vista(ruta):
-    return ruta.stem.lower().removeprefix("structurizr-")
+    carpeta = ruta.parent.parent if ruta.parent.name in EXPORTADAS else ruta.parent
+    return carpeta.resolve(), ruta.stem.lower().removeprefix("structurizr-")
 
-versiones = {}
+def destino(f, ruta):
+    limpia = unquote(re.split(r"[#?]", ruta.strip("<>"))[0])
+    return None if not limpia or re.match(r"[a-z][a-z0-9+.-]+:", limpia, re.I) else (f.parent / limpia).resolve()
+
 CARPETAS = [c for c in (d / "diagrams", d / "diagramas") if c.is_dir()]
+versiones = {}
 for g in [*d.glob("*"), *(x for c in CARPETAS for x in c.rglob("*"))]:
-    if g.suffix.lower() in IMAGENES and not vista(g).endswith("-key"):
+    if g.suffix.lower() in IMAGENES and not g.stem.endswith("-key"):
         versiones.setdefault(vista(g), set()).add(g.resolve())
 for f in capas_md.values():
-    m = re.search(r"^## (?:\d+\. )?(?:Diagrams|Diagramas)[ \t]*$(.*?)(?=^## |\Z)", f.read_text(), re.M | re.S)
+    completo = f.read_text()
+    m = re.search(r"^## (?:\d+\. )?(?:Diagrams|Diagramas)[ \t]*$(.*?)(?=^## |\Z)", completo, re.M | re.S)
     if not m:
         continue
-    seccion = re.sub(r"^(```|~~~).*?^\1", "", m.group(1), flags=re.M | re.S)  # Mermaid blocks are already shown
-    enlaces = ENLACE.findall(seccion)
-    sueltas = ENLACE.sub("", seccion)
-    for ruta in re.findall(r"`([^`\s]+\.(?:dsl|svg|png|jpe?g|gif|webp|drawio|mmd|puml|pdf|vsdx))`", sueltas, re.I):
+    # comments and code blocks (Mermaid included) are not text a reader follows
+    seccion = re.sub(r"<!--.*?-->", "", m.group(1), flags=re.S)
+    seccion = re.sub(r"^[ \t]*(```|~~~).*?^[ \t]*\1", "", seccion, flags=re.M | re.S)
+    definiciones = {k.lower(): v for k, v in DEFINICION.findall(completo)}
+    def en_linea(x):
+        ruta = definiciones.get((x.group(3) or x.group(2)).lower())
+        return f"{x.group(1)}[{x.group(2)}]({ruta})" if ruta else x.group(0)
+    seccion = POR_REFERENCIA.sub(en_linea, DEFINICION.sub("", seccion))
+    prosa = re.sub(r"`[^`\n]*`", "", seccion)  # an example written as code shows nothing
+    mostradas = {destino(f, r) for r in IMAGEN.findall(prosa) + IMG_HTML.findall(prosa)}
+    # images go first, so that a clickable image «[![…](x)](x)» is an image and then a link
+    enlaces = ENLACE.findall(IMG_HTML.sub("", IMAGEN.sub("image", prosa)))
+    sueltas = ENLACE.sub("", IMAGEN.sub("", seccion))
+    for ruta in re.findall(r"`([^`\s*?<>{}]+\.(?:dsl|svg|png|jpe?g|gif|webp|drawio|mmd|puml|pdf|vsdx))`", sueltas, re.I):
         fail("P11", f"{f.name}: diagram cited without a link: {ruta}")
-    mostradas = {(f.parent / r).resolve() for marca, r in enlaces if marca}
-    for marca, ruta in enlaces:
-        destino = (f.parent / ruta).resolve()
-        if marca or destino.suffix.lower() not in MOSTRABLES or not destino.is_file():
+    for ruta in enlaces:
+        a_donde = destino(f, ruta)
+        if a_donde is None or a_donde.suffix.lower() not in MOSTRABLES or not a_donde.is_file():
             continue
-        if destino not in mostradas and len(versiones.get(vista(destino), ())) <= 1:
+        if a_donde not in mostradas and len(versiones.get(vista(a_donde), ())) <= 1:
             fail("P11", f"{f.name}: image linked but not shown: {ruta}")
 
 # P12: an arrow says the same as the inventory: «unconfirmed» and «proposed» relations carry that tag in the diagram.
 # A diagram element is matched by the property «stratamap.id», or else by having the inventory name.
 MARCAS = {"unconfirmed": {"Unconfirmed", "Por confirmar"}, "proposed": {"Proposed", "Propuesto"}}
-por_nombre = {e.get("name"): e["id"] for e in inv["elements"]}
+por_nombre = {}
+for e in inv["elements"]:
+    por_nombre.setdefault(e.get("name"), []).append(e["id"])
 estados_par = {}
 for r in inv["relations"]:
     estados_par.setdefault((r["from"], r["to"]), set()).add(r.get("status"))
-for w in sorted([*d.glob("workspace.json"), *(x for c in CARPETAS for x in c.rglob("workspace.json"))]):
+def leer_modelo(w):
     modelo = json.loads(w.read_text()).get("model", {})
     nodos, flechas = {}, []
     pendientes = [e for k in ("people", "softwareSystems", "customElements") for e in modelo.get(k, [])]
     while pendientes:
         e = pendientes.pop()
-        nodos[e["id"]] = (e.get("name"), (e.get("properties") or {}).get("stratamap.id") or por_nombre.get(e.get("name")))
+        propio = (e.get("properties") or {}).get("stratamap.id")
+        nodos[e["id"]] = (e.get("name"), [propio] if propio else por_nombre.get(e.get("name"), []))
         flechas += e.get("relationships", [])
         pendientes += e.get("containers", []) + e.get("components", [])
-    sin_par = []
+    salida = []
     for r in flechas:
         if r.get("linkedRelationshipId") or r["sourceId"] not in nodos or r["destinationId"] not in nodos:
             continue  # implied by another arrow, or an end that is not a software element
-        (a, ida), (b, idb) = nodos[r["sourceId"]], nodos[r["destinationId"]]
-        estados = estados_par.get((ida, idb))
+        salida.append((nodos[r["sourceId"]], nodos[r["destinationId"]], set((r.get("tags") or "").split(","))))
+    return salida
+
+modelos = sorted([*d.glob("workspace.json"), *(x for c in CARPETAS for x in c.rglob("workspace.json"))])
+if not modelos and any([*d.glob("workspace.dsl"), *(x for c in CARPETAS for x in c.rglob("workspace.dsl"))]):
+    print("WARN P12 there is a workspace.dsl and no exported workspace.json: arrow states were not checked")
+for w in modelos:
+    try:
+        flechas = leer_modelo(w)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        fail("P12", f"{w.parent.name}/{w.name}: not a readable Structurizr model; export it again")
+        continue
+    sin_par = []
+    for (a, ids_a), (b, ids_b), puestas in flechas:
+        estados = set().union(*(estados_par.get((x, y), set()) for x in ids_a for y in ids_b))
         if not estados:
             sin_par.append(f"{a} → {b}")
             continue
-        puestas = set((r.get("tags") or "").split(","))
         tienen = {s for s, marcas in MARCAS.items() if marcas & puestas}
         esperadas = estados if estados <= set(MARCAS) else set()
         de_mas = set() if "inferred" in estados else tienen - estados  # a dashed arrow for an inferred fact is only cautious
         if (esperadas and not tienen & esperadas) or de_mas:
             fail("P12", f"{w.parent.name}/{w.name}: the arrow {a} → {b} does not show the state of the inventory ({', '.join(sorted(map(str, estados)))})")
     if sin_par:
-        print(f"WARN P12 {len(sin_par)} arrow(s) with no relation in the inventory, state not checked: {'; '.join(sorted(sin_par))}")
+        print(f"WARN P12 {len(sin_par)} arrow(s) with no relation in the inventory, state not checked: {'; '.join(sorted(map(str, sin_par)))}")
 
 # P07 (warning only): readable tables. More than 6 columns or a cell over 260 characters means the table
 # should be split or the detail moved to a paragraph (style guide, "Tablas").
