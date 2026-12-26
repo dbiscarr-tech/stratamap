@@ -4,9 +4,9 @@
   "CHANGELOG.md": "ae2b0fd4967e55e6dcc79e4293da2dd4a7150378cb09ff098888e022fbafdb1b",
   "CONTRIBUTING.md": "aa28dbf2c6e35d11868828f8414dc62645227a46846d3e8263fd7c176479a651",
   "LICENSE": "a20c633dc18f8c71166ae1138515ebe4a90bce76c03e0af466ec6c6146a8b3c9",
-  "README.md": "f801af059b7730d745618291f8b59d4fac5480d23b871818ed07f526c4360788",
+  "README.md": "66b9bb443ca71f631a5e72add7ca47b6f8c518e902942569df0f612348af0cf3",
   "SECURITY.md": "5fd4c69debe474c1ca9c3caee686b0666610bc4265d0dd405093ce3acd818978",
-  "SKILL.md": "a2067f709cd5e0709153c7245c34822c534f3f617adc81093674bf27720155da",
+  "SKILL.md": "c5c9391e5a1c5bd13b1b94c1aea6237b5fe0ca8481d0ce7978c1f26f1794d92e",
   "VERSION": "a74a0cf84ef0b15e01e64746c3465813312b763796f4f6362b092f092dccb8b5",
   "action.yml": "e13331afb7c1bd5d889851be45123f0081a440b236e6773bba67294970b63521",
   "ci/action.sh": "9a39cd2aa65dda2b93901e8240fb71b350984acf061ad4a8ffa5ebaabf157e25",
@@ -16,7 +16,7 @@
   "ci/forgejo-uses-action.yml": "6d47e4009fa2865b028a547324ed370db2cdc46cf2a5530e91e1b5531547b0d9",
   "ci/github-actions.yml": "ed422f2f2cb2fedaec775275e9d6324250c5bf96ecdb0cfb1b665f4b8c3ff646",
   "ci/github-uses-action.yml": "71da67d0ace52ca6b125eca1f39bc8c516358da5667775f5838e21bb5626469c",
-  "ci/pre-commit.sh": "f17be9b4ad328f8e453e0e51ef1379800f27e773831b94713502e2fc4d334782",
+  "ci/pre-commit.sh": "c84eaabbe61031e68f05359cda18f0cac5016e84077774515ad29dabb39e51c9",
   "docs/presentation.es.md": "f1b5d4a7ae2b0645d060792432a8a2e336e608fef1e5537632d37dec1ea21aed",
   "docs/presentation.md": "cfba6442c1d12d287028bc9305e6f4eb53e3317ae50187c4bc17fd6f9d0d4161",
   "docs/slides.es.html": "e7ff8a5946e5aa1ba44d40b54a3627e20fc20f3c96d288b3554fdb8d32cd9679",
@@ -81,10 +81,10 @@
   "scripts/plantillas/estilos-structurizr.dsl": "ef9ae39b567394cee546ab30449dbbedbb7e5c50d80edab33cf3ddf74c85abdb",
   "scripts/prueba_paquete.py": "f6467881fcc15e00e769356ae5545c192679dc3f95509d658d256951bd205274",
   "scripts/safe_print.py": "441e731041864bb5abd14b9e31ae67f17fffa098e611b354f9a2686f8c10dda0",
-  "scripts/test_package.py": "83f7a9f529f3c2c75230d45275a5c5c14320657122a112ae962fc8cdb4622895",
+  "scripts/test_package.py": "184494daafbf3fbe46dba4b01a13efdb7f6b1d0a89180300817e55431635ecd2",
   "scripts/verificar_paquete.py": "5be380a8569937945a06e6d357d17729ca0c00ac0ef4d26674c14e888cab5e6e",
   "scripts/verificar_salidas.py": "3037b37610dc009fd1e432e3126728f2ace8b1a29079b05ae634c9a61c727668",
-  "scripts/verify_outputs.py": "d39fa5f153b2497eaa60064ebcbeae724b27fb84e2c786ea5e37b72bac7476dc",
+  "scripts/verify_outputs.py": "d3aedb11e06937c6cf3315e2be794e2bc06f8b9126f878e60393bba525d02894",
   "scripts/verify_package.py": "1c0dcb54f52ed5b535a6530fac73343a1a56db4623d6df50fedd92ab830adfb1"
  }
 }

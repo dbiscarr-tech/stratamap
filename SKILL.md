@@ -41,5 +41,5 @@ Every observation from the system owner is noted in the defect log in `reference
 
 ## Known limits
 - Visual legibility still depends on human review; there is no automatic metric for line crossings.
-- The Mermaid scripts need `npm install` once in `scripts/mermaid-check/`.
+- The Mermaid scripts need `npm ci --ignore-scripts` in `scripts/mermaid-check/`, and again after updating.
 - It has only been tested with Structurizr (C4) and draw.io; there is no style template for draw.io.

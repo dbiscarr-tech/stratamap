@@ -4,7 +4,7 @@
 Usage: python3 -I scripts/verify_outputs.py [folder or file ...]   (default: docs/architecture-layers/ or docs/arquitectura-por-capas/, whichever exists)
 Options: --no-mermaid (alias: --sin-mermaid) skips the Mermaid check on purpose.
 Exit code 1 if any check fails, a path does not exist or nothing could be checked (that is never an OK). The one
-exception: a package (it has inventory.json or inventario.json) without any diagram passes, saying that nothing was checked. Mermaid needs `npm install` once in scripts/mermaid-check/; without it the run
+exception: a package (it has inventory.json or inventario.json) without any diagram passes, saying that nothing was checked. Mermaid needs `npm ci` in scripts/mermaid-check/; without it the run
 fails (a silent skip must not pass), unless --no-mermaid says on purpose to leave the Mermaid check to another job.
 """
 import html, json, os, re, subprocess, sys
@@ -189,7 +189,9 @@ if mm:
     try:
         limite = int(os.environ.get("STRATAMAP_LIMITE_SEGUNDOS", "600"))
     except ValueError:
-        say("FAIL: STRATAMAP_LIMITE_SEGUNDOS must be a whole number of seconds"); sys.exit(1)
+        limite = 0
+    if not 0 < limite <= 86400:
+        say("FAIL: STRATAMAP_LIMITE_SEGUNDOS must be a whole number of seconds, from 1 to 86400"); sys.exit(1)
     try:  # some Markdown takes the reader quadratic time: a check that does not finish is a failure
         r = subprocess.run(["node", str(chk / "chk.mjs"), *mm], capture_output=True, encoding="utf-8", errors="replace", timeout=limite)
     except subprocess.TimeoutExpired:

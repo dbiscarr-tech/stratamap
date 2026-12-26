@@ -404,6 +404,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 ("un separador U+2028 junto a una valla", bueno + "\n``` x\u2028`\n\n" + malo_bloque),
                 ("una nota al pie", bueno + "\nx[^1]\n\n[^1]: nota\n\n    ```mermaid\n    BAD((\n    ```\n"),
                 ("una nota al pie en su primera línea", bueno + "\n[^1]: ```mermaid\n    BAD((\n    ```\n"),
+                ("una referencia de carácter en una nota al pie", bueno + "\n[^1]: nota\n\n    ```&#109;ermaid\n    BAD((\n    ```\n"),
                 ("una admonición sangrada", bueno + "\n!!! note\n    ```mermaid\n    BAD((\n    ```\n"),
                 ("una cabecera YAML", "---\na: |\n  <!--\n---\n\n" + malo_bloque + "-->\n\n" + bueno),
                 ("un ejemplo dentro de otro bloque de código", bueno + "\n````markdown\n" + bueno + "````\n")):
@@ -414,6 +415,10 @@ with tempfile.TemporaryDirectory() as tmp:
         r = subprocess.run(PY + [str(copia / "scripts/verify_outputs.py"), str(lento)], capture_output=True, text=True,
                            env={**os.environ, "STRATAMAP_LIMITE_SEGUNDOS": "1"}, timeout=60)
         caso("una comprobación de Mermaid que no termina falla", r.returncode == 1 and "did not finish" in r.stdout, r.stdout + r.stderr[-300:])
+        for limite in ("-5", "99999999999999999999", "x"):
+            r = subprocess.run(PY + [str(copia / "scripts/verify_outputs.py"), str(lento)], capture_output=True, text=True,
+                               env={**os.environ, "STRATAMAP_LIMITE_SEGUNDOS": limite}, timeout=60)
+            caso(f"verify_outputs rechaza el límite «{limite}»", r.returncode == 1 and "from 1 to 86400" in r.stdout and "Traceback" not in r.stderr, r.stdout + r.stderr[-300:])
         (copia / "v.md").write_text(">" * 20000 + " x\n\n```mermaid\na\n```\n")
         r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
         caso("chk.mjs lee miles de citas anidadas", r.returncode == 0 and "bloques Mermaid 1 con error 0" in r.stdout, r.stdout + r.stderr[-300:])
