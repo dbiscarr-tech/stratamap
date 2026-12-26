@@ -2,9 +2,10 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
-## 1.3.3 · 2026-12-26 · quoted Mermaid blocks and the output of the exporter
-- A Mermaid block inside a quote is no longer closed by a fence with more quote marks than its opening: that line is content, and what follows it is now parsed.
-- A block counts as not closed, and fails, when its quote or the list item of its opening line ends before the closing fence, or when another Mermaid opening appears inside it. A package that passed with 1.3.2 can fail now.
+## 1.3.3 · 2026-12-26 · Mermaid blocks are read as Markdown, and the output of the exporter
+- The Mermaid check finds the blocks with the CommonMark reference reader (`commonmark`, a new dependency: run `npm ci` again in `scripts/mermaid-check/`). A block is what a viewer shows: it ends with its quote or its list item, and fails when its fence does not close before. Before, some fences made the check skip part of a diagram.
+- A language written with a character reference (`&#109;ermaid`) is checked.
+- **A package that passed with 1.3.2 can fail now**, also when its only fence of a file is not shown as a diagram (inside another code block, an HTML block or a footnote).
 - `export_structurizr.py` neutralizes the names it prints, also in an unexpected error, and each line of the output of a failed container starts with `out: `. It rejects a folder named like an output file.
 - The package format does not change.
 

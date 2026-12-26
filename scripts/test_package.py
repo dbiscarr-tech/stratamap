@@ -331,8 +331,16 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(PY + [str(RAIZ / "scripts/lint_diagrams.py"), "structurizr", str(tmp / "lint-malo.json")])
     caso("lint_diagrams: un nombre del modelo no abre una línea ni un comando de CI",
          "S11" in r.stdout and "##" not in r.stdout and "\n::error" not in r.stdout, r.stdout + r.stderr)
-    if shutil.which("node"):  # the real chk.mjs, with stand-ins for the two libraries it loads
-        copia = tmp / "mermaid-falso"; shutil.copytree(RAIZ / "scripts", copia / "scripts", ignore=shutil.ignore_patterns("node_modules"))
+    modulos = RAIZ / "scripts/mermaid-check/node_modules"  # the Markdown reader has no stand-in
+    con_node = bool(shutil.which("node")) and (modulos / "commonmark").is_dir()
+    if not con_node:
+        caso("chk.mjs se prueba en CI (necesita Node y `npm ci` en scripts/mermaid-check)", not os.environ.get("CI"))
+        print("[SKIP] chk.mjs: falta Node o `npm ci` en scripts/mermaid-check")
+    if con_node:  # the real chk.mjs, with stand-ins for the two libraries that parse diagrams
+        for lib in ("commonmark", "entities", "mdurl", "minimist"):  # the reader and what it needs
+            if (modulos / lib).is_dir():
+                shutil.copytree(modulos / lib, tmp / "mermaid-falso/scripts/mermaid-check/node_modules" / lib)
+        copia = tmp / "mermaid-falso"; shutil.copytree(RAIZ / "scripts", copia / "scripts", ignore=shutil.ignore_patterns("node_modules"), dirs_exist_ok=True)
         for lib, codigo in (("jsdom", "export class JSDOM { constructor() { this.window = { document: {}, navigator: {} }; } }"),
                             ("mermaid", "export default { initialize() {}, async parse() { throw new Error('bad ##vso[z]'); } };")):
             m = copia / "scripts/mermaid-check/node_modules" / lib; m.mkdir(parents=True)
@@ -345,7 +353,7 @@ with tempfile.TemporaryDirectory() as tmp:
         caso("la comprobación de Mermaid no deja que un nombre abra una línea ni un comando de CI",
              r.returncode == 1 and salida.count("ERROR ") == 3 and "##" not in salida and "\r" not in salida
              and "\n::" not in salida and "con error 3" in salida, salida + r.stderr.decode())
-    if shutil.which("node"):  # the fences: a quote mark more than the opening is content, not the end of the block
+    if con_node:  # the fences: a quote mark more than the opening is content, not the end of the block
         leidos = copia / "leidos.json"
         (copia / "scripts/mermaid-check/node_modules/mermaid/index.js").write_text(
             "import fs from 'fs';\nexport default { initialize() {}, async parse(b) { fs.appendFileSync("
@@ -354,25 +362,40 @@ with tempfile.TemporaryDirectory() as tmp:
                 ("cita más profunda", ["> ```mermaid", "> > ```", "> a -->", "> ```"], "> ```\na -->"),
                 ("cita más profunda con sangría", ["> ```mermaid", "  > > ```", "> a -->", "> ```"], "> ```\na -->"),
                 ("cita dentro de cita", ["> > ```mermaid", "> > a -->", "> > ```"], "a -->"),
-                ("lista", ["- ```mermaid", "  a -->", "", "  ```"], "  a -->\n"),
-                ("lista citada", ["> - ```mermaid", ">   a -->", ">   ```"], "  a -->")):
+                ("lista", ["- ```mermaid", "  a -->", "", "  ```"], "a -->\n"),
+                ("lista citada", ["> - ```mermaid", ">   a -->", ">   ```"], "a -->"),
+                ("cita dentro de un elemento de lista", ["- > ```mermaid", "  > a -->", "  > ```"], "a -->"),
+                ("cita dentro de un elemento numerado", ["1. > ```mermaid", "   > a -->", "   > ```"], "a -->"),
+                ("una valla muy sangrada es contenido", ["   ```mermaid", "   a", "      ```", "   b", "   ```"], "a\n   ```\nb"),
+                ("virgulillas, título y cierre más largo", ["~~~mermaid título", "a -->", "~~~~~"], "a -->"),
+                ("llaves", ["``` {.mermaid}", "a -->", "```"], "a -->"),
+                ("entidad en el lenguaje", ["```&#109;ermaid", "a -->", "```"], "a -->"),
+                ("marca de lista y tabulador", ["-\t```mermaid", "\ta -->", "\t```"], "a -->")):
             leidos.unlink(missing_ok=True)
             (copia / "v.md").write_text("\n".join(lineas) + "\n")
             r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
             vistos = [json.loads(x) for x in leidos.read_text().splitlines()] if leidos.exists() else []
             caso(f"chk.mjs lee el bloque entero: {nombre}", r.returncode == 0 and vistos == [cuerpo], f"{vistos} {r.stdout} {r.stderr}")
-    if shutil.which("node"):  # a block that ends with its container, or holds another opening, is not closed
+    if con_node:  # a block that ends with its container, or holds another opening, is not closed
         for nombre, lineas in (
                 ("la cita termina antes del cierre", ["> ```mermaid", "> accDescr {", "", "> }", "> ```"]),
                 ("cierre con menos marcas de cita", ["> > ```mermaid", "> > a -->", "> ```"]),
                 ("la lista termina antes del cierre", ["- ```mermaid", "  a -->", "fuera", "  ```"]),
+                ("sin cierre y con líneas vacías al final", ["```mermaid", "a -->", "", ""]),
+                ("valla sola", ["```mermaid"]),
                 ("cierre fuera de la lista", ["1. ```mermaid", "   a -->", "```"]),
+                ("la lista abierta antes termina antes del cierre", ["- x", "", "  ```mermaid", '  A["uno', 'dos"]', "  ```"]),
+                ("la cita muy sangrada no sigue la cita", ["> ```mermaid", '> A["uno', '    > dos"]', "> ```"]),
+                ("la cita interior muy separada no sigue la cita", ["> > ```mermaid", '> > A["uno', '>     > dos"]', "> > ```"]),
                 ("otro diagrama dentro de una cita", ["> ```mermaid", "> accDescr {", "```mermaid", "BAD", "```", "> }", "> ```"]),
                 ("otro diagrama en la continuación de una lista", ["- x", "", "  ~~~mermaid", "  accDescr {", "~~~mermaid", "BAD", "~~~", "  }", "  ~~~"])):
             leidos.unlink(missing_ok=True)
             (copia / "v.md").write_text("\n".join(lineas) + "\n")
             r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
             caso(f"chk.mjs falla: {nombre}", r.returncode == 1 and "bloque sin cerrar" in r.stdout, r.stdout + r.stderr)
+        (copia / "v.md").write_text(">" * 20000 + " x\n\n```mermaid\na\n```\n")
+        r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
+        caso("chk.mjs lee miles de citas anidadas", r.returncode == 0 and "bloques Mermaid 1 con error 0" in r.stdout, r.stdout + r.stderr[-300:])
     ci = tmp / "ci-nombres"; mala = ci / "docs/architecture-layers/x\n::error::F ##vso[a]###b"; mala.mkdir(parents=True)
     (mala / "workspace.json").write_text("{}")
     r = subprocess.run(["bash", str(RAIZ / "ci/check-package.sh"), "lint"], cwd=ci, capture_output=True, text=True)
@@ -476,7 +499,7 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(paquete)])
     caso("verify_outputs: un paquete sin diagramas pasa sin decir OK",
          r.returncode == 0 and "nothing checked" in r.stdout and "OK" not in r.stdout, r.stdout + r.stderr)
-    for i, valla in enumerate(("```mermaid", "``` mermaid", "````mermaid", "~~~mermaid", "```mermaid título", "> ```mermaid", "- ```mermaid", "-\t```mermaid", "\ufeff```mermaid")):
+    for i, valla in enumerate(("```mermaid", "``` mermaid", "````mermaid", "~~~mermaid", "```mermaid título", "> ```mermaid", "- ```mermaid", "-\t```mermaid", "\ufeff```mermaid", "```&#109;ermaid", "``` &#x6D;ermaid")):
         d = tmp / f"valla{i}"; d.mkdir(); (d / "inventario.json").write_text("{}")
         (d / "a.md").write_text(f"{valla}\nflowchart LR\n  a -->\n", encoding="utf-8")
         r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(d), "--no-mermaid"])
