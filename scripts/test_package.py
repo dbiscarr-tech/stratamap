@@ -771,6 +771,16 @@ if "export" in a:
     caso("el exportador neutraliza la salida de un contenedor que falla",
          q.returncode == 1 and "vso[a]" in salida and "##" not in salida and "\r" not in salida
          and not any(x.lstrip().startswith("::") for x in salida.splitlines()), salida)
+    hostil = tmp / "exp ##vso[a]\n::error::F"; (hostil / "puml").mkdir(parents=True); (hostil / "workspace.dsl").write_text("workspace {}")
+    os.symlink(ajeno / "reglas.md", hostil / "puml/b##c\n::error::G.puml")
+    q = correr(PY + [str(RAIZ / "scripts/export_structurizr.py"), str(hostil)])
+    caso("el exportador neutraliza los nombres que imprime al rechazar",
+         q.returncode == 1 and "symbolic link" in q.stderr and "##" not in q.stderr and "\n::" not in q.stderr, q.stderr)
+    bueno = tmp / "exp-ok ##vso[b]"; shutil.copytree(exp, bueno, ignore=shutil.ignore_patterns("puml", "json", "mermaid"))
+    q = subprocess.run(PY + [str(RAIZ / "scripts/export_structurizr.py"), str(bueno)], capture_output=True, text=True,
+                       env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
+    caso("el exportador neutraliza el nombre de la carpeta al terminar",
+         q.returncode == 0 and "OK exp-ok" in q.stdout and "##" not in q.stdout, q.stdout + q.stderr)
     lr, tb = ((exp / f"puml/{n}.puml").read_text(encoding="utf-8") for n in ("lr", "tb"))
     caso("separación de izquierda a derecha", "ranksep 55" in lr and "nodesep 25" in lr, r.stdout[-200:] + r.stderr[-200:])
     ctx = (exp / "puml/structurizr-Contexto.puml").read_text(encoding="utf-8")
