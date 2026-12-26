@@ -41,16 +41,18 @@ function extraer(texto) {
   return { bloques, sinCerrar };
 }
 
+// one JSON line per result: verify_outputs.py prints it, and a file name cannot break the line
+const emitir = r => console.log(JSON.stringify(r));
 let bad=0,tot=0;
 for (const f of process.argv.slice(2)) {
   const t = fs.readFileSync(f,'utf8').replace(/^\uFEFF/, '');  // byte order mark left by some editors
   // .mmd = whole file is one diagram; .md = fenced mermaid blocks
   const { bloques, sinCerrar } = f.endsWith('.mmd') ? { bloques: [t], sinCerrar: 0 } : extraer(t);
-  if (sinCerrar) { bad++; console.log('ERROR', f, 'bloque sin cerrar'); }
-  else if (!bloques.length) { bad++; console.log('ERROR', f, 'no se encontró ningún bloque que analizar'); }
+  if (sinCerrar) { bad++; emitir({ file: f, text: 'bloque sin cerrar' }); }
+  else if (!bloques.length) { bad++; emitir({ file: f, text: 'no se encontró ningún bloque que analizar' }); }
   let i=0;
   for (const b of bloques) { i++; tot++;
-    try { await mermaid.parse(b); } catch(e){ bad++; console.log('ERROR', f, 'bloque', i, String(e.message).split('\n')[0].slice(0,100)); } }
+    try { await mermaid.parse(b); } catch(e){ bad++; emitir({ file: f, text: `bloque ${i} ${String(e.message).split('\n')[0].slice(0,100)}` }); } }
 }
-console.log('bloques Mermaid', tot, 'con error', bad);
+emitir({ text: `bloques Mermaid ${tot} con error ${bad}` });
 process.exit(bad ? 1 : 0);

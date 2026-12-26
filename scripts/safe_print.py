@@ -10,10 +10,3 @@ def one_line(message):
 
 def say(message):
     print(one_line(message))
-
-
-def tool_output(text, names):
-    """Output of another tool that echoes file names. The names go first: one with a line break would split its line."""
-    for name in sorted(names, key=len, reverse=True):
-        text = text.replace(name, one_line(name))
-    return "\n".join(one_line(line) for line in text.split("\n"))

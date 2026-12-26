@@ -331,10 +331,41 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(PY + [str(RAIZ / "scripts/lint_diagrams.py"), "structurizr", str(tmp / "lint-malo.json")])
     caso("lint_diagrams: un nombre del modelo no abre una línea ni un comando de CI",
          "S11" in r.stdout and "##" not in r.stdout and "\n::error" not in r.stdout, r.stdout + r.stderr)
-    r = correr(PY + ["-c", "import sys; sys.path.insert(0, sys.argv[1]); from safe_print import tool_output; "
-                     "print(tool_output('ERROR ' + sys.argv[2] + ' bad ##vso[z]\\nnext', [sys.argv[2]]))", str(RAIZ / "scripts"), malo])
-    caso("la salida de la comprobación de Mermaid se neutraliza sin perder sus líneas",
-         "##" not in r.stdout and "\n::error" not in r.stdout and "\nnext" in r.stdout, r.stdout + r.stderr)
+    if shutil.which("node"):  # the real chk.mjs, with stand-ins for the two libraries it loads
+        copia = tmp / "mermaid-falso"; shutil.copytree(RAIZ / "scripts", copia / "scripts", ignore=shutil.ignore_patterns("node_modules"))
+        for lib, codigo in (("jsdom", "export class JSDOM { constructor() { this.window = { document: {}, navigator: {} }; } }"),
+                            ("mermaid", "export default { initialize() {}, async parse() { throw new Error('bad ##vso[z]'); } };")):
+            m = copia / "scripts/mermaid-check/node_modules" / lib; m.mkdir(parents=True)
+            (m / "package.json").write_text('{"type": "module", "exports": "./index.js"}'); (m / "index.js").write_text(codigo)
+        crudos = tmp / "nombres-mermaid"; crudos.mkdir()
+        for n in ("x\r::error::FAKE.mmd", "y\n::error::Z.mmd", "b##c.mmd"):
+            (crudos / n).write_text("flowchart LR\n")
+        r = subprocess.run(PY + [str(copia / "scripts/verify_outputs.py"), str(crudos)], capture_output=True)
+        salida = r.stdout.decode()
+        caso("la comprobación de Mermaid no deja que un nombre abra una línea ni un comando de CI",
+             r.returncode == 1 and salida.count("ERROR ") == 3 and "##" not in salida and "\r" not in salida
+             and "\n::" not in salida and "con error 3" in salida, salida + r.stderr.decode())
+    ci = tmp / "ci-nombres"; mala = ci / "docs/architecture-layers/x\n::error::F ##vso[a]###b"; mala.mkdir(parents=True)
+    (mala / "workspace.json").write_text("{}")
+    r = subprocess.run(["bash", str(RAIZ / "ci/check-package.sh"), "lint"], cwd=ci, capture_output=True, text=True)
+    caso("check-package: una ruta no abre una línea ni un comando de CI",
+         r.returncode == 1 and "has no workspace.dsl" in r.stderr and "##" not in r.stderr and "\n::error" not in r.stderr, r.stdout + r.stderr)
+    falso = tmp / "ci-diff-tools"; falso.mkdir()
+    (falso / "export_structurizr.py").write_text("import pathlib, sys\n(pathlib.Path(sys.argv[1]) / 'x.puml').write_text('::error::F\\r::warning::G ###vso[a]\\n')\n")
+    ci = tmp / "ci-diff"; modelo = ci / "docs/architecture-layers/diagrams/a"; modelo.mkdir(parents=True)
+    (modelo / "workspace.dsl").write_text(""); (modelo / "x.puml").write_text("::error::F\n")
+    for orden in (["init", "-q"], ["add", "."]):
+        subprocess.run(["git", "-C", str(ci), *orden], check=True)
+    r = subprocess.run(["bash", str(RAIZ / "ci/check-package.sh"), "export"], cwd=ci, capture_output=True, env={**os.environ, "TOOLS": str(falso)})
+    salida = r.stdout.decode()
+    caso("check-package: el diff de lo exportado falla igual y sale neutralizado",
+         r.returncode == 1 and "vso[a]" in salida and "##" not in salida and "\r" not in salida and "\n::" not in salida, salida + r.stderr.decode())
+    sombra = tmp / "sombra"; shutil.copytree(RAIZ, sombra, ignore=shutil.ignore_patterns(".git", "node_modules", "__pycache__"))
+    for extra in ("scripts/safe_print/__init__.py", "scripts/safe_print.so"):
+        e = sombra / extra; e.parent.mkdir(exist_ok=True); e.write_text("")
+        r = correr(PY + [str(RAIZ / "scripts/doctor.py"), "--manifest", str(sombra)])
+        caso(f"doctor --manifest rechaza {extra}, que no está en el manifiesto", r.returncode == 1 and "unlisted" in r.stdout, r.stdout + r.stderr)
+        shutil.rmtree(e.parent) if e.name == "__init__.py" else e.unlink()
     vacia = tmp / "vacia"; vacia.mkdir()
     mencion = tmp / "mencion"; mencion.mkdir()
     (mencion / "a.md").write_text("Los diagramas usan ```mermaid``` en el texto.\n")

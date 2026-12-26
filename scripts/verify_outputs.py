@@ -7,13 +7,13 @@ Exit code 1 if any check fails, a path does not exist or nothing could be checke
 exception: a package (it has inventory.json or inventario.json) without any diagram passes, saying that nothing was checked. Mermaid needs `npm install` once in scripts/mermaid-check/; without it the run
 fails (a silent skip must not pass), unless --no-mermaid says on purpose to leave the Mermaid check to another job.
 """
-import os, re, subprocess, sys
+import json, os, re, subprocess, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from safe_print import say, tool_output
+from safe_print import say
 
 ROOT = Path(__file__).resolve().parent.parent
 OPCIONES_SIN_MERMAID = ("--no-mermaid", "--sin-mermaid")
@@ -184,10 +184,17 @@ if mm:
     elif not (chk / "node_modules").exists():
         say("SKIP V02: run `npm install` in scripts/mermaid-check/ first"); sys.exit(1)
 if mm:
-    r = subprocess.run(["node", str(chk / "chk.mjs"), *mm], capture_output=True, text=True)
-    print(tool_output(r.stdout.strip(), mm))
+    r = subprocess.run(["node", str(chk / "chk.mjs"), *mm], capture_output=True, encoding="utf-8", errors="replace")
+    for linea in r.stdout.split("\n"):
+        try:
+            x = json.loads(linea)
+            linea = f"ERROR {x['file']} {x['text']}" if "file" in x else x["text"]
+        except (ValueError, KeyError, TypeError):
+            linea = f"mermaid: {linea}" if linea.strip() else ""  # not a result of chk.mjs
+        if linea:
+            say(linea)
     if r.returncode and r.stderr.strip():
-        say(r.stderr.strip()[-600:])
+        say(f"node: {r.stderr.strip()[-600:]}")
     if r.returncode:
         fallos += 1
 
