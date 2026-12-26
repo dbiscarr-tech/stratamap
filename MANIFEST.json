@@ -81,7 +81,7 @@
   "scripts/plantillas/estilos-structurizr.dsl": "ef9ae39b567394cee546ab30449dbbedbb7e5c50d80edab33cf3ddf74c85abdb",
   "scripts/prueba_paquete.py": "f6467881fcc15e00e769356ae5545c192679dc3f95509d658d256951bd205274",
   "scripts/safe_print.py": "441e731041864bb5abd14b9e31ae67f17fffa098e611b354f9a2686f8c10dda0",
-  "scripts/test_package.py": "3221f71dbcc479f129fe819aa7b2ef3e53bad8ae3b3f32ddf9931b9694eedbc3",
+  "scripts/test_package.py": "48f0fe906bbc059e26a525017c6597af621ef8bffb1460bd896b61f22a3d9c57",
   "scripts/verificar_paquete.py": "5be380a8569937945a06e6d357d17729ca0c00ac0ef4d26674c14e888cab5e6e",
   "scripts/verificar_salidas.py": "3037b37610dc009fd1e432e3126728f2ace8b1a29079b05ae634c9a61c727668",
   "scripts/verify_outputs.py": "e0d51696a5c0ebeea09dd2a5d0e6cbc6766a4d80cb4c0c3179436e19a97897ac",

@@ -807,6 +807,15 @@ if "export" in a:
                            env={**os.environ, "PATH": f"{caja}{os.pathsep}{os.environ['PATH']}"})
         caso(f"el exportador neutraliza {nombre}",
              q.returncode == 1 and esperado in q.stderr and "##" not in q.stderr and "Traceback" not in q.stderr, q.stderr)
+    caja = tmp / "bin-atexit"; caja.mkdir()  # the clean-up at exit cannot unlink: its report goes through the hook too
+    (caja / "docker").write_text(f"#!{sys.executable}\nimport os, sys\na = sys.argv[1:]\n"
+                                 "raiz = os.path.dirname(a[a.index('-v') + 1].rsplit(':', 1)[0])\n"
+                                 "os.symlink('x', os.path.join(raiz, 'z ##vso[c]')); os.chmod(raiz, 0o500); sys.exit(1)\n")
+    (caja / "docker").chmod(0o755)
+    q = subprocess.run(PY + [str(RAIZ / "scripts/export_structurizr.py"), str(exp)], capture_output=True, text=True,
+                       env={**os.environ, "PATH": f"{caja}{os.pathsep}{os.environ['PATH']}"})
+    caso("el exportador neutraliza un error de la limpieza al salir",
+         q.returncode == 1 and "PermissionError" in q.stderr and "##" not in q.stderr and "Traceback" not in q.stderr, q.stderr)
     lr, tb = ((exp / f"puml/{n}.puml").read_text(encoding="utf-8") for n in ("lr", "tb"))
     caso("separación de izquierda a derecha", "ranksep 55" in lr and "nodesep 25" in lr, r.stdout[-200:] + r.stderr[-200:])
     ctx = (exp / "puml/structurizr-Contexto.puml").read_text(encoding="utf-8")
