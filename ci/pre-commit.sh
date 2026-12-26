@@ -9,5 +9,5 @@ git diff --cached --quiet -- docs/architecture-layers docs/arquitectura-por-capa
 # every package folder that exists is checked; if none does (the whole package was staged for deletion), this fails
 C=tools/stratamap/ci/check-package.sh
 bash "$C" verify || { echo "pre-commit: the documentation package does not pass verification." >&2; exit 1; }
-# without `npm install` in mermaid-check/ the SVG files are still checked, and a package with Mermaid fails saying so
+# without `npm ci` in mermaid-check/ the SVG files are still checked, and a package with Mermaid fails saying so
 bash "$C" outputs || { echo "pre-commit: the exported outputs do not pass verification." >&2; exit 1; }

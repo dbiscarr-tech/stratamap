@@ -2,6 +2,15 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.3.3 · 2026-12-26 · Mermaid blocks are read as Markdown, and the output of the exporter
+- The Mermaid check finds the blocks with the CommonMark reference reader (`commonmark`, a new dependency: run `npm ci` again in `scripts/mermaid-check/`). A block is what a viewer shows: it ends with its quote or its list item, and fails when its fence does not close before. Before, some fences made the check skip part of a diagram.
+- A language written with a character reference (`&#109;ermaid`, `&#32;mermaid`) is checked.
+- Every line that looks like the opening of a Mermaid block must be the start of a block that is parsed, or the file fails: this covers what a viewer draws and the CommonMark reader does not (footnotes, indented notes, front matter). An example of a Mermaid block shown inside another code block or a comment fails too.
+- The Mermaid check fails when it does not finish within `STRATAMAP_LIMITE_SEGUNDOS` (600 by default).
+- **A package that passed with 1.3.2 can fail now.**
+- `export_structurizr.py` neutralizes the names it prints, also in an unexpected error, and each line of the output of a failed container starts with `out: `. It rejects a folder named like an output file.
+- The package format does not change.
+
 ## 1.3.2 · 2026-12-26 · names printed by the other checks
 - `lint_diagrams.py` and `verify_outputs.py` print names and paths as `verify_package.py` does: one line, control characters escaped and no two `#` in a row, so a name in a package cannot start a CI logging command.
 - The output of the Mermaid check is built from one result per line, so a file name cannot break a line. `ci/check-package.sh` neutralizes the paths in its messages and in the diff of the exports; copy the new file where it was copied.

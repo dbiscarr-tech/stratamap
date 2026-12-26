@@ -9,12 +9,22 @@ import atexit, base64, json, re, shutil, stat, subprocess, sys, tempfile, uuid
 from pathlib import Path
 
 import os
+
+sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from safe_print import one_line
+
+def fallar(mensaje, salida=""):
+    """Exit with a message. Names, errors and the output of a container come from the model: every line is neutralized,
+    and the lines of an output are prefixed so that none can start a CI command."""
+    sys.exit("\n".join([one_line(mensaje), *(f"out: {one_line(x)}" for x in salida.split("\n") if x)]))
+
 # Images are configurable so a team can pin the version it tested (see doctor.py for the tested ones).
 CLI = os.environ.get("STRATAMAP_IMG_STRUCTURIZR") or os.environ.get("DOCUMENTAR_IMG_STRUCTURIZR", "structurizr/structurizr")
 PUML = os.environ.get("STRATAMAP_IMG_PLANTUML") or os.environ.get("DOCUMENTAR_IMG_PLANTUML", "plantuml/plantuml")
 d = Path(sys.argv[1]).resolve()
 if not (d / "workspace.dsl").exists():
-    sys.exit(f"No workspace.dsl in {d}")
+    fallar(f"No workspace.dsl in {d}")
 
 if sys.version_info < (3, 10):
     sys.exit("Python 3.10 or newer is required")
@@ -23,6 +33,14 @@ try:
 except ValueError:
     sys.exit("STRATAMAP_LIMITE_SEGUNDOS must be a whole number of seconds")
 MAXIMO = 50 * 1024 * 1024  # per output file: a model can create a huge one instantly, as a sparse file
+
+# An exception nobody caught carries file names, which the model chooses: its report is neutralized too, also for what
+# runs at exit.
+def informar(tipo, error, *_):
+    print(one_line(f"FAIL: {tipo.__name__}: {error}"), file=sys.stderr)
+
+sys.excepthook = informar
+sys.unraisablehook = lambda u: informar(u.exc_type, u.exc_value)
 
 def run(*cmd):
     nombre = None
@@ -36,7 +54,7 @@ def run(*cmd):
             subprocess.run(["docker", "rm", "-f", nombre], capture_output=True)
         sys.exit(f"FAIL: the container did not finish within {LIMITE} s")
     if r.returncode:
-        sys.exit(f"FAIL: {' '.join(cmd[-4:])}\n{r.stdout}{r.stderr}")
+        fallar(f"FAIL: {' '.join(cmd[-4:])}", f"{r.stdout}\n{r.stderr}")
     return r.stdout
 
 # The model may come from a third party and can run code in the container (`!script`): the containers never see the
@@ -46,7 +64,7 @@ for sub in SALIDAS:
     carpeta = d / sub
     enlaces = [carpeta] if carpeta.is_symlink() else [p for p in carpeta.rglob("*") if p.is_symlink()]
     if enlaces:
-        sys.exit(f"FAIL: {enlaces[0].relative_to(d)} is a symbolic link; delete it and export again")
+        fallar(f"FAIL: {enlaces[0].relative_to(d)} is a symbolic link; delete it and export again")
 temporal = tempfile.TemporaryDirectory(prefix="stratamap-", ignore_cleanup_errors=True)
 w = Path(temporal.name).resolve() / "modelo"
 
@@ -64,7 +82,7 @@ try:
     shutil.copytree(d, w, symlinks=True, ignore=lambda carpeta, nombres: [
         n for n in nombres if n in (".git", "node_modules") or (Path(carpeta) == d and n in SALIDAS)])
 except (shutil.Error, OSError) as error:
-    sys.exit(f"FAIL: the model could not be copied (a special file or no read permission?): {str(error)[:300]}")
+    fallar(f"FAIL: the model could not be copied (a special file or no read permission?): {str(error)[:300]}")
 w.chmod(0o755)
 
 for p in (w, *w.rglob("*")):  # the containers run as other users: readable whatever the umask; the parent is private
@@ -86,13 +104,15 @@ def solo_archivos():
     """The container may leave anything behind: links, pipes or folders that cannot be listed. Accept plain files and
     folders only, and check that everything could be listed, before this script reads a single one."""
     def rechazar(motivo):
-        sys.exit(f"FAIL: the model left {motivo} in the export: none of it is used")
+        fallar(f"FAIL: the model left {motivo} in the export: none of it is used")
     pendientes = [w / sub for sub in SALIDAS]
     while pendientes:
         ruta = pendientes.pop()
         try:
             modo = os.lstat(ruta).st_mode
             if stat.S_ISDIR(modo):
+                if ruta.parent != w and ruta.suffix in (".json", ".mmd", ".puml", ".svg"):
+                    rechazar(f"a folder named like an output file ({ruta.relative_to(w)})")
                 pendientes += [ruta / n for n in os.listdir(ruta)]
             elif stat.S_ISLNK(modo):
                 rechazar(f"a symbolic link ({ruta.relative_to(w)})")
@@ -203,18 +223,18 @@ for sub, extensiones in SALIDAS.items():
         if not f.is_file() or f.suffix not in extensiones or f.stem.endswith("-key"):
             continue
         if (d / sub).exists() and not (d / sub).is_dir():
-            sys.exit(f"FAIL: {sub} exists and is not a folder")
+            fallar(f"FAIL: {sub} exists and is not a folder")
         try:
             (d / sub).mkdir(exist_ok=True)
         except OSError as error:
-            sys.exit(f"FAIL: could not create {sub}/ (does a folder exist with different capitals?): {error}")
+            fallar(f"FAIL: could not create {sub}/ (does a folder exist with different capitals?): {error}")
         destino = d / sub / f.name
         if destino.is_symlink():
-            sys.exit(f"FAIL: {sub}/{f.name} is a symbolic link; delete it and export again")
+            fallar(f"FAIL: {sub}/{f.name} is a symbolic link; delete it and export again")
         destino.unlink(missing_ok=True)
         shutil.copyfile(f, destino)
 limpiar_enlaces()  # before the removal, never after
 temporal.cleanup()
 lint = Path(__file__).resolve().parent / "lint_diagrams.py"
 print(run(sys.executable, "-I", str(lint), "structurizr", str(d / "json" / "workspace.json")))
-print("OK", d.name)
+print("OK", one_line(d.name))

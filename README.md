@@ -23,7 +23,7 @@ To present it to a team: [guide](docs/presentation.md), [slides](docs/slides.htm
 
 - Python 3.10 or later. The scripts use only the standard library.
 - Docker (or a compatible container runtime), to export and render diagrams. The images are `structurizr/structurizr`, `plantuml/plantuml` and, for draw.io, `rlespinasse/drawio-desktop-headless`.
-- Node 20 or later, only for the Mermaid checker. Run `npm install` once in `scripts/mermaid-check/`.
+- Node 20 or later, only for the Mermaid checker. Run `npm ci --ignore-scripts` in `scripts/mermaid-check/`, and again after updating.
 
 Run `python3 -I scripts/doctor.py` to see what is installed and which versions were tested (structurizr 2026.10.26, plantuml 1.2026.10, mermaid 11.17.2 at the time of this release).
 
@@ -110,7 +110,7 @@ The runner must reach github.com. The action has two inputs: `checks` (`verify o
 | Check | Guarantees | Does not guarantee |
 |---|---|---|
 | `verify_package.py` | The package is well formed: the inventory and the documents agree, IDs are unique, states are valid, each evidence reference points to a line of the code that contains its anchor. | That the documentation is right, complete, or that the business rules are correct. |
-| `verify_outputs.py` | The SVG files are self-contained (no scripts, no external references), the Mermaid blocks are closed and valid (unless `--no-mermaid`), and the shape of the outputs is as expected. | That the SVG matches the model. Use the re-export step for that. |
+| `verify_outputs.py` | The SVG files are self-contained (no scripts, no external references), the Mermaid blocks are closed and valid (unless `--no-mermaid`), and the shape of the outputs is as expected. A line that looks like the opening of a Mermaid block and is not parsed as one fails, also in an example inside another code block or a comment; the Mermaid check fails after `STRATAMAP_LIMITE_SEGUNDOS` (600 by default). | That the SVG matches the model. Use the re-export step for that. |
 | `export_structurizr.py` | The model is validated, and the JSON, Mermaid and PlantUML outputs and the SVG are produced from it in a container with no network. | Anything about the content of the model beyond its syntax. |
 | `lint_diagrams.py` | The model meets the linter's rules, including the age of the review date (`--max-dias`, 180 days by default). | The accuracy of each element. |
 | `doctor.py --manifest` | The installed files match `MANIFEST.json`, and `scripts/` holds no unlisted Python code. | That the manifest itself was produced by a trusted author, or that there is no unlisted code in the subfolders of `scripts/`, in `node_modules` or in `__pycache__`. |

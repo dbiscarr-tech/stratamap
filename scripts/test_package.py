@@ -331,8 +331,16 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(PY + [str(RAIZ / "scripts/lint_diagrams.py"), "structurizr", str(tmp / "lint-malo.json")])
     caso("lint_diagrams: un nombre del modelo no abre una línea ni un comando de CI",
          "S11" in r.stdout and "##" not in r.stdout and "\n::error" not in r.stdout, r.stdout + r.stderr)
-    if shutil.which("node"):  # the real chk.mjs, with stand-ins for the two libraries it loads
-        copia = tmp / "mermaid-falso"; shutil.copytree(RAIZ / "scripts", copia / "scripts", ignore=shutil.ignore_patterns("node_modules"))
+    modulos = RAIZ / "scripts/mermaid-check/node_modules"  # the Markdown reader has no stand-in
+    con_node = bool(shutil.which("node")) and (modulos / "commonmark").is_dir()
+    if not con_node:
+        caso("chk.mjs se prueba en CI (necesita Node y `npm ci` en scripts/mermaid-check)", not os.environ.get("CI"))
+        print("[SKIP] chk.mjs: falta Node o `npm ci` en scripts/mermaid-check")
+    if con_node:  # the real chk.mjs, with stand-ins for the two libraries that parse diagrams
+        for lib in ("commonmark", "entities", "mdurl", "minimist"):  # the reader and what it needs
+            if (modulos / lib).is_dir():
+                shutil.copytree(modulos / lib, tmp / "mermaid-falso/scripts/mermaid-check/node_modules" / lib)
+        copia = tmp / "mermaid-falso"; shutil.copytree(RAIZ / "scripts", copia / "scripts", ignore=shutil.ignore_patterns("node_modules"), dirs_exist_ok=True)
         for lib, codigo in (("jsdom", "export class JSDOM { constructor() { this.window = { document: {}, navigator: {} }; } }"),
                             ("mermaid", "export default { initialize() {}, async parse() { throw new Error('bad ##vso[z]'); } };")):
             m = copia / "scripts/mermaid-check/node_modules" / lib; m.mkdir(parents=True)
@@ -345,6 +353,75 @@ with tempfile.TemporaryDirectory() as tmp:
         caso("la comprobación de Mermaid no deja que un nombre abra una línea ni un comando de CI",
              r.returncode == 1 and salida.count("ERROR ") == 3 and "##" not in salida and "\r" not in salida
              and "\n::" not in salida and "con error 3" in salida, salida + r.stderr.decode())
+    if con_node:  # an installation from before commonmark says what to run
+        viejo = tmp / "mermaid-viejo"; shutil.copytree(copia / "scripts", viejo / "scripts", ignore=shutil.ignore_patterns("commonmark"))
+        r = correr(PY + [str(viejo / "scripts/verify_outputs.py"), str(crudos)])
+        caso("sin commonmark, verify_outputs falla y pide npm ci", r.returncode == 1 and "npm ci" in r.stdout and "Traceback" not in r.stdout + r.stderr, r.stdout + r.stderr)
+    if con_node:  # the fences: a quote mark more than the opening is content, not the end of the block
+        leidos = copia / "leidos.json"
+        (copia / "scripts/mermaid-check/node_modules/mermaid/index.js").write_text(
+            "import fs from 'fs';\nexport default { initialize() {}, async parse(b) { fs.appendFileSync("
+            + json.dumps(str(leidos)) + ", JSON.stringify(b) + '\\n'); } };")
+        for nombre, lineas, cuerpo in (
+                ("cita más profunda", ["> ```mermaid", "> > ```", "> a -->", "> ```"], "> ```\na -->"),
+                ("cita más profunda con sangría", ["> ```mermaid", "  > > ```", "> a -->", "> ```"], "> ```\na -->"),
+                ("cita dentro de cita", ["> > ```mermaid", "> > a -->", "> > ```"], "a -->"),
+                ("lista", ["- ```mermaid", "  a -->", "", "  ```"], "a -->\n"),
+                ("lista citada", ["> - ```mermaid", ">   a -->", ">   ```"], "a -->"),
+                ("cita dentro de un elemento de lista", ["- > ```mermaid", "  > a -->", "  > ```"], "a -->"),
+                ("cita dentro de un elemento numerado", ["1. > ```mermaid", "   > a -->", "   > ```"], "a -->"),
+                ("una valla muy sangrada es contenido", ["   ```mermaid", "   a", "      ```", "   b", "   ```"], "a\n   ```\nb"),
+                ("virgulillas, título y cierre más largo", ["~~~mermaid título", "a -->", "~~~~~"], "a -->"),
+                ("llaves", ["``` {.mermaid}", "a -->", "```"], "a -->"),
+                ("entidad en el lenguaje", ["```&#109;ermaid", "a -->", "```"], "a -->"),
+                ("espacio escrito como entidad", ["```&#32;mermaid", "a -->", "```"], "a -->"),
+                ("tabulador escrito como entidad", ["```&Tab;mermaid", "a -->", "```"], "a -->"),
+                ("marca de lista y tabulador", ["-\t```mermaid", "\ta -->", "\t```"], "a -->")):
+            leidos.unlink(missing_ok=True)
+            (copia / "v.md").write_text("\n".join(lineas) + "\n")
+            r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
+            vistos = [json.loads(x) for x in leidos.read_text().splitlines()] if leidos.exists() else []
+            caso(f"chk.mjs lee el bloque entero: {nombre}", r.returncode == 0 and vistos == [cuerpo], f"{vistos} {r.stdout} {r.stderr}")
+    if con_node:  # a block that ends with its container, or holds another opening, is not closed
+        for nombre, lineas in (
+                ("la cita termina antes del cierre", ["> ```mermaid", "> accDescr {", "", "> }", "> ```"]),
+                ("cierre con menos marcas de cita", ["> > ```mermaid", "> > a -->", "> ```"]),
+                ("la lista termina antes del cierre", ["- ```mermaid", "  a -->", "fuera", "  ```"]),
+                ("sin cierre y con líneas vacías al final", ["```mermaid", "a -->", "", ""]),
+                ("valla sola", ["```mermaid"]),
+                ("cierre fuera de la lista", ["1. ```mermaid", "   a -->", "```"]),
+                ("la lista abierta antes termina antes del cierre", ["- x", "", "  ```mermaid", '  A["uno', 'dos"]', "  ```"]),
+                ("la cita muy sangrada no sigue la cita", ["> ```mermaid", '> A["uno', '    > dos"]', "> ```"]),
+                ("la cita interior muy separada no sigue la cita", ["> > ```mermaid", '> > A["uno', '>     > dos"]', "> > ```"]),
+                ("otro diagrama dentro de una cita", ["> ```mermaid", "> accDescr {", "```mermaid", "BAD", "```", "> }", "> ```"]),
+                ("otro diagrama en la continuación de una lista", ["- x", "", "  ~~~mermaid", "  accDescr {", "~~~mermaid", "BAD", "~~~", "  }", "  ~~~"])):
+            leidos.unlink(missing_ok=True)
+            (copia / "v.md").write_text("\n".join(lineas) + "\n")
+            r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
+            caso(f"chk.mjs falla: {nombre}", r.returncode == 1 and "bloque sin cerrar" in r.stdout, r.stdout + r.stderr)
+        bueno, malo_bloque = "```mermaid\nb\n```\n", "```mermaid\nBAD((\n```\n"
+        for nombre, texto in (
+                ("un separador U+2028 junto a una valla", bueno + "\n``` x\u2028`\n\n" + malo_bloque),
+                ("una nota al pie", bueno + "\nx[^1]\n\n[^1]: nota\n\n    ```mermaid\n    BAD((\n    ```\n"),
+                ("una nota al pie en su primera línea", bueno + "\n[^1]: ```mermaid\n    BAD((\n    ```\n"),
+                ("una referencia de carácter en una nota al pie", bueno + "\n[^1]: nota\n\n    ```&#109;ermaid\n    BAD((\n    ```\n"),
+                ("una admonición sangrada", bueno + "\n!!! note\n    ```mermaid\n    BAD((\n    ```\n"),
+                ("una cabecera YAML", "---\na: |\n  <!--\n---\n\n" + malo_bloque + "-->\n\n" + bueno),
+                ("un ejemplo dentro de otro bloque de código", bueno + "\n````markdown\n" + bueno + "````\n")):
+            (copia / "v.md").write_text(texto, encoding="utf-8")
+            r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
+            caso(f"chk.mjs falla si una apertura queda sin analizar: {nombre}", r.returncode == 1 and "no se analiza" in r.stdout, r.stdout + r.stderr[-300:])
+        lento = tmp / "mermaid-lento"; lento.mkdir(); (lento / "a.md").write_text("[a](" * 200000 + "\n\n" + bueno)
+        r = subprocess.run(PY + [str(copia / "scripts/verify_outputs.py"), str(lento)], capture_output=True, text=True,
+                           env={**os.environ, "STRATAMAP_LIMITE_SEGUNDOS": "1"}, timeout=60)
+        caso("una comprobación de Mermaid que no termina falla", r.returncode == 1 and "did not finish" in r.stdout, r.stdout + r.stderr[-300:])
+        for limite in ("-5", "99999999999999999999", "x"):
+            r = subprocess.run(PY + [str(copia / "scripts/verify_outputs.py"), str(lento)], capture_output=True, text=True,
+                               env={**os.environ, "STRATAMAP_LIMITE_SEGUNDOS": limite}, timeout=60)
+            caso(f"verify_outputs rechaza el límite «{limite}»", r.returncode == 1 and "from 1 to 86400" in r.stdout and "Traceback" not in r.stderr, r.stdout + r.stderr[-300:])
+        (copia / "v.md").write_text(">" * 20000 + " x\n\n```mermaid\na\n```\n")
+        r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
+        caso("chk.mjs lee miles de citas anidadas", r.returncode == 0 and "bloques Mermaid 1 con error 0" in r.stdout, r.stdout + r.stderr[-300:])
     ci = tmp / "ci-nombres"; mala = ci / "docs/architecture-layers/x\n::error::F ##vso[a]###b"; mala.mkdir(parents=True)
     (mala / "workspace.json").write_text("{}")
     r = subprocess.run(["bash", str(RAIZ / "ci/check-package.sh"), "lint"], cwd=ci, capture_output=True, text=True)
@@ -448,7 +525,7 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(paquete)])
     caso("verify_outputs: un paquete sin diagramas pasa sin decir OK",
          r.returncode == 0 and "nothing checked" in r.stdout and "OK" not in r.stdout, r.stdout + r.stderr)
-    for i, valla in enumerate(("```mermaid", "``` mermaid", "````mermaid", "~~~mermaid", "```mermaid título", "> ```mermaid", "- ```mermaid", "-\t```mermaid", "\ufeff```mermaid")):
+    for i, valla in enumerate(("```mermaid", "``` mermaid", "````mermaid", "~~~mermaid", "```mermaid título", "> ```mermaid", "- ```mermaid", "-\t```mermaid", "\ufeff```mermaid", "```&#109;ermaid", "``` &#x6D;ermaid", "```&#32;mermaid", "```&Tab;mermaid", "[^1]: ```mermaid")):
         d = tmp / f"valla{i}"; d.mkdir(); (d / "inventario.json").write_text("{}")
         (d / "a.md").write_text(f"{valla}\nflowchart LR\n  a -->\n", encoding="utf-8")
         r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(d), "--no-mermaid"])
@@ -746,6 +823,48 @@ if "export" in a:
     (tmp / "bin/docker").write_text(falso); (tmp / "bin/docker").chmod(0o755)
     r = subprocess.run(PY + [str(RAIZ / "scripts/export_structurizr.py"), str(exp)], capture_output=True, text=True,
                        env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
+    ruidoso = tmp / "bin-ruidoso"; ruidoso.mkdir()
+    (ruidoso / "docker").write_text(f"#!{sys.executable}\nimport sys\nsys.stdout.write('::error::F\\r::warning::G\\n###vso[a]\\n')\n"
+                                    "sys.stderr.write('\\u00a0::error::H\\n')\nsys.exit(1)\n", encoding="utf-8")
+    (ruidoso / "docker").chmod(0o755)
+    q = subprocess.run(PY + [str(RAIZ / "scripts/export_structurizr.py"), str(exp)], capture_output=True,
+                       env={**os.environ, "PATH": f"{ruidoso}{os.pathsep}{os.environ['PATH']}"})
+    salida = q.stderr.decode()
+    caso("el exportador neutraliza la salida de un contenedor que falla",
+         q.returncode == 1 and "vso[a]" in salida and "##" not in salida and "\r" not in salida
+         and not any(x.lstrip().startswith("::") for x in salida.splitlines()), salida)
+    hostil = tmp / "exp ##vso[a]\n::error::F"; (hostil / "puml").mkdir(parents=True); (hostil / "workspace.dsl").write_text("workspace {}")
+    os.symlink(ajeno / "reglas.md", hostil / "puml/b##c\n::error::G.puml")
+    q = correr(PY + [str(RAIZ / "scripts/export_structurizr.py"), str(hostil)])
+    caso("el exportador neutraliza los nombres que imprime al rechazar",
+         q.returncode == 1 and "symbolic link" in q.stderr and "##" not in q.stderr and "\n::" not in q.stderr, q.stderr)
+    bueno = tmp / "exp-ok ##vso[b]"; shutil.copytree(exp, bueno, ignore=shutil.ignore_patterns("puml", "json", "mermaid"))
+    q = subprocess.run(PY + [str(RAIZ / "scripts/export_structurizr.py"), str(bueno)], capture_output=True, text=True,
+                       env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
+    caso("el exportador neutraliza el nombre de la carpeta al terminar",
+         q.returncode == 0 and "OK exp-ok" in q.stdout and "##" not in q.stdout, q.stdout + q.stderr)
+    # names a container leaves behind: a folder named like an output, and an error nobody catches
+    for nombre, accion, esperado in (
+            ("una carpeta con nombre de salida", "os.makedirs(os.path.join(carpeta, 'puml', 'x ##vso[a].puml'))", "named like an output"),
+            ("un error que nadie captura", "open(os.path.join(carpeta, 'json', 'workspace.json'), 'w').write('{}'); "
+                                          "os.makedirs(os.path.join(carpeta, 'puml'), exist_ok=True)", "FAIL: KeyError")):
+        caja = tmp / f"bin-{esperado[-8:].strip()}"; caja.mkdir()
+        (caja / "docker").write_text(f"#!{sys.executable}\nimport os, sys\na = sys.argv[1:]\n"
+                                     "if 'export' in a:\n    carpeta = a[a.index('-v') + 1].rsplit(':', 1)[0]\n    " + accion + "\n")
+        (caja / "docker").chmod(0o755)
+        q = subprocess.run(PY + [str(RAIZ / "scripts/export_structurizr.py"), str(exp)], capture_output=True, text=True,
+                           env={**os.environ, "PATH": f"{caja}{os.pathsep}{os.environ['PATH']}"})
+        caso(f"el exportador neutraliza {nombre}",
+             q.returncode == 1 and esperado in q.stderr and "##" not in q.stderr and "Traceback" not in q.stderr, q.stderr)
+    caja = tmp / "bin-atexit"; caja.mkdir()  # the clean-up at exit cannot unlink: its report goes through the hook too
+    (caja / "docker").write_text(f"#!{sys.executable}\nimport os, sys\na = sys.argv[1:]\n"
+                                 "raiz = os.path.dirname(a[a.index('-v') + 1].rsplit(':', 1)[0])\n"
+                                 "os.symlink('x', os.path.join(raiz, 'z ##vso[c]')); os.chmod(raiz, 0o500); sys.exit(1)\n")
+    (caja / "docker").chmod(0o755)
+    q = subprocess.run(PY + [str(RAIZ / "scripts/export_structurizr.py"), str(exp)], capture_output=True, text=True,
+                       env={**os.environ, "PATH": f"{caja}{os.pathsep}{os.environ['PATH']}"})
+    caso("el exportador neutraliza un error de la limpieza al salir",
+         q.returncode == 1 and "PermissionError" in q.stderr and "##" not in q.stderr and "Traceback" not in q.stderr, q.stderr)
     lr, tb = ((exp / f"puml/{n}.puml").read_text(encoding="utf-8") for n in ("lr", "tb"))
     caso("separación de izquierda a derecha", "ranksep 55" in lr and "nodesep 25" in lr, r.stdout[-200:] + r.stderr[-200:])
     ctx = (exp / "puml/structurizr-Contexto.puml").read_text(encoding="utf-8")

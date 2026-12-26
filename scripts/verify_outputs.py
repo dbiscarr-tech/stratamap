@@ -4,10 +4,10 @@
 Usage: python3 -I scripts/verify_outputs.py [folder or file ...]   (default: docs/architecture-layers/ or docs/arquitectura-por-capas/, whichever exists)
 Options: --no-mermaid (alias: --sin-mermaid) skips the Mermaid check on purpose.
 Exit code 1 if any check fails, a path does not exist or nothing could be checked (that is never an OK). The one
-exception: a package (it has inventory.json or inventario.json) without any diagram passes, saying that nothing was checked. Mermaid needs `npm install` once in scripts/mermaid-check/; without it the run
+exception: a package (it has inventory.json or inventario.json) without any diagram passes, saying that nothing was checked. Mermaid needs `npm ci` in scripts/mermaid-check/; without it the run
 fails (a silent skip must not pass), unless --no-mermaid says on purpose to leave the Mermaid check to another job.
 """
-import json, os, re, subprocess, sys
+import html, json, os, re, subprocess, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -159,13 +159,15 @@ for svg in (p for p in svgs if p.name.startswith("structurizr-")):
 
 # V02: every Mermaid block (.md fences or .mmd files) must parse.
 mm = [str(p) for p in archivos(".md", ".mmd")]
-# same two expressions as mermaid-check/chk.mjs, applied line by line
-PREFIJO = re.compile(r"(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*", re.ASCII)
-APERTURA = re.compile(r"(?:`{3,}(?=[^`]*$)|~{3,})[ \t]*\{?\.?mermaid(?![\w-])", re.I | re.ASCII)
+# a loose line by line look: which files to send to mermaid-check/chk.mjs, which reads them as Markdown
+PREFIJO = re.compile(r"(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t]|\[\^[^\]]*\]:[ \t])*", re.ASCII)
+VALLA = re.compile(r"(?:`{3,}(?=[^`]*$)|~{3,})[ \t]*", re.ASCII)
+APERTURA = re.compile(r"\{?\.?mermaid(?![\w-])", re.I | re.ASCII)
 
 def tiene_mermaid(p):
     lineas = Path(p).read_text(encoding="utf-8-sig", errors="replace").split("\n")  # \r\n and \r already become \n
-    return any(APERTURA.match(l, PREFIJO.match(l).end()) for l in lineas)
+    vallas = (VALLA.match(l, PREFIJO.match(l).end()) for l in lineas)
+    return any(m and APERTURA.match(html.unescape(m.string[m.end():]).strip()) for m in vallas)
 
 mm = [p for p in mm if p.lower().endswith(".mmd") or tiene_mermaid(p)]
 donde = ", ".join(map(str, objetivos))
@@ -181,10 +183,19 @@ if mm:
     chk = ROOT / "scripts" / "mermaid-check"
     if SIN_MERMAID:
         say("SKIP V02: skipped on purpose (--no-mermaid)"); mm = []
-    elif not (chk / "node_modules").exists():
-        say("SKIP V02: run `npm install` in scripts/mermaid-check/ first"); sys.exit(1)
+    elif not all((chk / "node_modules" / lib).is_dir() for lib in ("commonmark", "mermaid")):
+        say("SKIP V02: run `npm ci` in scripts/mermaid-check/ first (dependencies missing)"); sys.exit(1)
 if mm:
-    r = subprocess.run(["node", str(chk / "chk.mjs"), *mm], capture_output=True, encoding="utf-8", errors="replace")
+    try:
+        limite = int(os.environ.get("STRATAMAP_LIMITE_SEGUNDOS", "600"))
+    except ValueError:
+        limite = 0
+    if not 0 < limite <= 86400:
+        say("FAIL: STRATAMAP_LIMITE_SEGUNDOS must be a whole number of seconds, from 1 to 86400"); sys.exit(1)
+    try:  # some Markdown takes the reader quadratic time: a check that does not finish is a failure
+        r = subprocess.run(["node", str(chk / "chk.mjs"), *mm], capture_output=True, encoding="utf-8", errors="replace", timeout=limite)
+    except subprocess.TimeoutExpired:
+        say(f"FAIL: the Mermaid check did not finish within {limite} s"); sys.exit(1)
     for linea in r.stdout.split("\n"):
         try:
             x = json.loads(linea)

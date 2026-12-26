@@ -63,8 +63,8 @@ def requisitos():
         print("[WARN] Docker is not installed: diagrams cannot be exported or rendered")
     if shutil.which("node"):
         raiz = Path(__file__).resolve().parent / "mermaid-check"
-        nm = (raiz / "node_modules").exists()
-        print(f"[{'OK  ' if nm else 'WARN'}] Node present; mermaid-check {'installed' if nm else 'not installed: run npm install in scripts/mermaid-check/'}; tested with mermaid {PROBADAS['mermaid (npm)']}")
+        nm = all((raiz / "node_modules" / lib).is_dir() for lib in ("commonmark", "mermaid"))
+        print(f"[{'OK  ' if nm else 'WARN'}] Node present; mermaid-check {'installed' if nm else 'not installed or incomplete: run npm ci in scripts/mermaid-check/'}; tested with mermaid {PROBADAS['mermaid (npm)']}")
     else:
         print("[WARN] Node is not installed: Mermaid syntax will not be checked (V02)")
     return fallo
