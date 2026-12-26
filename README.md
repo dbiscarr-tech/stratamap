@@ -113,7 +113,7 @@ The runner must reach github.com. The action has two inputs: `checks` (`verify o
 | `verify_outputs.py` | The SVG files are self-contained (no scripts, no external references), the Mermaid blocks are closed and valid (unless `--no-mermaid`), and the shape of the outputs is as expected. | That the SVG matches the model. Use the re-export step for that. |
 | `export_structurizr.py` | The model is validated, and the JSON, Mermaid and PlantUML outputs and the SVG are produced from it in a container with no network. | Anything about the content of the model beyond its syntax. |
 | `lint_diagrams.py` | The model meets the linter's rules, including the age of the review date (`--max-dias`, 180 days by default). | The accuracy of each element. |
-| `doctor.py --manifest` | The installed files match `MANIFEST.json`. | That the manifest itself was produced by a trusted author. |
+| `doctor.py --manifest` | The installed files match `MANIFEST.json`, and `scripts/` holds no unlisted Python code. | That the manifest itself was produced by a trusted author, or that there is no unlisted code in the subfolders of `scripts/`, in `node_modules` or in `__pycache__`. |
 | `test_package.py` | The scripts, the installer and the adapters behave as described in their tests. | Behaviour that the tests do not cover, and draw.io with a real container (the CI of this repository exports the example with real Structurizr and PlantUML containers). |
 
 ## Security

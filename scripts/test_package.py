@@ -351,7 +351,7 @@ with tempfile.TemporaryDirectory() as tmp:
     caso("check-package: una ruta no abre una línea ni un comando de CI",
          r.returncode == 1 and "has no workspace.dsl" in r.stderr and "##" not in r.stderr and "\n::error" not in r.stderr, r.stdout + r.stderr)
     falso = tmp / "ci-diff-tools"; falso.mkdir()
-    (falso / "export_structurizr.py").write_text("import pathlib, sys\n(pathlib.Path(sys.argv[1]) / 'x.puml').write_text('::error::F\\r::warning::G ###vso[a]\\n')\n")
+    (falso / "export_structurizr.py").write_text("import pathlib, sys\n(pathlib.Path(sys.argv[1]) / 'x.puml').write_text('::error::F\\r::warning::G ###vso[a]\\n\\u00a0::error::H\\n', encoding='utf-8')\n")
     ci = tmp / "ci-diff"; modelo = ci / "docs/architecture-layers/diagrams/a"; modelo.mkdir(parents=True)
     (modelo / "workspace.dsl").write_text(""); (modelo / "x.puml").write_text("::error::F\n")
     for orden in (["init", "-q"], ["add", "."]):
@@ -359,7 +359,18 @@ with tempfile.TemporaryDirectory() as tmp:
     r = subprocess.run(["bash", str(RAIZ / "ci/check-package.sh"), "export"], cwd=ci, capture_output=True, env={**os.environ, "TOOLS": str(falso)})
     salida = r.stdout.decode()
     caso("check-package: el diff de lo exportado falla igual y sale neutralizado",
-         r.returncode == 1 and "vso[a]" in salida and "##" not in salida and "\r" not in salida and "\n::" not in salida, salida + r.stderr.decode())
+         r.returncode == 1 and "vso[a]" in salida and "##" not in salida and "\r" not in salida
+         and all(linea.startswith("diff: ") for linea in salida.split("\n") if linea), salida + r.stderr.decode())
+    # git warns on stderr with the raw path: a line-ending rule of the checked repository is enough to get one
+    ci = tmp / "ci-aviso"; modelo = ci / "docs/architecture-layers/d ##vso[a]b\n::error::F"; modelo.mkdir(parents=True)
+    (modelo / "workspace.dsl").write_text(""); (modelo / "x.puml").write_text("a\n")
+    (ci / ".gitattributes").write_text("*.puml text eol=crlf\n")
+    for orden in (["init", "-q"], ["add", "."]):
+        subprocess.run(["git", "-C", str(ci), *orden], check=True, capture_output=True)
+    r = subprocess.run(["bash", str(RAIZ / "ci/check-package.sh"), "export"], cwd=ci, capture_output=True, env={**os.environ, "TOOLS": str(falso)})
+    salida = r.stdout.decode() + r.stderr.decode()
+    caso("check-package: los avisos de git sobre lo exportado salen neutralizados",
+         "warning" in salida and "##" not in salida and not any(linea.lstrip().startswith("::") for linea in salida.splitlines()), salida)
     sombra = tmp / "sombra"; shutil.copytree(RAIZ, sombra, ignore=shutil.ignore_patterns(".git", "node_modules", "__pycache__"))
     for extra in ("scripts/safe_print/__init__.py", "scripts/safe_print.so"):
         e = sombra / extra; e.parent.mkdir(exist_ok=True); e.write_text("")

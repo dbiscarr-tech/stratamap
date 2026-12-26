@@ -3,7 +3,8 @@
 
 Usage: python3 -I doctor.py                    requirements (Python, Docker and its images, Node)
        python3 -I doctor.py --manifest DIR     verify every file against DIR/MANIFEST.json and reject
-                                               unlisted code in DIR/scripts
+                                               unlisted Python code directly in DIR/scripts
+                                               (not its subfolders, node_modules or __pycache__)
        (--manifiesto is the Spanish alias of --manifest)
 Exit code 1 only for a failed manifest or a missing required tool (Python); the rest are warnings.
 """
