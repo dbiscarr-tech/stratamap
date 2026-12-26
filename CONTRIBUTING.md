@@ -19,7 +19,7 @@ python3 -I scripts/test_package.py
 python3 -I desarrollo/manifiesto.py
 ```
 
-`scripts/test_package.py` runs the self-test of the scripts, the installer and the adapters. `desarrollo/manifiesto.py` rewrites `MANIFEST.json`; with `--check` it only verifies it.
+`scripts/test_package.py` runs the self-test of the scripts, the installer and the adapters. Its tests of the Mermaid checker need `npm ci --ignore-scripts` in `scripts/mermaid-check/`; without it they are skipped with a `[SKIP]` line, and fail in CI. `desarrollo/manifiesto.py` rewrites `MANIFEST.json`; with `--check` it only verifies it.
 
 For changes to the exporters, also run the end-to-end test against the example in `ejemplos/demo-library/`. It needs Docker, see `desarrollo/pruebas/`.
 

@@ -183,8 +183,8 @@ if mm:
     chk = ROOT / "scripts" / "mermaid-check"
     if SIN_MERMAID:
         say("SKIP V02: skipped on purpose (--no-mermaid)"); mm = []
-    elif not (chk / "node_modules").exists():
-        say("SKIP V02: run `npm install` in scripts/mermaid-check/ first"); sys.exit(1)
+    elif not all((chk / "node_modules" / lib).is_dir() for lib in ("commonmark", "mermaid")):
+        say("SKIP V02: run `npm ci` in scripts/mermaid-check/ first (dependencies missing)"); sys.exit(1)
 if mm:
     r = subprocess.run(["node", str(chk / "chk.mjs"), *mm], capture_output=True, encoding="utf-8", errors="replace")
     for linea in r.stdout.split("\n"):

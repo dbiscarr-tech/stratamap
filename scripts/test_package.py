@@ -353,6 +353,10 @@ with tempfile.TemporaryDirectory() as tmp:
         caso("la comprobación de Mermaid no deja que un nombre abra una línea ni un comando de CI",
              r.returncode == 1 and salida.count("ERROR ") == 3 and "##" not in salida and "\r" not in salida
              and "\n::" not in salida and "con error 3" in salida, salida + r.stderr.decode())
+    if con_node:  # an installation from before commonmark says what to run
+        viejo = tmp / "mermaid-viejo"; shutil.copytree(copia / "scripts", viejo / "scripts", ignore=shutil.ignore_patterns("commonmark"))
+        r = correr(PY + [str(viejo / "scripts/verify_outputs.py"), str(crudos)])
+        caso("sin commonmark, verify_outputs falla y pide npm ci", r.returncode == 1 and "npm ci" in r.stdout and "Traceback" not in r.stdout + r.stderr, r.stdout + r.stderr)
     if con_node:  # the fences: a quote mark more than the opening is content, not the end of the block
         leidos = copia / "leidos.json"
         (copia / "scripts/mermaid-check/node_modules/mermaid/index.js").write_text(

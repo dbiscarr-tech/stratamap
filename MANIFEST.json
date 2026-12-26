@@ -2,7 +2,7 @@
  "version": "1.3.3",
  "archivos": {
   "CHANGELOG.md": "f2d1092a05f32c0aab3f8262c9c743b8e34b5ced14e4bad639479cd505f1a770",
-  "CONTRIBUTING.md": "7ac4003974da0cff2e4ac29eb1d00b877449c35f1de1e895fe743e73812981dc",
+  "CONTRIBUTING.md": "aa28dbf2c6e35d11868828f8414dc62645227a46846d3e8263fd7c176479a651",
   "LICENSE": "a20c633dc18f8c71166ae1138515ebe4a90bce76c03e0af466ec6c6146a8b3c9",
   "README.md": "f801af059b7730d745618291f8b59d4fac5480d23b871818ed07f526c4360788",
   "SECURITY.md": "5fd4c69debe474c1ca9c3caee686b0666610bc4265d0dd405093ce3acd818978",
@@ -65,7 +65,7 @@
   "scripts/adaptadores.py": "e9db9c112b84193ae9bdfaa373ec45bfb3718b8d936ee254e53c96d2358f4b80",
   "scripts/adapters.py": "4c8564239eb355f2621317fdd864453a8f105988cb9f7d897c1812d62c2a3634",
   "scripts/deliver_to_repo.py": "735b1d49ed896f01c4ab5ec6115e9fb15fe89ce16fc8fe5029756cdb8e851a05",
-  "scripts/doctor.py": "0baa3f95c013a226d06d842c1bead28ecaa5b64e7a92f76802ba57bef3f5f705",
+  "scripts/doctor.py": "55a260c895523d927f76a7e5b1f99cfdc384992912647837d31d4858362d8fc0",
   "scripts/drawio_desde_json.py": "17ef5fa97444dcadb5fd2e1533cb778a26b22676e36db186d365f72ec3782489",
   "scripts/drawio_from_json.py": "a65a465a095ba7cfa94275c9ca086b381dc98d0378ad35072e3d577a1ac81a7a",
   "scripts/entregar_en_repo.py": "9a8a8bbd5749fc000603f02a39c6532c418e1481ace774798e935c7ac1d63c79",
@@ -81,10 +81,10 @@
   "scripts/plantillas/estilos-structurizr.dsl": "ef9ae39b567394cee546ab30449dbbedbb7e5c50d80edab33cf3ddf74c85abdb",
   "scripts/prueba_paquete.py": "f6467881fcc15e00e769356ae5545c192679dc3f95509d658d256951bd205274",
   "scripts/safe_print.py": "441e731041864bb5abd14b9e31ae67f17fffa098e611b354f9a2686f8c10dda0",
-  "scripts/test_package.py": "f82695d62307ec8c1674fa6f3a0efd1a2c65b8468894f01c22c04fc743e2498a",
+  "scripts/test_package.py": "71e00da8446a7fba9cae53fb23a0018aa887bbfda180a22e3a561eadae33b1a5",
   "scripts/verificar_paquete.py": "5be380a8569937945a06e6d357d17729ca0c00ac0ef4d26674c14e888cab5e6e",
   "scripts/verificar_salidas.py": "3037b37610dc009fd1e432e3126728f2ace8b1a29079b05ae634c9a61c727668",
-  "scripts/verify_outputs.py": "e2aba43a928d224e88f3b63c9640898b04c2dbf1e1c35e7d3fda1624adf0dcfd",
+  "scripts/verify_outputs.py": "41cb857e132becdf946677c69ffb79ec3deab2f12b84285dcb814be0001466ea",
   "scripts/verify_package.py": "1c0dcb54f52ed5b535a6530fac73343a1a56db4623d6df50fedd92ab830adfb1"
  }
 }
