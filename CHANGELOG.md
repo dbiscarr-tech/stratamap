@@ -2,6 +2,10 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.3.2 · 2026-12-26 · names printed by the other checks
+- `lint_diagrams.py` and `verify_outputs.py` print names and paths as `verify_package.py` does: one line, control characters escaped and no two `#` in a row, so a name in a package cannot start a CI logging command.
+- The package format does not change.
+
 ## 1.3.1 · 2026-12-24 · arrows of a container, and three «#» in a name
 - P12 checks an arrow that leaves or reaches a container when the inventory records the relation for its system. Before, it only warned. A package that passed with 1.3.0 can fail now: tag that arrow and export again.
 - A name with three or more `#` no longer prints two of them together.

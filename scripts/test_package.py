@@ -321,6 +321,20 @@ with tempfile.TemporaryDirectory() as tmp:
     (svgs / "a.svg").write_text('<svg><image xlink:href="file:///opt/drawio/icono.svg"/></svg>')
     r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(svgs)])
     caso("un SVG con referencia externa FALLA", r.returncode != 0)
+    malo = "x##vso[y]###z\n::error::FAKE"
+    nombres_malos = tmp / "nombres-malos"; nombres_malos.mkdir()
+    (nombres_malos / f"{malo}.svg").write_text("<rect")
+    r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(nombres_malos)])
+    caso("verify_outputs: un nombre de archivo no abre una línea ni un comando de CI",
+         "V01" in r.stdout and "##" not in r.stdout and "\n::error" not in r.stdout, r.stdout + r.stderr)
+    (tmp / "lint-malo.json").write_text(json.dumps({"model": {"softwareSystems": [{"id": "1", "name": malo}]}}))
+    r = correr(PY + [str(RAIZ / "scripts/lint_diagrams.py"), "structurizr", str(tmp / "lint-malo.json")])
+    caso("lint_diagrams: un nombre del modelo no abre una línea ni un comando de CI",
+         "S11" in r.stdout and "##" not in r.stdout and "\n::error" not in r.stdout, r.stdout + r.stderr)
+    r = correr(PY + ["-c", "import sys; sys.path.insert(0, sys.argv[1]); from safe_print import tool_output; "
+                     "print(tool_output('ERROR ' + sys.argv[2] + ' bad ##vso[z]\\nnext', [sys.argv[2]]))", str(RAIZ / "scripts"), malo])
+    caso("la salida de la comprobación de Mermaid se neutraliza sin perder sus líneas",
+         "##" not in r.stdout and "\n::error" not in r.stdout and "\nnext" in r.stdout, r.stdout + r.stderr)
     vacia = tmp / "vacia"; vacia.mkdir()
     mencion = tmp / "mencion"; mencion.mkdir()
     (mencion / "a.md").write_text("Los diagramas usan ```mermaid``` en el texto.\n")
