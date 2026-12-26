@@ -454,6 +454,12 @@ with tempfile.TemporaryDirectory() as tmp:
         r = correr(PY + [str(RAIZ / "scripts/doctor.py"), "--manifest", str(sombra)])
         caso(f"doctor --manifest rechaza {extra}, que no está en el manifiesto", r.returncode == 1 and "unlisted" in r.stdout, r.stdout + r.stderr)
         shutil.rmtree(e.parent) if e.name == "__init__.py" else e.unlink()
+    for nombre, responde, avisa in (("sin require de módulos ES", "undefined", True), ("con require de módulos ES", "true", False)):
+        caja = tmp / f"node-{responde}"; caja.mkdir()
+        (caja / "node").write_text(f"#!{sys.executable}\nprint('{responde}')\n"); (caja / "node").chmod(0o755)
+        r = subprocess.run(PY + [str(RAIZ / "scripts/doctor.py")], capture_output=True, text=True,
+                           env={**os.environ, "PATH": f"{caja}{os.pathsep}{os.environ['PATH']}"})
+        caso(f"doctor: un Node {nombre}", ("cannot load the Mermaid check" in r.stdout) == avisa, r.stdout + r.stderr)
     vacia = tmp / "vacia"; vacia.mkdir()
     mencion = tmp / "mencion"; mencion.mkdir()
     (mencion / "a.md").write_text("Los diagramas usan ```mermaid``` en el texto.\n")
