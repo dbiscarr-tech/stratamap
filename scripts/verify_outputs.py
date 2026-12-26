@@ -160,14 +160,14 @@ for svg in (p for p in svgs if p.name.startswith("structurizr-")):
 # V02: every Mermaid block (.md fences or .mmd files) must parse.
 mm = [str(p) for p in archivos(".md", ".mmd")]
 # a loose line by line look: which files to send to mermaid-check/chk.mjs, which reads them as Markdown
-PREFIJO = re.compile(r"(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*", re.ASCII)
+PREFIJO = re.compile(r"(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t]|\[\^[^\]]*\]:[ \t])*", re.ASCII)
 VALLA = re.compile(r"(?:`{3,}(?=[^`]*$)|~{3,})[ \t]*", re.ASCII)
 APERTURA = re.compile(r"\{?\.?mermaid(?![\w-])", re.I | re.ASCII)
 
 def tiene_mermaid(p):
     lineas = Path(p).read_text(encoding="utf-8-sig", errors="replace").split("\n")  # \r\n and \r already become \n
     vallas = (VALLA.match(l, PREFIJO.match(l).end()) for l in lineas)
-    return any(m and APERTURA.match(html.unescape(m.string[m.end():])) for m in vallas)
+    return any(m and APERTURA.match(html.unescape(m.string[m.end():]).strip()) for m in vallas)
 
 mm = [p for p in mm if p.lower().endswith(".mmd") or tiene_mermaid(p)]
 donde = ", ".join(map(str, objetivos))
@@ -186,7 +186,14 @@ if mm:
     elif not all((chk / "node_modules" / lib).is_dir() for lib in ("commonmark", "mermaid")):
         say("SKIP V02: run `npm ci` in scripts/mermaid-check/ first (dependencies missing)"); sys.exit(1)
 if mm:
-    r = subprocess.run(["node", str(chk / "chk.mjs"), *mm], capture_output=True, encoding="utf-8", errors="replace")
+    try:
+        limite = int(os.environ.get("STRATAMAP_LIMITE_SEGUNDOS", "600"))
+    except ValueError:
+        say("FAIL: STRATAMAP_LIMITE_SEGUNDOS must be a whole number of seconds"); sys.exit(1)
+    try:  # some Markdown takes the reader quadratic time: a check that does not finish is a failure
+        r = subprocess.run(["node", str(chk / "chk.mjs"), *mm], capture_output=True, encoding="utf-8", errors="replace", timeout=limite)
+    except subprocess.TimeoutExpired:
+        say(f"FAIL: the Mermaid check did not finish within {limite} s"); sys.exit(1)
     for linea in r.stdout.split("\n"):
         try:
             x = json.loads(linea)

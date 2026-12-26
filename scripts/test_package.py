@@ -374,6 +374,8 @@ with tempfile.TemporaryDirectory() as tmp:
                 ("virgulillas, título y cierre más largo", ["~~~mermaid título", "a -->", "~~~~~"], "a -->"),
                 ("llaves", ["``` {.mermaid}", "a -->", "```"], "a -->"),
                 ("entidad en el lenguaje", ["```&#109;ermaid", "a -->", "```"], "a -->"),
+                ("espacio escrito como entidad", ["```&#32;mermaid", "a -->", "```"], "a -->"),
+                ("tabulador escrito como entidad", ["```&Tab;mermaid", "a -->", "```"], "a -->"),
                 ("marca de lista y tabulador", ["-\t```mermaid", "\ta -->", "\t```"], "a -->")):
             leidos.unlink(missing_ok=True)
             (copia / "v.md").write_text("\n".join(lineas) + "\n")
@@ -397,6 +399,21 @@ with tempfile.TemporaryDirectory() as tmp:
             (copia / "v.md").write_text("\n".join(lineas) + "\n")
             r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
             caso(f"chk.mjs falla: {nombre}", r.returncode == 1 and "bloque sin cerrar" in r.stdout, r.stdout + r.stderr)
+        bueno, malo_bloque = "```mermaid\nb\n```\n", "```mermaid\nBAD((\n```\n"
+        for nombre, texto in (
+                ("un separador U+2028 junto a una valla", bueno + "\n``` x\u2028`\n\n" + malo_bloque),
+                ("una nota al pie", bueno + "\nx[^1]\n\n[^1]: nota\n\n    ```mermaid\n    BAD((\n    ```\n"),
+                ("una nota al pie en su primera línea", bueno + "\n[^1]: ```mermaid\n    BAD((\n    ```\n"),
+                ("una admonición sangrada", bueno + "\n!!! note\n    ```mermaid\n    BAD((\n    ```\n"),
+                ("una cabecera YAML", "---\na: |\n  <!--\n---\n\n" + malo_bloque + "-->\n\n" + bueno),
+                ("un ejemplo dentro de otro bloque de código", bueno + "\n````markdown\n" + bueno + "````\n")):
+            (copia / "v.md").write_text(texto, encoding="utf-8")
+            r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
+            caso(f"chk.mjs falla si una apertura queda sin analizar: {nombre}", r.returncode == 1 and "no se analiza" in r.stdout, r.stdout + r.stderr[-300:])
+        lento = tmp / "mermaid-lento"; lento.mkdir(); (lento / "a.md").write_text("[a](" * 200000 + "\n\n" + bueno)
+        r = subprocess.run(PY + [str(copia / "scripts/verify_outputs.py"), str(lento)], capture_output=True, text=True,
+                           env={**os.environ, "STRATAMAP_LIMITE_SEGUNDOS": "1"}, timeout=60)
+        caso("una comprobación de Mermaid que no termina falla", r.returncode == 1 and "did not finish" in r.stdout, r.stdout + r.stderr[-300:])
         (copia / "v.md").write_text(">" * 20000 + " x\n\n```mermaid\na\n```\n")
         r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
         caso("chk.mjs lee miles de citas anidadas", r.returncode == 0 and "bloques Mermaid 1 con error 0" in r.stdout, r.stdout + r.stderr[-300:])
@@ -503,7 +520,7 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(paquete)])
     caso("verify_outputs: un paquete sin diagramas pasa sin decir OK",
          r.returncode == 0 and "nothing checked" in r.stdout and "OK" not in r.stdout, r.stdout + r.stderr)
-    for i, valla in enumerate(("```mermaid", "``` mermaid", "````mermaid", "~~~mermaid", "```mermaid título", "> ```mermaid", "- ```mermaid", "-\t```mermaid", "\ufeff```mermaid", "```&#109;ermaid", "``` &#x6D;ermaid")):
+    for i, valla in enumerate(("```mermaid", "``` mermaid", "````mermaid", "~~~mermaid", "```mermaid título", "> ```mermaid", "- ```mermaid", "-\t```mermaid", "\ufeff```mermaid", "```&#109;ermaid", "``` &#x6D;ermaid", "```&#32;mermaid", "```&Tab;mermaid", "[^1]: ```mermaid")):
         d = tmp / f"valla{i}"; d.mkdir(); (d / "inventario.json").write_text("{}")
         (d / "a.md").write_text(f"{valla}\nflowchart LR\n  a -->\n", encoding="utf-8")
         r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(d), "--no-mermaid"])
