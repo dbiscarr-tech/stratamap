@@ -345,6 +345,21 @@ with tempfile.TemporaryDirectory() as tmp:
         caso("la comprobación de Mermaid no deja que un nombre abra una línea ni un comando de CI",
              r.returncode == 1 and salida.count("ERROR ") == 3 and "##" not in salida and "\r" not in salida
              and "\n::" not in salida and "con error 3" in salida, salida + r.stderr.decode())
+    if shutil.which("node"):  # the fences: a quote mark more than the opening is content, not the end of the block
+        leidos = copia / "leidos.json"
+        (copia / "scripts/mermaid-check/node_modules/mermaid/index.js").write_text(
+            "import fs from 'fs';\nexport default { initialize() {}, async parse(b) { fs.appendFileSync("
+            + json.dumps(str(leidos)) + ", JSON.stringify(b) + '\\n'); } };")
+        for nombre, lineas, cuerpo in (
+                ("cita más profunda", ["> ```mermaid", "> > ```", "> a -->", "> ```"], "> ```\na -->"),
+                ("cita más profunda con sangría", ["> ```mermaid", "  > > ```", "> a -->", "> ```"], "> ```\na -->"),
+                ("cita dentro de cita", ["> > ```mermaid", "> > a -->", "> > ```"], "a -->"),
+                ("cierre con menos marcas", ["> > ```mermaid", "> > a -->", "> ```"], "a -->")):
+            leidos.unlink(missing_ok=True)
+            (copia / "v.md").write_text("\n".join(lineas) + "\n")
+            r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
+            vistos = [json.loads(x) for x in leidos.read_text().splitlines()] if leidos.exists() else []
+            caso(f"chk.mjs lee el bloque entero: {nombre}", r.returncode == 0 and vistos == [cuerpo], f"{vistos} {r.stdout} {r.stderr}")
     ci = tmp / "ci-nombres"; mala = ci / "docs/architecture-layers/x\n::error::F ##vso[a]###b"; mala.mkdir(parents=True)
     (mala / "workspace.json").write_text("{}")
     r = subprocess.run(["bash", str(RAIZ / "ci/check-package.sh"), "lint"], cwd=ci, capture_output=True, text=True)
@@ -746,6 +761,16 @@ if "export" in a:
     (tmp / "bin/docker").write_text(falso); (tmp / "bin/docker").chmod(0o755)
     r = subprocess.run(PY + [str(RAIZ / "scripts/export_structurizr.py"), str(exp)], capture_output=True, text=True,
                        env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
+    ruidoso = tmp / "bin-ruidoso"; ruidoso.mkdir()
+    (ruidoso / "docker").write_text(f"#!{sys.executable}\nimport sys\nsys.stdout.write('::error::F\\r::warning::G\\n###vso[a]\\n')\n"
+                                    "sys.stderr.write('\\u00a0::error::H\\n')\nsys.exit(1)\n", encoding="utf-8")
+    (ruidoso / "docker").chmod(0o755)
+    q = subprocess.run(PY + [str(RAIZ / "scripts/export_structurizr.py"), str(exp)], capture_output=True,
+                       env={**os.environ, "PATH": f"{ruidoso}{os.pathsep}{os.environ['PATH']}"})
+    salida = q.stderr.decode()
+    caso("el exportador neutraliza la salida de un contenedor que falla",
+         q.returncode == 1 and "vso[a]" in salida and "##" not in salida and "\r" not in salida
+         and not any(x.lstrip().startswith("::") for x in salida.splitlines()), salida)
     lr, tb = ((exp / f"puml/{n}.puml").read_text(encoding="utf-8") for n in ("lr", "tb"))
     caso("separación de izquierda a derecha", "ranksep 55" in lr and "nodesep 25" in lr, r.stdout[-200:] + r.stderr[-200:])
     ctx = (exp / "puml/structurizr-Contexto.puml").read_text(encoding="utf-8")

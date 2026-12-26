@@ -10,8 +10,8 @@ mermaid.initialize({startOnLoad:false});
 const PREFIJO = /^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*/;  // indentation, quote and list markers before a fence
 const APERTURA = /^(`{3,}(?=[^`]*$)|~{3,})[ \t]*\{?\.?mermaid(?![\w-])/i;
 
-// The closing fence: only indentation (and the quote mark if the block is quoted), never a list marker, and no more
-// than three columns deeper than the opening. Anything else is content, so a block cannot be cut on purpose.
+// The closing fence: only indentation (and the quote marks if the block is quoted, never more than the opening has),
+// never a list marker, and no more than three columns deeper than the opening. Anything else is content, so a block cannot be cut on purpose.
 // Tabs count up to the next multiple of four, and only spaces and tabs may follow (not a non-breaking space).
 function columnas(texto) {
   let l = texto;
@@ -19,23 +19,25 @@ function columnas(texto) {
   return l;
 }
 
+const niveles = texto => texto.split('>').length - 1;  // depth of a quote
+
 function cierra(linea, valla, cita, margen) {
   const l = columnas(linea), marca = l.match(cita ? /^ {0,3}(?:> ?)+ {0,3}/ : /^ */);
   if (!marca) return false;
   const antes = marca[0], resto = l.slice(antes.length).replace(/ +$/, '');
-  return (cita || antes.length <= margen + 3) && resto.startsWith(valla) && [...resto].every(c => c === valla[0]);
+  return (cita ? niveles(antes) <= cita : antes.length <= margen + 3) && resto.startsWith(valla) && [...resto].every(c => c === valla[0]);
 }
 
 function extraer(texto) {
-  const bloques = []; let sinCerrar = 0, valla = null, cita = false, margen = 0, cuerpo = [];
+  const bloques = []; let sinCerrar = 0, valla = null, cita = 0, margen = 0, cuerpo = [];
   for (const linea of texto.split(/\r\n|\r|\n/)) {
     const antes = linea.match(PREFIJO)[0], resto = linea.slice(antes.length);
     if (valla === null) {
       const m = resto.match(APERTURA);
-      if (m) { valla = m[1]; cita = antes.includes('>'); margen = columnas(antes).length; cuerpo = []; }
+      if (m) { valla = m[1]; cita = niveles(antes); margen = columnas(antes).length; cuerpo = []; }
     } else if (cierra(linea, valla, cita, margen)) {
       bloques.push(cuerpo.join('\n')); valla = null;
-    } else cuerpo.push(cita ? linea.replace(/^[ \t]*(?:>[ \t]?)+/, '') : linea);
+    } else cuerpo.push(cita ? linea.replace(new RegExp(`^(?:[ \\t]*>[ \\t]?){0,${cita}}`), '') : linea);
   }
   if (valla !== null) sinCerrar = 1;
   return { bloques, sinCerrar };

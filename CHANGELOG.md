@@ -2,6 +2,11 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.3.3 · 2026-12-26 · quoted Mermaid blocks and the output of the exporter
+- A Mermaid block inside a quote is no longer closed by a fence with more quote marks than its opening: that line is content, and what follows it is now parsed. A package that passed with 1.3.2 can fail now.
+- `export_structurizr.py` neutralizes the names it prints, and each line of the output of a failed container starts with `out: `.
+- The package format does not change.
+
 ## 1.3.2 · 2026-12-26 · names printed by the other checks
 - `lint_diagrams.py` and `verify_outputs.py` print names and paths as `verify_package.py` does: one line, control characters escaped and no two `#` in a row, so a name in a package cannot start a CI logging command.
 - The output of the Mermaid check is built from one result per line, so a file name cannot break a line. `ci/check-package.sh` neutralizes the paths in its messages and in the diff of the exports; copy the new file where it was copied.
