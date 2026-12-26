@@ -19,7 +19,9 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
+sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from safe_print import say
 
 VAGAS = {"usa", "uses", "use", "llama", "llamar", "calls", "call", "conecta", "connects", "accede", "invoca",
          "interactúa", "interacts", "utiliza", "se conecta", "depende de", "depends on", "relaciona"}
@@ -38,10 +40,11 @@ class Informe:
 
     def imprimir(self):
         for nivel, regla, msg in self.filas:
-            print(f"[{nivel:4}] {regla}  {msg}")
+            say(f"[{nivel:4}] {regla}  {msg}")
         f = sum(1 for x in self.filas if x[0] == "FAIL")
         w = sum(1 for x in self.filas if x[0] == "WARN")
-        print(f"\nResult: {f} FAIL, {w} WARN, {sum(1 for x in self.filas if x[0]=='OK')} OK")
+        print()
+        say(f"Result: {f} FAIL, {w} WARN, {sum(1 for x in self.filas if x[0]=='OK')} OK")
         return 1 if f else 0
 
 

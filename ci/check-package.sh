@@ -6,7 +6,14 @@
 set -euo pipefail
 TOOLS="${TOOLS:-tools/stratamap/scripts}"
 paso="${1:-}"; [ $# -gt 0 ] && shift
-fallar() { echo "FAIL: $1" >&2; exit 1; }
+# names come from the repository being checked: they must not start a CI logging command
+fallar() {
+  local m="${1//[[:cntrl:]]/?}" dos='##'
+  while [[ $m == *"$dos"* ]]; do m="${m//"$dos"/# #}"; done
+  printf 'FAIL: %s\n' "$m" >&2; exit 1
+}
+# the same for the output of git, which keeps its lines; the prefix keeps «::» from ever starting one
+neutralizar() { LC_ALL=C tr '\r' '?' | LC_ALL=C sed -e ':a' -e 's/##/# #/' -e 'ta' -e 's/^/diff: /'; }
 case "$paso" in verify|export|lint|outputs) ;; *) fallar "use: check-package.sh verify|export|lint|outputs" ;; esac
 for c in find git python3 mktemp; do command -v "$c" >/dev/null || fallar "$c is missing"; done
 # every list goes through a file, so that a failing find stops the check instead of shortening the list
@@ -50,8 +57,8 @@ for P in docs/architecture-layers docs/arquitectura-por-capas; do
         ignorados="$(git ls-files --others --ignored --exclude-standard -- ":(glob)$P/**/*.svg" ":(glob)$P/**/*.puml" \
           ":(glob)$P/**/*.mmd" ":(glob)$P/**/workspace.json")" || fallar "git could not list the ignored files"
         [ -z "$ignorados" ] || fallar "git ignores exported files, so they are not committed: ${ignorados%%$'\n'*}"
-        git add --intent-to-add -- "$P"   # so that new, uncommitted exports also count
-        git diff --exit-code -- "$P"
+        git add --intent-to-add -- "$P" 2>&1 | neutralizar   # so that new, uncommitted exports also count
+        git diff --no-color --exit-code -- "$P" 2>&1 | neutralizar  # pipefail keeps the exit code of git
       fi ;;
   esac
 done

@@ -28,10 +28,9 @@ import datetime, json, re, sys
 from pathlib import Path
 from urllib.parse import unquote
 
-def decir(mensaje):
-    """Print one line: names come from the package, so they must not start a CI logging command."""
-    limpio = "".join(c if c.isprintable() else repr(c)[1:-1] for c in str(mensaje))
-    print(re.sub(r"#(?=#)", "# ", limpio))  # no two «#» in a row, however many there were
+sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from safe_print import say as decir
 
 args = sys.argv[1:]
 fuente = None

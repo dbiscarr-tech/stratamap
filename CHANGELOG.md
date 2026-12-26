@@ -2,6 +2,12 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.3.2 · 2026-12-26 · names printed by the other checks
+- `lint_diagrams.py` and `verify_outputs.py` print names and paths as `verify_package.py` does: one line, control characters escaped and no two `#` in a row, so a name in a package cannot start a CI logging command.
+- The output of the Mermaid check is built from one result per line, so a file name cannot break a line. `ci/check-package.sh` neutralizes the paths in its messages and in the diff of the exports; copy the new file where it was copied.
+- `doctor.py --manifest` fails when `scripts/` holds Python code that the manifest does not list; it does not look into its subfolders, `node_modules` or `__pycache__`. An installation with leftover scripts of an older version fails until they are deleted.
+- The package format does not change.
+
 ## 1.3.1 · 2026-12-24 · arrows of a container, and three «#» in a name
 - P12 checks an arrow that leaves or reaches a container when the inventory records the relation for its system. Before, it only warned. A package that passed with 1.3.0 can fail now: tag that arrow and export again.
 - A name with three or more `#` no longer prints two of them together.

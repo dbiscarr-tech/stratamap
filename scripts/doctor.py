@@ -2,7 +2,9 @@
 """Checks the requirements of stratamap and the integrity of an installation.
 
 Usage: python3 -I doctor.py                    requirements (Python, Docker and its images, Node)
-       python3 -I doctor.py --manifest DIR     verify every file against DIR/MANIFEST.json
+       python3 -I doctor.py --manifest DIR     verify every file against DIR/MANIFEST.json and reject
+                                               unlisted Python code directly in DIR/scripts
+                                               (not its subfolders, node_modules or __pycache__)
        (--manifiesto is the Spanish alias of --manifest)
 Exit code 1 only for a failed manifest or a missing required tool (Python); the rest are warnings.
 """
@@ -27,6 +29,14 @@ def manifiesto(raiz):
             malos.append(f"missing {rel}")
         elif hashlib.sha256(f.read_bytes()).hexdigest() != h:
             malos.append(f"different {rel}")
+    # Python would import these before (or instead of) a listed module, without any listed file changing
+    scripts = raiz / "scripts"
+    for p in sorted(scripts.iterdir()) if scripts.is_dir() else []:
+        if p.name == "__pycache__":
+            continue
+        codigo = p.suffix in (".py", ".pyc", ".pyd", ".so") if p.is_file() else any(p.glob("__init__.*"))
+        if codigo and not any(a == f"scripts/{p.name}" or a.startswith(f"scripts/{p.name}/") for a in m["archivos"]):
+            malos.append(f"unlisted {ascii(f'scripts/{p.name}')}")
     if malos:
         print(f"MANIFEST: {len(malos)} difference(s) in version {m['version']}")
         print(*malos[:15], sep="\n  ")
