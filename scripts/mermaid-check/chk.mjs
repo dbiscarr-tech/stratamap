@@ -28,13 +28,34 @@ function cierra(linea, valla, cita, margen) {
   return (cita ? niveles(antes) <= cita : antes.length <= margen + 3) && resto.startsWith(valla) && [...resto].every(c => c === valla[0]);
 }
 
+// A block ends with its container, with or without a closing fence: a line with fewer quote marks than the opening, or
+// text to the left of the list item that the opening line starts. What the checker would read past that point is not
+// what a viewer shows, so the block counts as not closed.
+const MARCA_LISTA = /(?:[-*+]|\d{1,9}[.)])[ \t]/;
+const prefijoCita = linea => columnas(linea).match(/^(?: *>)*/)[0];
+// what follows the quote marks, without the one space that belongs to the last mark
+const trasCita = linea => {
+  const cita = prefijoCita(linea), resto = columnas(linea).slice(cita.length);
+  return cita ? resto.replace(/^ /, '') : resto;
+};
+// column where the content of the list item starts, counted after the quote marks; 0 when the opening starts no item
+const columnaItem = antes => MARCA_LISTA.test(trasCita(antes)) ? trasCita(antes).length : 0;
+
+function sale(linea, cita, item) {
+  if (niveles(prefijoCita(linea)) < cita) return true;
+  const resto = trasCita(linea);
+  return resto.trim() !== '' && resto.length - resto.replace(/^ +/, '').length < item;
+}
+
 function extraer(texto) {
-  const bloques = []; let sinCerrar = 0, valla = null, cita = 0, margen = 0, cuerpo = [];
+  const bloques = []; let sinCerrar = 0, valla = null, cita = 0, margen = 0, item = 0, cuerpo = [];
   for (const linea of texto.split(/\r\n|\r|\n/)) {
     const antes = linea.match(PREFIJO)[0], resto = linea.slice(antes.length);
     if (valla === null) {
       const m = resto.match(APERTURA);
-      if (m) { valla = m[1]; cita = niveles(antes); margen = columnas(antes).length; cuerpo = []; }
+      if (m) { valla = m[1]; cita = niveles(antes); margen = columnas(antes).length; item = columnaItem(antes); cuerpo = []; }
+    } else if (sale(linea, cita, item) || APERTURA.test(resto)) {
+      break;  // the container ended, or another diagram opens inside this one and would never be parsed on its own
     } else if (cierra(linea, valla, cita, margen)) {
       bloques.push(cuerpo.join('\n')); valla = null;
     } else cuerpo.push(cita ? linea.replace(new RegExp(`^(?:[ \\t]*>[ \\t]?){0,${cita}}`), '') : linea);

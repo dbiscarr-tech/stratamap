@@ -3,8 +3,9 @@
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
 ## 1.3.3 · 2026-12-26 · quoted Mermaid blocks and the output of the exporter
-- A Mermaid block inside a quote is no longer closed by a fence with more quote marks than its opening: that line is content, and what follows it is now parsed. A package that passed with 1.3.2 can fail now.
-- `export_structurizr.py` neutralizes the names it prints, and each line of the output of a failed container starts with `out: `.
+- A Mermaid block inside a quote is no longer closed by a fence with more quote marks than its opening: that line is content, and what follows it is now parsed.
+- A block counts as not closed, and fails, when its quote or the list item of its opening line ends before the closing fence, or when another Mermaid opening appears inside it. A package that passed with 1.3.2 can fail now.
+- `export_structurizr.py` neutralizes the names it prints, also in an unexpected error, and each line of the output of a failed container starts with `out: `. It rejects a folder named like an output file.
 - The package format does not change.
 
 ## 1.3.2 · 2026-12-26 · names printed by the other checks

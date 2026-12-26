@@ -354,12 +354,25 @@ with tempfile.TemporaryDirectory() as tmp:
                 ("cita más profunda", ["> ```mermaid", "> > ```", "> a -->", "> ```"], "> ```\na -->"),
                 ("cita más profunda con sangría", ["> ```mermaid", "  > > ```", "> a -->", "> ```"], "> ```\na -->"),
                 ("cita dentro de cita", ["> > ```mermaid", "> > a -->", "> > ```"], "a -->"),
-                ("cierre con menos marcas", ["> > ```mermaid", "> > a -->", "> ```"], "a -->")):
+                ("lista", ["- ```mermaid", "  a -->", "", "  ```"], "  a -->\n"),
+                ("lista citada", ["> - ```mermaid", ">   a -->", ">   ```"], "  a -->")):
             leidos.unlink(missing_ok=True)
             (copia / "v.md").write_text("\n".join(lineas) + "\n")
             r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
             vistos = [json.loads(x) for x in leidos.read_text().splitlines()] if leidos.exists() else []
             caso(f"chk.mjs lee el bloque entero: {nombre}", r.returncode == 0 and vistos == [cuerpo], f"{vistos} {r.stdout} {r.stderr}")
+    if shutil.which("node"):  # a block that ends with its container, or holds another opening, is not closed
+        for nombre, lineas in (
+                ("la cita termina antes del cierre", ["> ```mermaid", "> accDescr {", "", "> }", "> ```"]),
+                ("cierre con menos marcas de cita", ["> > ```mermaid", "> > a -->", "> ```"]),
+                ("la lista termina antes del cierre", ["- ```mermaid", "  a -->", "fuera", "  ```"]),
+                ("cierre fuera de la lista", ["1. ```mermaid", "   a -->", "```"]),
+                ("otro diagrama dentro de una cita", ["> ```mermaid", "> accDescr {", "```mermaid", "BAD", "```", "> }", "> ```"]),
+                ("otro diagrama en la continuación de una lista", ["- x", "", "  ~~~mermaid", "  accDescr {", "~~~mermaid", "BAD", "~~~", "  }", "  ~~~"])):
+            leidos.unlink(missing_ok=True)
+            (copia / "v.md").write_text("\n".join(lineas) + "\n")
+            r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
+            caso(f"chk.mjs falla: {nombre}", r.returncode == 1 and "bloque sin cerrar" in r.stdout, r.stdout + r.stderr)
     ci = tmp / "ci-nombres"; mala = ci / "docs/architecture-layers/x\n::error::F ##vso[a]###b"; mala.mkdir(parents=True)
     (mala / "workspace.json").write_text("{}")
     r = subprocess.run(["bash", str(RAIZ / "ci/check-package.sh"), "lint"], cwd=ci, capture_output=True, text=True)
@@ -781,6 +794,19 @@ if "export" in a:
                        env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"})
     caso("el exportador neutraliza el nombre de la carpeta al terminar",
          q.returncode == 0 and "OK exp-ok" in q.stdout and "##" not in q.stdout, q.stdout + q.stderr)
+    # names a container leaves behind: a folder named like an output, and an error nobody catches
+    for nombre, accion, esperado in (
+            ("una carpeta con nombre de salida", "os.makedirs(os.path.join(carpeta, 'puml', 'x ##vso[a].puml'))", "named like an output"),
+            ("un error que nadie captura", "open(os.path.join(carpeta, 'json', 'workspace.json'), 'w').write('{}'); "
+                                          "os.makedirs(os.path.join(carpeta, 'puml'), exist_ok=True)", "FAIL: KeyError")):
+        caja = tmp / f"bin-{esperado[-8:].strip()}"; caja.mkdir()
+        (caja / "docker").write_text(f"#!{sys.executable}\nimport os, sys\na = sys.argv[1:]\n"
+                                     "if 'export' in a:\n    carpeta = a[a.index('-v') + 1].rsplit(':', 1)[0]\n    " + accion + "\n")
+        (caja / "docker").chmod(0o755)
+        q = subprocess.run(PY + [str(RAIZ / "scripts/export_structurizr.py"), str(exp)], capture_output=True, text=True,
+                           env={**os.environ, "PATH": f"{caja}{os.pathsep}{os.environ['PATH']}"})
+        caso(f"el exportador neutraliza {nombre}",
+             q.returncode == 1 and esperado in q.stderr and "##" not in q.stderr and "Traceback" not in q.stderr, q.stderr)
     lr, tb = ((exp / f"puml/{n}.puml").read_text(encoding="utf-8") for n in ("lr", "tb"))
     caso("separación de izquierda a derecha", "ranksep 55" in lr and "nodesep 25" in lr, r.stdout[-200:] + r.stderr[-200:])
     ctx = (exp / "puml/structurizr-Contexto.puml").read_text(encoding="utf-8")

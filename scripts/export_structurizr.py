@@ -34,6 +34,14 @@ except ValueError:
     sys.exit("STRATAMAP_LIMITE_SEGUNDOS must be a whole number of seconds")
 MAXIMO = 50 * 1024 * 1024  # per output file: a model can create a huge one instantly, as a sparse file
 
+# An exception nobody caught carries file names, which the model chooses: its report is neutralized too, also for what
+# runs at exit.
+def informar(tipo, error, *_):
+    print(one_line(f"FAIL: {tipo.__name__}: {error}"), file=sys.stderr)
+
+sys.excepthook = informar
+sys.unraisablehook = lambda u: informar(u.exc_type, u.exc_value)
+
 def run(*cmd):
     nombre = None
     if cmd[:2] == ("docker", "run"):  # named, so that it can be removed if it does not finish
@@ -103,6 +111,8 @@ def solo_archivos():
         try:
             modo = os.lstat(ruta).st_mode
             if stat.S_ISDIR(modo):
+                if ruta.parent != w and ruta.suffix in (".json", ".mmd", ".puml", ".svg"):
+                    rechazar(f"a folder named like an output file ({ruta.relative_to(w)})")
                 pendientes += [ruta / n for n in os.listdir(ruta)]
             elif stat.S_ISLNK(modo):
                 rechazar(f"a symbolic link ({ruta.relative_to(w)})")
