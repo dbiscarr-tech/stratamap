@@ -25,7 +25,8 @@ that every store has a row, that the cells are right or that the reason is good.
 The legend warning of P11 only looks for a line that starts with «Legend:» or «Leyenda:» under each image shown in
 section 5, not what it says; a Mermaid block is not asked for one.
 P12 compares each exported workspace.json (not the .dsl, so a stale export passes; draw.io, Mermaid and deployment nodes
-are not compared); an element is matched like the ends of an arrow and, if the inventory does not have it, not checked; an arrow whose ends are not found
+are not compared); an element is matched like the ends of an arrow and, if the inventory does not have it, not checked (elements that share
+a name and not a state only get a warning); an arrow whose ends are not found
 in the inventory (nor for what contains them) only warns (renaming an end is enough), `stratamap.id` is trusted even if it
 names another element, an arrow matched through its system is only asked for a missing tag, at equal distance only the relation found from the
 source end is read (the one on the target end is ignored),
@@ -359,8 +360,10 @@ def fuentes_de(clave):
     return escritas or {g for g in fuentes if g.suffix.lower() == ".dsl" and g.parent == clave[0]} or propias
 
 en_seccion_5 = set()  # views (folder, name) that some section 5 links or shows
-# «Legend: …» or «Leyenda: …» as a line of its own, maybe in a list, a quote or with emphasis
-LEYENDA = re.compile(r"^[ \t]*(?:[-*>][ \t]+)?[*_]*(?:Legend|Leyenda)[*_ \t]*:[*_ \t]*[^*_ \t\n]", re.M | re.I)
+# «Legend: …» or «Leyenda: …» as a line of its own, maybe in a list, a quote or with emphasis; its text may be on that
+# line or in a list right below (one blank line at most)
+LEYENDA = re.compile(r"^[ \t]*(?:[-*>][ \t]+)?[*_]*(?:Legend|Leyenda)[*_ \t]*:(?:[*_ \t]*[^*_ \t\n]|"
+                     r"[*_ \t]*\n(?:[ \t]*\n)?[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+\S)", re.M | re.I)
 for f in capas_md.values():
     completo = f.read_text()
     m = re.search(r"^## (?:\d+\. )?(?:Diagrams|Diagramas)[ \t]*$(.*?)(?=^## |\Z)", completo, re.M | re.S)
@@ -457,6 +460,8 @@ def leer_modelo(w):
     while pendientes:
         e, padres = pendientes.pop()
         propio = (e.get("properties") or {}).get("stratamap.id")
+        if propio and not isinstance(propio, str):
+            raise TypeError("stratamap.id is not a text")
         cadena = [[propio] if propio else por_nombre.get(e.get("name"), []), *padres]  # itself, then what contains it
         nodos[e["id"]] = (e.get("name"), cadena)
         elementos.append((e.get("name"), cadena[0], set((e.get("tags") or "").split(","))))
@@ -485,10 +490,16 @@ for w in modelos:
     except (ValueError, KeyError, TypeError, AttributeError):
         fail("P12", f"{w.parent.name}/{w.name}: not a readable Structurizr model; export it again")
         continue
+    dudosos = set()  # names that several elements of the inventory share with different states
     for nombre, propios_, puestas in elementos:
+        if len({frozenset(estado_de.get(x, ())) for x in propios_}) > 1:
+            dudosos.add(str(nombre))
         estados = set().union(*(estado_de.get(x, set()) for x in propios_))
         if estados and marca_mal(estados, puestas):  # an element that is not in the inventory is left alone
             fail("P12", f"{w.parent.name}/{w.name}: the element {nombre} does not show the state of the inventory ({', '.join(sorted(map(str, estados)))})")
+    if dudosos:
+        decir(f"WARN P12 {len(dudosos)} name(s) shared by inventory elements with different states, so a missing tag may pass; "
+              f"give each diagram element its «stratamap.id»: {'; '.join(sorted(dudosos))}")
     sin_par = []
     for (a, cadena_a), (b, cadena_b), puestas in flechas:
         # the nearest relation wins: an arrow of a container may be recorded in the inventory for its system

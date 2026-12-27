@@ -147,6 +147,9 @@ with tempfile.TemporaryDirectory() as tmp:
             ("en-ingles-y-enfasis", img + "\n\n**Legend:** blue, own.", 0), ("vacia", img + "\n\nLegend:", 1),
             ("encima", "Legend: blue.\n\n" + img, 1), ("comentada", img + "\n\n<!-- Legend: x -->", 1),
             ("dos-con-una", img + "\n\n" + otra + "\n\nLegend: blue.", 1),
+            ("con-lista", img + "\n\n**Legend:**\n- blue: own", 0),
+            ("con-lista-separada", img + "\n\nLeyenda:\n\n1. azul: propio", 0),
+            ("lista-lejana", img + "\n\nLegend:\n\n\n- blue", 1),
             ("dos-con-dos", img + "\n\nLegend: a.\n\n" + otra + "\n\nLegend: b.", 0)):
         archivos = ("v.svg", "v.drawio") + (("w.svg", "w.drawio") if "w.svg" in seccion else ())
         r = con_diagrama("leyenda-" + nombre, seccion, archivos)
@@ -183,6 +186,23 @@ with tempfile.TemporaryDirectory() as tmp:
         r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
         caso(f"P12: elemento anidado ({nombre}) sin marca FALLA", "FAIL P12" in r.stdout and "the element" in r.stdout, r.stdout[-300:])
 
+    def p12_con(nombre, propiedades, estados):
+        p = tmp / nombre; shutil.copytree(base_es, p); (p / "workspace.json").unlink()
+        inv = json.loads((p / "inventario.json").read_text())
+        e = inv["elementos"][0]; e["estado"] = estados[0]
+        inv["elementos"] += [{**e, "id": f"L5-otro{i}", "estado": x} for i, x in enumerate(estados[1:])]
+        (p / "inventario.json").write_text(json.dumps(inv, ensure_ascii=False))
+        (p / "workspace.json").write_text(json.dumps({"model": {"people": [
+            {"id": "1", "name": e["nombre"], "tags": "Element", "properties": propiedades}]}}, ensure_ascii=False))
+        return correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    r = p12_con("p12-homonimos-elemento", {}, ("por confirmar", "verificado"))
+    caso("P12: elementos homónimos con estados distintos avisan", "share" in r.stdout and "FAIL P12" not in r.stdout, r.stdout[-400:])
+    r = p12_con("p12-homonimos-iguales", {}, ("verificado", "verificado"))
+    caso("P12: elementos homónimos con el mismo estado no avisan", "share" not in r.stdout, r.stdout[-400:])
+    r = p12_con("p12-id-no-texto", {"stratamap.id": ["a"]}, ("verificado",))
+    caso("P12: un stratamap.id que no es texto FALLA sin traceback",
+         "FAIL P12" in r.stdout and "not a readable" in r.stdout and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
+
     formas = tmp / "v03"; formas.mkdir()
     ns = 'xmlns="http://www.w3.org/2000/svg"'
     for n_, attrs in (("estilo", 'style="width:3000px;height:1000px;"'), ("atributos", 'width="900px" height="100px"'),
@@ -192,6 +212,7 @@ with tempfile.TemporaryDirectory() as tmp:
     png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
     (formas / "ancha.png").write_bytes(png + (3000).to_bytes(4, "big") + (1000).to_bytes(4, "big"))
     (formas / "rota.png").write_bytes(b"x")
+    (formas / "bien.png").write_bytes(png + (3000).to_bytes(4, "big") + (1000).to_bytes(4, "big"))  # export of bien.svg
     r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(formas)])
     avisadas = sorted(Path(x.split()[2].rstrip(":")).name for x in r.stdout.splitlines() if x.startswith("WARN V03"))
     caso("V03 avisa la forma de todo SVG y PNG, no de las leyendas",
