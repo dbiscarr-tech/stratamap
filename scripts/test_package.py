@@ -263,6 +263,24 @@ with tempfile.TemporaryDirectory() as tmp:
     md = p / "L1-funcion.md"; antes = md.read_text(); r = correr(args + ["--repair"])
     caso("--repair no cambia en los documentos una cita con otros usos", r.returncode == 0 and md.read_text() == antes and "route.ts:2 " in iv.read_text(), r.stdout[-300:])
 
+    # the same file written as «./path» is the same citation
+    def dos_formas(nombre, codigo, segunda, en_documento):
+        p, args = paquete_con_cita(nombre, codigo, "dos")
+        iv = p / "inventario.json"; d = json.loads(iv.read_text())
+        d["elementos"][1]["evidencia"] = [segunda]; iv.write_text(json.dumps(d))
+        md = p / "L1-funcion.md"; md.write_text(md.read_text() + f"\nver `{en_documento}`\n")
+        return md, correr(args + ["--repair"])
+    md, r = dos_formas("punto-quieta", "uno\ndos\n", "./app/(a)/[id]/route.ts:1 «uno»", "./app/(a)/[id]/route.ts:1")
+    caso("--repair no cambia una cita correcta escrita con ./", "ver `./app/(a)/[id]/route.ts:1`" in md.read_text() and "route.ts:1`" in md.read_text().split("ver ")[0], r.stdout[-300:])
+    caso("--repair dice dónde queda la cita que no cambia", re.search(r"not changed in the documents.*L1-funcion\.md:\d+", r.stdout) is not None, r.stdout[-300:])
+    md, r = dos_formas("punto-movida", "// a\ndos\n", "app/(a)/[id]/route.ts:2 «dos»", "./app/(a)/[id]/route.ts:1")
+    caso("--repair actualiza en el documento la cita escrita con ./", "ver `./app/(a)/[id]/route.ts:2`" in md.read_text(), r.stdout[-300:])
+
+    # only the leading «./» is ignored: any other way of writing a path stays as written
+    for nombre, ruta in (("punto-medio", "app/./(a)/[id]/route.ts"), ("doble-barra", "app//(a)/[id]/route.ts")):
+        md, r = dos_formas(nombre, "// a\ndos\n", f"{ruta}:1 «dos»", f"{ruta}:1")
+        caso(f"--repair actualiza en el documento la cita escrita {ruta}", f"ver `{ruta}:2`" in md.read_text(), r.stdout[-300:])
+
     p, args = paquete_con_cita("enlace", "// a\nfunction GET\n", "function GET")
     md = p / "L1-funcion.md"; externo = tmp / "externo.md"; externo.write_text(md.read_text()); md.unlink(); md.symlink_to(externo)
     antes = externo.read_text(); r = correr(args + ["--repair"])
