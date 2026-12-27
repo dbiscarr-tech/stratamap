@@ -22,8 +22,8 @@ Third-party images are not copied: they are linked.
 | E4 | **Shape by type** (element tag): person; cylinder for databases, caches, series and traces (`Database`); folder for files, objects and image registries (`Files`); horizontal cylinder for queues (`Queue`); rounded box for everything else. The color says whose it is; the shape, what it is | Template |
 | E5 | **Group in labeled gray frames** when there are 6 or more elements (`group` in Structurizr): who uses it, what it provides, what it integrates with. Person and system frames are only shown in the context view; in containers, the containers are grouped, inside the system | Review |
 | E6 | **Solid lines by default;** dotted only for `unconfirmed` and `proposed` | Lint S13 |
-| E7 | **Almost square proportion:** between 0.6 and 2 in width over height, and up to 2200 px wide. A wider diagram is shrunk to half on screen and the text becomes unreadable | `verify_outputs.py` (V03) |
-| E8 | **Short title** with the level and the system; the legend goes as a line of text under the diagram, not as an image | Review |
+| E7 | **Almost square proportion:** between 0.6 and 2 in width over height, and up to 2200 px wide. A wider diagram is shrunk to half on screen and the text becomes unreadable | `verify_outputs.py` (V03, warning; SVG and PNG) |
+| E8 | **Short title** with the level and the system; the legend goes as a line of text under the diagram, not as an image | `verify_package.py` P11 (warning: a «Legend:» line under each image); the title, review |
 | E9 | **Images are shown with a border and open at full size** with one click | Viewer |
 
 ## Inside the image

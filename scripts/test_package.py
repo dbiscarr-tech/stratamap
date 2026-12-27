@@ -140,6 +140,64 @@ with tempfile.TemporaryDirectory() as tmp:
             r = con_diagrama(f"{nombre}-{k_}", seccion, ())
             caso(f"P11: {nombre} ({k_}) FALLA sin traceback", r.returncode == 1 and "Traceback" not in r.stderr and "##" not in r.stdout, r.stdout[-300:] + r.stderr[-300:])
 
+    img = "![v](diagramas/v.svg) [imagen](diagramas/v.svg) [fuente](diagramas/v.drawio)"
+    otra = "![w](diagramas/w.svg) [imagen](diagramas/w.svg) [fuente](diagramas/w.drawio)"
+    for nombre, seccion, avisos in (
+            ("sin-leyenda", img, 1), ("con-leyenda", img + "\n\nLeyenda: azul, propio.", 0),
+            ("en-ingles-y-enfasis", img + "\n\n**Legend:** blue, own.", 0), ("vacia", img + "\n\nLegend:", 1),
+            ("encima", "Legend: blue.\n\n" + img, 1), ("comentada", img + "\n\n<!-- Legend: x -->", 1),
+            ("dos-con-una", img + "\n\n" + otra + "\n\nLegend: blue.", 1),
+            ("dos-con-dos", img + "\n\nLegend: a.\n\n" + otra + "\n\nLegend: b.", 0)):
+        archivos = ("v.svg", "v.drawio") + (("w.svg", "w.drawio") if "w.svg" in seccion else ())
+        r = con_diagrama("leyenda-" + nombre, seccion, archivos)
+        caso(f"P11: leyenda {nombre}: {avisos} aviso(s), sin fallar",
+             r.stdout.count("no «Legend:» line") == avisos and r.returncode == 0, r.stdout[-300:])
+
+    for nombre, estado, marca, falla in (
+            ("sin-marca", "por confirmar", "", True), ("marcado", "propuesto", "Propuesto", False),
+            ("marca-de-mas", "verificado", "Por confirmar", True), ("inferido-con-marca", "inferido", "Por confirmar", False),
+            ("marca-cruzada", "propuesto", "Por confirmar", True), ("fuera-del-inventario", None, "Por confirmar", False)):
+        p = tmp / ("p12-elemento-" + nombre); shutil.copytree(base_es, p); (p / "workspace.json").unlink()
+        inv = json.loads((p / "inventario.json").read_text())
+        e = inv["elementos"][0]
+        if estado:
+            e["estado"] = estado
+        (p / "inventario.json").write_text(json.dumps(inv, ensure_ascii=False))
+        (p / "workspace.json").write_text(json.dumps({"model": {"people": [
+            {"id": "1", "name": e["nombre"] if estado else "Nadie", "tags": "Element," + marca}]}}, ensure_ascii=False))
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P12: elemento {nombre} {'FALLA' if falla else 'pasa'}",
+             ("FAIL P12" in r.stdout) == falla and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
+
+    for nombre, nivel, por_id in (("contenedor", "containers", False), ("componente", "components", False),
+                                  ("por-id", "containers", True)):
+        p = tmp / ("p12-anidado-" + nombre); shutil.copytree(base_es, p); (p / "workspace.json").unlink()
+        inv = json.loads((p / "inventario.json").read_text())
+        e = inv["elementos"][0]; e["estado"] = "por confirmar"
+        (p / "inventario.json").write_text(json.dumps(inv, ensure_ascii=False))
+        hijo = {"id": "3", "name": "Otro nombre" if por_id else e["nombre"], "tags": "Element",
+                "properties": {"stratamap.id": e["id"]} if por_id else {}}
+        padre = {"id": "2", "name": "Contenedor sin inventario", "components": [hijo]} if nivel == "components" else hijo
+        (p / "workspace.json").write_text(json.dumps({"model": {"softwareSystems": [
+            {"id": "1", "name": "Sistema sin inventario", "containers": [padre]}]}}, ensure_ascii=False))
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P12: elemento anidado ({nombre}) sin marca FALLA", "FAIL P12" in r.stdout and "the element" in r.stdout, r.stdout[-300:])
+
+    formas = tmp / "v03"; formas.mkdir()
+    ns = 'xmlns="http://www.w3.org/2000/svg"'
+    for n_, attrs in (("estilo", 'style="width:3000px;height:1000px;"'), ("atributos", 'width="900px" height="100px"'),
+                      ("caja", 'width="100%" viewBox="0 0 100 900"'), ("bien", 'width="100" height="100"'),
+                      ("leyenda-key", 'width="900" height="10"'), ("sin-medida", 'width="100%"')):
+        (formas / f"{n_}.svg").write_text(f"<svg {ns} {attrs}/>")
+    png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+    (formas / "ancha.png").write_bytes(png + (3000).to_bytes(4, "big") + (1000).to_bytes(4, "big"))
+    (formas / "rota.png").write_bytes(b"x")
+    r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(formas)])
+    avisadas = sorted(Path(x.split()[2].rstrip(":")).name for x in r.stdout.splitlines() if x.startswith("WARN V03"))
+    caso("V03 avisa la forma de todo SVG y PNG, no de las leyendas",
+         avisadas == ["ancha.png", "atributos.svg", "caja.svg", "estilo.svg"] and r.returncode == 0 and "Traceback" not in r.stderr,
+         r.stdout[-400:] + r.stderr[-300:])
+
     # P13: L4 has the reader/writer matrix or says why not
     for nombre, lib_, cuerpo, falla in (
             ("p13-ejemplo", "demo-library", None, False), ("p13-ejemplo-es", "demo-biblioteca", None, False),
