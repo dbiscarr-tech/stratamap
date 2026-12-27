@@ -362,8 +362,8 @@ def fuentes_de(clave):
 en_seccion_5 = set()  # views (folder, name) that some section 5 links or shows
 # «Legend: …» or «Leyenda: …» as a line of its own, maybe in a list, a quote or with emphasis; its text may be on that
 # line or in a list right below (one blank line at most)
-LEYENDA = re.compile(r"^[ \t]*(?:[-*>][ \t]+)?[*_]*(?:Legend|Leyenda)[*_ \t]*:(?:[*_ \t]*[^*_ \t\n]|"
-                     r"[*_ \t]*\n(?:[ \t>]*\n)?[ \t]*(?:>[ \t]*)?(?:[-*+]|\d{1,9}[.)])[ \t]+\S)", re.M | re.I)
+LEYENDA = re.compile(r"^[ \t]*(?:>[ \t]*)*(?:[-*][ \t]+)?[*_]*(?:Legend|Leyenda)[*_ \t]*:(?:[*_ \t]*[^*_ \t\n]|"
+                     r"[*_ \t]*\n(?:[ \t>]*\n)?[ \t]*(?:>[ \t]*)*(?:[-*+]|\d{1,9}[.)])[ \t]+\S)", re.M | re.I)
 for f in capas_md.values():
     completo = f.read_text()
     m = re.search(r"^## (?:\d+\. )?(?:Diagrams|Diagramas)[ \t]*$(.*?)(?=^## |\Z)", completo, re.M | re.S)
