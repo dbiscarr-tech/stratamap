@@ -2,6 +2,11 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.4.2 · 2026-12-27 · received repositories and addresses with a token
+- `SKILL.md` and the adapters: git runs only in a clone made on this machine; a `.git` received inside an archive or a copied folder is read as plain files. It is an instruction to the agent: no script enforces it.
+- P05 fails on an address with a user or token (any user in `http(s)`, `user:password@` in another scheme) in the README, the layer files and `inventory.json`; diagrams and other files are not searched.
+- **A package that passed with 1.4.1 can fail now.** The package format does not change.
+
 ## 1.4.1 · 2026-12-27 · the source is what is deployed
 - `SKILL.md`: the documented source is the branch, tag or commit that production runs, not by default `origin/main`; a difference with the default branch is declared in the model (`default-branch`) and in the package README. A fix neither merged nor deployed is reported, not modelled; security matters go only in the findings document. Ref names read from the system are checked and resolved to a hash, and revisions are read without switching branches. With a shared database, the other system's repository is read before drawing the relation, only with the address and permission given by the system owner; it is named with its commit in «Sources».
 - The package is verified against the deployed commit while documenting. **Limit:** the delivery script, the pipelines and the hook still check the current tree.

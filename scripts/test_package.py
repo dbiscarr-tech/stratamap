@@ -370,6 +370,22 @@ with tempfile.TemporaryDirectory() as tmp:
     caso("P06: un comando con fecha futura FALLA", r.returncode != 0 and "P06" in r.stdout, r.stdout[-200:])
     r = con_evidencia("secreto", ["curl -H password=EjemploFalso123 https://x.test, 2026-12-20"])
     caso("P05: una credencial en un comando del inventario FALLA sin mostrarla", r.returncode != 0 and "P05" in r.stdout and "EjemploFalso123" not in r.stdout, r.stdout[-300:])
+    for nombre, url, falla in (("usuario-token", "https://ana:Inventado123@example.com/x.git", True),
+                               ("solo-token", "https://Inventado123@example.com/x.git", True),
+                               ("ssh-clave", "ssh://ana:Inventado123@example.com/x.git", True),
+                               ("ssh-git", "ssh://git@example.com/x.git", False),
+                               ("sin-usuario", "https://example.com/@equipo/x.git", False)):
+        for donde in ("README.md", "inventario.json"):
+            p, args = paquete_con_cita(f"url-{nombre}-{donde[0]}", "uno\n", "uno")
+            archivo = p / donde
+            if donde == "README.md":
+                archivo.write_text(archivo.read_text() + f"\n| Repositorio | {url} | verificado |\n")
+            else:
+                d = json.loads(archivo.read_text()); d["elementos"][0]["nombre"] = url; archivo.write_text(json.dumps(d))
+            r = correr(args)
+            ok = (r.returncode != 0 and "possible credential" in r.stdout if falla else "possible credential" not in r.stdout)
+            caso(f"P05: URL {nombre} en {donde} {'FALLA sin mostrarla' if falla else 'no se toma como credencial'}",
+                 ok and "Inventado123" not in r.stdout, r.stdout[-300:])
     r = con_evidencia("ancla-password", ["app/(a)/[id]/route.ts:1 «uno»", "infra.tf:1 «password = var.admin_password»"])
     caso("P05: un ancla de código con «password =» no se toma como credencial", "P05" not in r.stdout, r.stdout[-300:])
     p, args = paquete_con_cita("espaciado", "// a\nfunction GET\n", "function GET")

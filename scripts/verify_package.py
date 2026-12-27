@@ -135,6 +135,8 @@ def es_comando(texto):
     return fecha <= datetime.date.today() + datetime.timedelta(days=1)
 
 SECRETO = re.compile(r"(?i)(password|passwd|secret|token)\s*[:=]\s*[^\s`]{6,}|postgres://[^ ]*:[^ ]*@")
+# a user or token written inside an address: any user in http(s), user:password in another scheme (ssh://git@host is not one)
+URL_CON_CLAVE = re.compile(r"(?i)https?://[^/\s`\"'@?#<>|]+@|://[^/\s`\"'@?#<>|:]*:[^/\s`\"'@?#<>|]+@")
 
 def existe(ruta):
     try:
@@ -152,7 +154,9 @@ for f in [readme, *capas_md.values()]:
     # the ficha's «Repositorio» / «Repository» field may give the local path (a system without remote has no other locator)
     sin_repo = "\n".join(l for l in t.splitlines() if not l.startswith(("| Repositorio", "| Repository")))
     if re.search(r"(?:~/|/Users/|/home/)", sin_repo): fail("P05", f"{f.name}: path outside the repository")
-    if SECRETO.search(t): fail("P05", f"{f.name}: possible credential")
+    if SECRETO.search(t) or URL_CON_CLAVE.search(t): fail("P05", f"{f.name}: possible credential")
+if URL_CON_CLAVE.search(json.dumps(inv, ensure_ascii=False)):  # any field: the inventory is delivered whole
+    fail("P05", f"{inv_path.name}: possible credential in an address")
 # commands are where a password gets pasted; anchors quote code, so the other entries are not searched. The value is not printed.
 for x in inv["elements"] + inv["relations"]:
     evidencia = x.get("evidence")
