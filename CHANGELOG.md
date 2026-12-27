@@ -3,7 +3,7 @@
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
 ## 1.4.1 · 2026-12-27 · the source is what is deployed
-- `SKILL.md`: the documented source is the branch, tag or commit that production runs, not by default `origin/main`; a difference with the default branch is declared in the model (`default-branch`) and in the package README. A fix neither merged nor deployed is reported, not modelled. With a shared database, the other system's repository is read before drawing the relation.
+- `SKILL.md`: the documented source is the branch, tag or commit that production runs, not by default `origin/main`; a difference with the default branch is declared in the model (`default-branch`) and in the package README. A fix neither merged nor deployed is reported, not modelled; security matters go only in the findings document. Ref names read from the system are checked and resolved to a hash, and revisions are read without switching branches. With a shared database, the other system's repository is read before drawing the relation.
 - These are instructions to the agent: no script checks them. The package format does not change.
 
 ## 1.4.0 · 2026-12-27 · `verify_package.py` asks for diagram links and the reader/writer matrix
