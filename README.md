@@ -23,7 +23,7 @@ To present it to a team: [guide](docs/presentation.md), [slides](docs/slides.htm
 
 - Python 3.10 or later. The scripts use only the standard library.
 - Docker (or a compatible container runtime), to export and render diagrams. The images are `structurizr/structurizr`, `plantuml/plantuml` and, for draw.io, `rlespinasse/drawio-desktop-headless`.
-- Node 20 or later, only for the Mermaid checker. Run `npm ci --ignore-scripts` in `scripts/mermaid-check/`, and again after updating.
+- Node 20.19 or later in 20.x, or 22.12 or later, only for the Mermaid checker. Run `npm ci --ignore-scripts` in `scripts/mermaid-check/`, and again after updating.
 
 Run `python3 -I scripts/doctor.py` to see what is installed and which versions were tested (structurizr 2026.10.26, plantuml 1.2026.10, mermaid 11.17.2 at the time of this release).
 

@@ -64,7 +64,11 @@ def requisitos():
     if shutil.which("node"):
         raiz = Path(__file__).resolve().parent / "mermaid-check"
         nm = all((raiz / "node_modules" / lib).is_dir() for lib in ("commonmark", "mermaid"))
-        print(f"[{'OK  ' if nm else 'WARN'}] Node present; mermaid-check {'installed' if nm else 'not installed or incomplete: run npm ci in scripts/mermaid-check/'}; tested with mermaid {PROBADAS['mermaid (npm)']}")
+        # parse5 is an ES module that jsdom loads with require: ask Node whether it can, whatever its version says
+        carga = subprocess.run(["node", "-p", "process.features.require_module"], capture_output=True, text=True).stdout.strip() == "true"
+        if not carga:
+            print("[WARN] this Node cannot load the Mermaid check: it needs 20.19 or later in 20.x, or 22.12 or later")
+        print(f"[{'OK  ' if nm and carga else 'WARN'}] Node present; mermaid-check {'installed' if nm else 'not installed or incomplete: run npm ci in scripts/mermaid-check/'}; tested with mermaid {PROBADAS['mermaid (npm)']}")
     else:
         print("[WARN] Node is not installed: Mermaid syntax will not be checked (V02)")
     return fallo

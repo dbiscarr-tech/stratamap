@@ -2,6 +2,12 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.3.4 · 2026-12-26 · dependencies of the Mermaid check
+- `parse5` and `katex`, which arrive with `jsdom` and `mermaid`, are forced to fixed versions (`overrides`): `npm audit` reported a denial of service in the first and a prototype pollution gadget in the second. Run `npm ci` again in `scripts/mermaid-check/`.
+- **The Mermaid check now needs Node 20.19 or later in 20.x, or 22.12 or later**: `parse5` 8 is an ES module that `jsdom` loads with `require`. `doctor.py` warns when Node cannot. In 20.x, `npm ci` shows an `EBADENGINE` warning for `commander`, which the check does not use.
+- The CI of this repository fails on a high or critical advisory in those dependencies.
+- The package format does not change.
+
 ## 1.3.3 · 2026-12-26 · Mermaid blocks are read as Markdown, and the output of the exporter
 - The Mermaid check finds the blocks with the CommonMark reference reader (`commonmark`, a new dependency: run `npm ci` again in `scripts/mermaid-check/`). A block is what a viewer shows: it ends with its quote or its list item, and fails when its fence does not close before. Before, some fences made the check skip part of a diagram.
 - A language written with a character reference (`&#109;ermaid`, `&#32;mermaid`) is checked.
