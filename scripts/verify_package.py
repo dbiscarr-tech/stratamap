@@ -25,7 +25,7 @@ and relations of the same pair are not told apart.
 Exit code 1 if any check fails. Standard library only.
 """
 import datetime, json, re, sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
 sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
@@ -177,32 +177,33 @@ if fuente:
                     while escrita.count(abre) > escrita.count(cierra):
                         escrita = escrita.split(abre, 1)[1]
                 cita = escrita + m.group(0)[len(m.group(1)):]
+                clave = PurePosixPath(escrita).as_posix() + m.group(0)[len(m.group(1)):]  # «./a.py:1» and «a.py:1» are one
                 n += 1; ruta = fuente / escrita
-                if not ruta.resolve().is_relative_to(raiz): quietas.add(cita); fail("P06", f"{cita}: the evidence is outside --source"); continue
-                if not ruta.is_file(): quietas.add(cita); fail("P06", f"evidence points to a missing file: {cita}"); continue
+                if not ruta.resolve().is_relative_to(raiz): quietas.add(clave); fail("P06", f"{cita}: the evidence is outside --source"); continue
+                if not ruta.is_file(): quietas.add(clave); fail("P06", f"evidence points to a missing file: {cita}"); continue
                 lineas = ruta.read_text(errors="ignore").splitlines()
                 ini, fin = int(m.group(2)), int(m.group(3) or m.group(2))
-                if ini < 1 or fin < ini: quietas.add(cita); fail("P06", f"{cita}: invalid line number or range"); continue
+                if ini < 1 or fin < ini: quietas.add(clave); fail("P06", f"{cita}: invalid line number or range"); continue
                 # optional anchor «text»: it must appear in the cited lines, so a shifted line number is caught
                 siguiente = REF.search(ev, m.end())
                 ancla = re.match(r"\s*(?:[^«]*?)«([^»]+)»", ev[m.end():siguiente.start() if siguiente else len(ev)])
                 if fin <= len(lineas) and (not ancla or ancla.group(1) in "\n".join(lineas[ini - 1:fin])):
-                    quietas.add(cita); continue
+                    quietas.add(clave); continue
                 donde = [i for i, l in enumerate(lineas, 1) if ancla and not m.group(3) and ancla.group(1) in l]
                 if len(donde) == 1 and re.match(r"\s*[-–—]\s*\d", ev[m.end():]):
                     # «file:8 – 9»: rewriting the first number would corrupt what reads as a range
-                    quietas.add(cita)
+                    quietas.add(clave)
                     decir(f"WARN P06 {cita}: «{ancla.group(1)}» is now on line {donde[0]}; not relocated because a dash and a number follow, review by hand")
                 elif len(donde) == 1:
                     nueva = f"{escrita}:{donde[0]}"
-                    movidas.setdefault(cita, set()).add(nueva)
+                    movidas.setdefault(clave, set()).add(f"{PurePosixPath(escrita).as_posix()}:{donde[0]}")
                     cambios.append((m.end() - len(cita), m.end(), nueva))
                     decir(f"WARN P06 {cita}: «{ancla.group(1)}» is now on line {donde[0]}")
                 elif fin > len(lineas):
-                    quietas.add(cita)
+                    quietas.add(clave)
                     fail("P06", f"{cita}: the file has only {len(lineas)} lines")
                 else:
-                    quietas.add(cita)
+                    quietas.add(clave)
                     fail("P06", f"{cita}: the line does not contain «{ancla.group(1)}»" + (f" and the text is on {len(donde)} lines" if donde else ""))
             if reparar and cambios:
                 for a, b, nueva in reversed(cambios):
@@ -234,14 +235,22 @@ if fuente:
 
         escribir(inv_path, en_inventario)
         unicas = {a: next(iter(b)) for a, b in movidas.items() if len(b) == 1 and a not in quietas}
+        def patron(citas):
+            # a document may write the path with «./» in front; not a longer path, a longer line number or a range
+            alternativas = "|".join(map(re.escape, sorted(citas, key=len, reverse=True)))
+            return re.compile(r"(?<![\w./@+-])((?:\./)*)(" + alternativas + r")(?!\d|,\d|[ \t]*[-–—][ \t]*\d)")
+
         for a, b in movidas.items():
             if a not in unicas:
-                decir(f"WARN P06 {a}: not changed in the documents because it has other uses ({', '.join(sorted(b))}); review by hand")
+                donde_queda = [f"{f.name}:{i}" for f in [readme, *capas_md.values()]
+                               for i, linea in enumerate(f.read_text().splitlines(), 1) if patron([a]).search(linea)]
+                en = f" (in {', '.join(donde_queda)})" if donde_queda else ""
+                decir(f"WARN P06 {a}: not changed in the documents{en} because it has other uses ({', '.join(sorted(b))}); "
+                      "review by hand now: a later run does not repeat this")
         if unicas:
             # one pass, so that 8→10 and 10→12 do not chain
-            patron = re.compile(r"(?<![\w./@+-])(" + "|".join(map(re.escape, sorted(unicas, key=len, reverse=True))) + r")(?!\d|,\d|[ \t]*[-–—][ \t]*\d)")
             for f in [readme, *capas_md.values()]:
-                escribir(f, lambda texto: patron.sub(lambda m: unicas[m.group(1)], texto))
+                escribir(f, lambda texto: patron(unicas).sub(lambda m: m.group(1) + unicas[m.group(2)], texto))
         decir(f"P06: {len(movidas)} citation(s) relocated; review the diff before keeping it")
 
 # P11: section 5 shows its diagrams. An image that Markdown renders is embedded; a format it cannot render, or a view

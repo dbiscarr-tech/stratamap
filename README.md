@@ -70,7 +70,7 @@ python3 -I scripts/lint_diagrams.py structurizr docs/architecture-layers/diagram
 
 `export_structurizr.py` takes the folder that contains `workspace.dsl`. It runs in a temporary copy of the model, and its outputs are copied back.
 
-`verify_package.py --repair` fixes the line references in the inventory and the documents when the code has moved and the anchor is still unique. Review the diff afterwards: it can also change a citation in a document that is not in the inventory, and one that the inventory also uses with another path form: with `app.py:8` moved and `./app.py:8` still valid in the inventory, `app.py:8` is rewritten in the documents. A citation written in a document with a path form other than the inventory's is not updated.
+`verify_package.py --repair` fixes the line references in the inventory and the documents when the code has moved and the anchor is still unique. Review the diff afterwards: a document may cite that line for something the inventory does not list, and it is rewritten too. A path written with `./` counts as the same citation; other forms of the same path (`a/../app.py`) do not. When a citation has other uses, the documents are left as they are and the warning names the file and line: it appears in that run only.
 
 draw.io files are exported with `python3 -I scripts/export_drawio.py <file.drawio>`.
 

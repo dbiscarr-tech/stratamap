@@ -2,6 +2,11 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.3.9 · 2026-12-27 · `--repair` and paths written with `./`
+- `--repair` treats `./app.py:8` and `app.py:8` as the same citation: a correct one written one way is no longer rewritten because the other moved, and a moved one is updated in the documents however it is written.
+- When it leaves a citation in the documents unchanged, the warning names the file and line, and says that a later run does not repeat it.
+- The package format does not change.
+
 ## 1.3.8 · 2026-12-27 · draw.io does not write through symbolic links
 - `drawio_from_json.py` and `export_drawio.py` (and their Spanish aliases) stop when the file they would write is a symbolic link, or when a folder on the way to it is one; before, the write went wherever the link led. The exporter also stops when the `.drawio` it reads is a link. A folder link right under the root (`/tmp` and `/var` on macOS) is allowed.
 - **A command that reached its folder through a link of your own stops now: give the real path.**
