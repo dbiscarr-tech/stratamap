@@ -3,7 +3,7 @@
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
 ## 1.3.7 · 2026-12-27 · Mermaid blocks next to footnotes
-- A diagram that opens in a footnote is checked also when nothing follows `[^1]:`, when the label has an escaped bracket and when the language follows `&NonBreakingSpace;`.
+- A diagram that opens in a footnote is checked also when there is no space after `[^1]:`, when the label has an escaped bracket and when the language follows `&NonBreakingSpace;`.
 - The Mermaid check fails a file that has a diagram and a footnote definition inside a list: there, a viewer and the CommonMark reader can end a block at different lines. Put the footnote definition after the list, separated by a blank line.
 - **A package that passed with 1.3.6 can fail now.**
 - The package format does not change.
