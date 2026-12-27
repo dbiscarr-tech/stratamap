@@ -2,7 +2,7 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
-## 1.4.2 · 2026-12-27 · received repositories and addresses with a token
+## 1.5.0 · 2026-12-27 · received repositories and addresses with a token
 - `SKILL.md` and the adapters: git runs only in a clone made on this machine; a `.git` received inside an archive or a copied folder is read as plain files. It is an instruction to the agent: no script enforces it.
 - P05 fails on an address with a user or token (any user in `http(s)`, `user:password@` in another scheme) in the README, the layer files and `inventory.json`; diagrams and other files are not searched.
 - **A package that passed with 1.4.1 can fail now.** The package format does not change.
