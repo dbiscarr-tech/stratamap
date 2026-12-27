@@ -276,6 +276,11 @@ with tempfile.TemporaryDirectory() as tmp:
     md, r = dos_formas("punto-movida", "// a\ndos\n", "app/(a)/[id]/route.ts:2 «dos»", "./app/(a)/[id]/route.ts:1")
     caso("--repair actualiza en el documento la cita escrita con ./", "ver `./app/(a)/[id]/route.ts:2`" in md.read_text(), r.stdout[-300:])
 
+    # only the leading «./» is ignored: any other way of writing a path stays as written
+    for nombre, ruta in (("punto-medio", "app/./(a)/[id]/route.ts"), ("doble-barra", "app//(a)/[id]/route.ts")):
+        md, r = dos_formas(nombre, "// a\ndos\n", f"{ruta}:1 «dos»", f"{ruta}:1")
+        caso(f"--repair actualiza en el documento la cita escrita {ruta}", f"ver `{ruta}:2`" in md.read_text(), r.stdout[-300:])
+
     p, args = paquete_con_cita("enlace", "// a\nfunction GET\n", "function GET")
     md = p / "L1-funcion.md"; externo = tmp / "externo.md"; externo.write_text(md.read_text()); md.unlink(); md.symlink_to(externo)
     antes = externo.read_text(); r = correr(args + ["--repair"])

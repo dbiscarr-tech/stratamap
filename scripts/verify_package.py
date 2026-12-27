@@ -13,8 +13,8 @@ never relocated; the `file:line` citations written in the documents are not chec
 `verified` item one recognizable reference or `command, YYYY-MM-DD` entry is enough, other text in its evidence is ignored; the
 command is not run, and any text of two words or more followed by a past date is taken as one; a `host:5432` inside a command is
 read as a file citation and fails (write the port apart, `-p 5432`); --repair also rewrites a citation in a document that is not in
-the inventory, or that the inventory also uses with another path form (`./app.py`), so review its diff; new code that nobody
-documented, or a change of behavior that keeps the anchored text, is not detected.
+the inventory, so review its diff; only a leading `./` is ignored when comparing paths (`a/./app.py` and `a/app.py` are two
+citations); new code that nobody documented, or a change of behavior that keeps the anchored text, is not detected.
 P11 reads section 5 only: a diagram that is never mentioned there is not noticed, and any file with the same name and an
 image extension (a `.pdf` beside the `.svg`) counts as another version, so a link is enough.
 P12 compares each exported workspace.json (not the .dsl, so a stale export passes); an arrow whose ends are not found
@@ -25,7 +25,7 @@ and relations of the same pair are not told apart.
 Exit code 1 if any check fails. Standard library only.
 """
 import datetime, json, re, sys
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from urllib.parse import unquote
 
 sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
@@ -177,7 +177,8 @@ if fuente:
                     while escrita.count(abre) > escrita.count(cierra):
                         escrita = escrita.split(abre, 1)[1]
                 cita = escrita + m.group(0)[len(m.group(1)):]
-                clave = PurePosixPath(escrita).as_posix() + m.group(0)[len(m.group(1)):]  # «./a.py:1» and «a.py:1» are one
+                sin_punto = re.sub(r"^(?:\./)+(?!/)", "", escrita)  # «./a.py:1» and «a.py:1» are one citation
+                clave = sin_punto + m.group(0)[len(m.group(1)):]
                 n += 1; ruta = fuente / escrita
                 if not ruta.resolve().is_relative_to(raiz): quietas.add(clave); fail("P06", f"{cita}: the evidence is outside --source"); continue
                 if not ruta.is_file(): quietas.add(clave); fail("P06", f"evidence points to a missing file: {cita}"); continue
@@ -196,7 +197,7 @@ if fuente:
                     decir(f"WARN P06 {cita}: «{ancla.group(1)}» is now on line {donde[0]}; not relocated because a dash and a number follow, review by hand")
                 elif len(donde) == 1:
                     nueva = f"{escrita}:{donde[0]}"
-                    movidas.setdefault(clave, set()).add(f"{PurePosixPath(escrita).as_posix()}:{donde[0]}")
+                    movidas.setdefault(clave, set()).add(f"{sin_punto}:{donde[0]}")
                     cambios.append((m.end() - len(cita), m.end(), nueva))
                     decir(f"WARN P06 {cita}: «{ancla.group(1)}» is now on line {donde[0]}")
                 elif fin > len(lineas):
