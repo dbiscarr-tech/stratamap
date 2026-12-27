@@ -2,6 +2,12 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.3.11 · 2026-12-27 · documentation and installer after 1.3.10
+- `install.sh --repo` warns when the pre-commit hook of the repository mentions stratamap and is not the one of this version. It does not change it.
+- The GitHub Actions and Azure Pipelines templates install the Mermaid checker with `npm ci --ignore-scripts`, as the README asks, and the messages of the scripts say the same. **A workflow already copied keeps the old command: change it.**
+- The README says what the hook needs and what an update does not reach; the diagram rules state what 1.3.10 rejects.
+- The package format does not change.
+
 ## 1.3.10 · 2026-12-27 · gaps of the hook and of the output checks
 - The hook checks what is staged, not the working folder. It copies the index to a temporary folder, files marked skip-worktree included (it needs a git with `checkout-index --ignore-skip-worktree-bits`). It fails when the package holds a submodule (also one set to `ignore = all`), and sees staged changes with a sparse index; the content of other submodules is not in the copy, so a citation into one fails. **If you copied `ci/pre-commit.sh` to `.git/hooks/`, copy it again.**
 - An `.html`, `.htm` or `.xhtml` file in the documentation fails: its content is not checked.

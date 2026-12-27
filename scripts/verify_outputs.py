@@ -4,7 +4,7 @@
 Usage: python3 -I scripts/verify_outputs.py [folder or file ...]   (default: docs/architecture-layers/ or docs/arquitectura-por-capas/, whichever exists)
 Options: --no-mermaid (alias: --sin-mermaid) skips the Mermaid check on purpose.
 Exit code 1 if any check fails, a path does not exist or nothing could be checked (that is never an OK). The one
-exception: a package (it has inventory.json or inventario.json) without any diagram passes, saying that nothing was checked. Mermaid needs `npm ci` in scripts/mermaid-check/; without it the run
+exception: a package (it has inventory.json or inventario.json) without any diagram passes, saying that nothing was checked. Mermaid needs `npm ci --ignore-scripts` in scripts/mermaid-check/; without it the run
 fails (a silent skip must not pass), unless --no-mermaid says on purpose to leave the Mermaid check to another job.
 """
 import html, json, os, re, subprocess, sys
@@ -216,7 +216,7 @@ if mm:
     if SIN_MERMAID:
         say("SKIP V02: skipped on purpose (--no-mermaid)"); mm = []
     elif not all((chk / "node_modules" / lib).is_dir() for lib in ("commonmark", "mermaid")):
-        say("SKIP V02: run `npm ci` in scripts/mermaid-check/ first (dependencies missing)"); sys.exit(1)
+        say("SKIP V02: run `npm ci --ignore-scripts` in scripts/mermaid-check/ first (dependencies missing)"); sys.exit(1)
 if mm:
     try:
         limite = int(os.environ.get("STRATAMAP_LIMITE_SEGUNDOS", "600"))

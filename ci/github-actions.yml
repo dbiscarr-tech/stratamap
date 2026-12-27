@@ -23,7 +23,7 @@ jobs:
       - name: Verify the package
         run: bash tools/stratamap/ci/check-package.sh verify
       - name: Install the Mermaid checker
-        run: cd $TOOLS/mermaid-check && npm ci
+        run: cd $TOOLS/mermaid-check && npm ci --ignore-scripts
       - name: Export the diagrams and check that they are up to date
         run: bash tools/stratamap/ci/check-package.sh export
       - name: Verify the outputs

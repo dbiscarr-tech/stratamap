@@ -906,6 +906,12 @@ with tempfile.TemporaryDirectory() as tmp:
     caso("no pisa otra versión sin --force", r.returncode != 0)
     r = correr(["bash", str(RAIZ / "install.sh"), "--repo", str(repo), "--force"])
     caso("--force la reemplaza", r.returncode == 0, r.stderr[-200:])
+    for gancho, avisa in (("#!/bin/sh\n# old stratamap hook\n", True), ((RAIZ / "ci/pre-commit.sh").read_text(), False), ("#!/bin/sh\nexit 0\n", False)):
+        g = tmp / f"repo-gancho{len(gancho)}"; g.mkdir(); subprocess.run(["git", "-C", str(g), "init", "-q"], check=True)
+        h = g / ".git/hooks/pre-commit"; h.parent.mkdir(exist_ok=True); h.write_text(gancho)
+        r = correr(["bash", str(RAIZ / "install.sh"), "--repo", str(g)])
+        caso(f"el instalador {'avisa de' if avisa else 'no avisa por'} un gancho {gancho.splitlines()[1][:30]}",
+             r.returncode == 0 and ("is not the hook of this version" in r.stderr) == avisa and h.read_text() == gancho, r.stderr[-300:])
     copia = repo / "tools/stratamap"
     r = correr(PY + [str(copia / "scripts/verify_package.py"), str(copia / "ejemplos/demo-library")], cwd=repo)
     caso("las herramientas instaladas en otra ruta funcionan", r.returncode == 0, r.stdout[-300:])

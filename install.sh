@@ -65,6 +65,14 @@ fi
 if [ -n "$REPO" ] && [ -f "$REPO/tools/documentar-heredado/.instalado" ]; then
   echo "Warning: there is an installation under the old name in $REPO/tools/documentar-heredado. The adapters migrate on their own; that folder is not deleted: remove it when you confirm that everything works." >&2
 fi
+# a hook copied from an earlier version keeps running as it was: it is reported, never written
+if [ -n "$REPO" ]; then
+  GANCHO="$(git -C "$REPO" rev-parse --git-path hooks/pre-commit 2>/dev/null)" || GANCHO=""
+  case "$GANCHO" in ''|/*) ;; *) GANCHO="$REPO/$GANCHO" ;; esac
+  if [ -f "$GANCHO" ] && grep -q stratamap "$GANCHO" && ! cmp -s "$ORIGEN/ci/pre-commit.sh" "$GANCHO"; then
+    echo "Warning: $GANCHO is not the hook of this version, and the installer does not change it. If it is a copy of ci/pre-commit.sh, copy it again from $RAIZ/ci/pre-commit.sh." >&2
+  fi
+fi
 if [ "$DRY" -eq 1 ]; then
   [ -z "$REPO" ] || [ -z "$AGENTE" ] || python3 -I "$ORIGEN/scripts/adapters.py" "$REPO" --agent "$AGENTE" --dry-run
   echo "(dry-run: nothing was copied)"; exit 0
