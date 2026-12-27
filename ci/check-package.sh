@@ -29,6 +29,14 @@ for P in docs/architecture-layers docs/arquitectura-por-capas; do
   # find does not follow links: a linked folder would be skipped, and the check would pass without looking at it
   buscar "$P" -type l
   [ ! -s "$lista" ] || fallar "$P has symbolic links: nothing behind them is checked"
+  # with working-tree-encoding the files read here are not the ones git keeps. The hook runs this on a copy of the
+  # index, without .git, after making the same check itself.
+  if [ -e .git ]; then
+    git ls-files -z -- "$P" | git check-attr -z --stdin working-tree-encoding >"$lista" || fallar "git could not read the attributes of $P"
+    while IFS= read -r -d '' ruta && IFS= read -r -d '' _ && IFS= read -r -d '' valor; do
+      case "$valor" in unspecified|unset) ;; *) fallar "$ruta has working-tree-encoding: what is checked would not be what is committed" ;; esac
+    done <"$lista"
+  fi
   case "$paso" in
     verify) python3 -I "$TOOLS/verify_package.py" "$P" --source . ;;
     outputs) python3 -I "$TOOLS/verify_outputs.py" "$P" "$@" ;;

@@ -193,7 +193,15 @@ def tiene_mermaid(p):
     lineas = Path(p).read_text(encoding="utf-8-sig", errors="replace").split("\n")  # \r\n and \r already become \n
     return any(abre_diagrama(l[p.match(l).end():]) for l in lineas for p in PREFIJOS)
 
-mm = [p for p in mm if p.lower().endswith(".mmd") or tiene_mermaid(p)]
+def elegido(p):
+    global fallos
+    try:
+        return p.lower().endswith(".mmd") or tiene_mermaid(p)
+    except ValueError:  # Python refuses a numeric reference of thousands of digits
+        fallos += 1; say(f"FAIL: {rel(Path(p))} has a character reference too long to read; it is not checked")
+        return False
+
+mm = [p for p in mm if elegido(p)]
 donde = ", ".join(map(str, objetivos))
 if not svgs and not mm and not fallos:
     # the standard allows a package with no diagrams; an empty or mistyped folder is not one
