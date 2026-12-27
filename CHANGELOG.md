@@ -2,6 +2,10 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.4.1 · 2026-12-27 · the source is what is deployed
+- `SKILL.md`: the documented source is the branch, tag or commit that production runs, not by default `origin/main`; a difference with the default branch is declared in the model (`default-branch`) and in the package README. A fix neither merged nor deployed is reported, not modelled. With a shared database, the other system's repository is read before drawing the relation.
+- These are instructions to the agent: no script checks them. The package format does not change.
+
 ## 1.4.0 · 2026-12-27 · `verify_package.py` asks for diagram links and the reader/writer matrix
 - P11: section 5 links the source and the image file of each diagram it shows; an image in the package folder or in `diagrams/` that no section 5 links fails (a legend named `*-key` is not asked for), and so does a diagram with no source file (`.drawio`, `.mmd` or `.puml` with its name, or a `.dsl` in its folder).
 - A link or file that the system cannot read (a name too long, a NUL byte, a loop of links) fails instead of ending in a traceback.

@@ -22,6 +22,7 @@ language only decides the words a tool writes.
 | `system` | `sistema` |
 | `reviewed` | `revisado` |
 | `branch` | `rama` |
+| `default-branch` (model only) | `rama-por-defecto` |
 | `elements` | `elementos` |
 | `relations` | `relaciones` |
 | `evidence` | `evidencia` |

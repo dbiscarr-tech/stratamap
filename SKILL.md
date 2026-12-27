@@ -18,7 +18,9 @@ Version in `VERSION`, changes in `CHANGELOG.md`; installation and use in `README
 - **Four states** for each element and relation: `verified`, `inferred`, `unconfirmed`, `proposed`. What was not checked is not drawn as if it were.
 - **Defects are fixed in the process**, not in the delivered file (see "When something goes wrong").
 - **Security findings go in a separate document**, outside the documentation folder.
-- Current source: read the current version of the repository (`git fetch` and `origin/main`), not an outdated local copy.
+- **The source is what is deployed.** Run `git fetch`, not an outdated local copy, and find which branch, tag or commit production runs: from the pipeline or deployment files, or ask the system owner. Read it and the default branch. The package and the model describe the deployed one (`commit`, `branch`); if the two differ, compare them (`git log`, `git diff --stat`) and declare the difference in the metadata (`default-branch` in the model, the «Source» line of the package README). If what is deployed cannot be established, use the default branch and declare that it is `unconfirmed`.
+- **A fix that is neither merged nor deployed is reported, not modelled.**
+- **A shared database has more than one reader.** If the system shares a database with another, read that system's repository too, with these same rules, before drawing the relation. If it cannot be read, the relation is `unconfirmed`.
 
 ## Steps
 0. **Prepare.** Run `python3 -I <skill>/scripts/doctor.py`: it warns if Docker, an image or Node is missing. To start a new package, copy `plantillas/paquete/` to `docs/architecture-layers/` and `plantillas/workspace-base.dsl` to `docs/architecture-layers/diagrams/<name>/workspace.dsl`. New packages declare `"language": "en"` in `inventory.json` (Spanish is available with `"es"`; see `references/languages.md`).

@@ -8,6 +8,7 @@ workspace "<System>" "<What it is, one line.>" {
         "reviewed" "YYYY-MM-DD"
         "commit" "<hash>"
         "branch" "<branch>"
+        "default-branch" "<name: same | what differs>"
         "status" "draft"
     }
 

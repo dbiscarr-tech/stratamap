@@ -2,6 +2,8 @@
 
 Package status: **<iteration n of 6 (L0 to Ln)>**. Reviewed: YYYY-MM-DD · System commit: `<hash>` (branch `<branch>`).
 
+Source: deployed `<branch>` (<file that says so | system owner | unconfirmed>) · default branch `<branch>`: <same | what differs> · fixes neither merged nor deployed: <none seen | which> · shared databases: <none seen | with which system, repository read or not>.
+
 ## L0 · System sheet
 
 | Field | Value | Status |
