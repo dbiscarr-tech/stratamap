@@ -37,11 +37,13 @@ const DOS_PUNTOS = /^:{3,}[ \t]*/;
 const ETIQUETA = /^<(?:pre|div)(?![\w-])([^>]*)/i;
 const CLASE = /(?<![\w-])class[ \t]*=[ \t]*(?:"([^"]*)"|'([^']*)'|([^ \t"'>]+))/gi;
 
-// in an HTML attribute a numeric reference is read also without its `;`
-const enAtributo = valor => sinReferencias(valor.replace(/&#(?:[xX]([0-9a-fA-F]+)|(\d+));?/g, (todo, hex, dec) => {
+// in an HTML attribute a numeric reference is read also without its `;`, and everything is decoded only once
+const EN_ATRIBUTO = new RegExp(`&(?:#[xX]([0-9a-fA-F]+);?|#(\\d+);?|(${Object.keys(NOMBRADAS).join('|')});)`, 'g');
+const enAtributo = valor => valor.replace(EN_ATRIBUTO, (todo, hex, dec, nombre) => {
+  if (nombre) return NOMBRADAS[nombre];
   const n = parseInt(hex ?? dec, hex ? 16 : 10);
   return n <= 0x10FFFF ? String.fromCodePoint(n) : todo;
-}));
+});
 
 function abreDiagrama(resto) {
   const valla = resto.match(VALLA) ?? resto.match(DOS_PUNTOS);

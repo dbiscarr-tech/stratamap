@@ -200,7 +200,7 @@ if not svgs and not mm and not fallos:
     if all(any((p / n).is_file() for n in ("inventory.json", "inventario.json")) for p in objetivos):
         say(f"no SVG or Mermaid in {donde}: nothing checked"); sys.exit(0)
     say(f"FAIL: no SVG or Mermaid blocks in {donde}; nothing was checked"); sys.exit(1)
-if not svgs and SIN_MERMAID:
+if not svgs and mm and SIN_MERMAID:
     say(f"FAIL: {donde} has only Mermaid and --no-mermaid skips it; nothing was checked"); sys.exit(1)
 checked = f"{len(svgs)} SVG, {0 if SIN_MERMAID else len(mm)} files with Mermaid, in {donde}"
 if mm:

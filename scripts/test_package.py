@@ -450,7 +450,7 @@ with tempfile.TemporaryDirectory() as tmp:
             (copia / "v.md").write_text(bueno + "\n" + texto, encoding="utf-8")
             r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
             caso(f"chk.mjs falla con un diagrama sin valla: {nombre}", r.returncode == 1 and "no se analiza" in r.stdout, r.stdout + r.stderr[-300:])
-        (copia / "v.md").write_text("```{ .mermaid }\nb\n```\n\nsee `<pre class=\"mermaid\">` and ::: mermaid\n\n<pre class=\"mermaid-x\">\n", encoding="utf-8")
+        (copia / "v.md").write_text("```{ .mermaid }\nb\n```\n\nsee `<pre class=\"mermaid\">` and ::: mermaid\n\n<pre class=\"mermaid-x\">\n\n<pre class=\"&#38;#109;ermaid\">\n", encoding="utf-8")
         r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
         caso("chk.mjs analiza «{ .mermaid }» y no confunde una mención", r.returncode == 0 and "Mermaid 1 con error 0" in r.stdout, r.stdout + r.stderr[-300:])
         (copia / "v.md").write_text("- x[^1]\n- y\n\n[^1]: nota\n\n" + bueno, encoding="utf-8")
@@ -639,6 +639,8 @@ with tempfile.TemporaryDirectory() as tmp:
         d = tmp / f"md {nombre}"; d.mkdir(); (d / "a.md").write_bytes(datos); (d / "a.svg").write_text(f"<svg {NS}/>")
         r = correr(PY + [ver, str(d)])
         caso(f"un .md en {nombre} FALLA", r.returncode == 1 and "is not UTF-8" in r.stdout, r.stdout + r.stderr)
+        (d / "a.svg").unlink(); r = correr(PY + [ver, str(d), "--no-mermaid"])
+        caso(f"un .md en {nombre} solo: no dice además que hay Mermaid", r.returncode == 1 and "only Mermaid" not in r.stdout, r.stdout + r.stderr)
 
     d = tmp / "con-html"; d.mkdir(); (d / "a.svg").write_text(f"<svg {NS}/>")
     for nombre in ("a.html", "b.XHTML", "c.htm"):
