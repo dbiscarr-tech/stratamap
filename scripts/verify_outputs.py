@@ -160,13 +160,14 @@ for svg in (p for p in svgs if p.name.startswith("structurizr-")):
 # V02: every Mermaid block (.md fences or .mmd files) must parse.
 mm = [str(p) for p in archivos(".md", ".mmd")]
 # a loose line by line look: which files to send to mermaid-check/chk.mjs, which reads them as Markdown
-PREFIJO = re.compile(r"(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t]|\[\^(?:\\.|[^\]\\])*\]:)*", re.ASCII)
+PREFIJOS = [re.compile(r"(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t]|" + nota + r")*", re.ASCII)
+            for nota in (r"\[\^[^\]]*\]:", r"\[\^(?:\\.|[^\]\\])*\]:")]  # the label ends at the first `]`, or takes `\]`
 VALLA = re.compile(r"(?:`{3,}(?=[^`]*$)|~{3,})[ \t]*", re.ASCII)
 APERTURA = re.compile(r"\{?\.?mermaid(?![\w-])", re.I | re.ASCII)
 
 def tiene_mermaid(p):
     lineas = Path(p).read_text(encoding="utf-8-sig", errors="replace").split("\n")  # \r\n and \r already become \n
-    vallas = (VALLA.match(l, PREFIJO.match(l).end()) for l in lineas)
+    vallas = (VALLA.match(l, p.match(l).end()) for l in lineas for p in PREFIJOS)
     return any(m and APERTURA.match(html.unescape(m.string[m.end():]).strip()) for m in vallas)
 
 mm = [p for p in mm if p.lower().endswith(".mmd") or tiene_mermaid(p)]

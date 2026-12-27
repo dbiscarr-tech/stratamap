@@ -14,11 +14,17 @@ const ES_MERMAID = /^\{?\.?mermaid(?![\w-])/i;
 // Viewers do not all read Markdown alike (footnotes, front matter, extensions). So every line that looks like the
 // opening of a diagram must also be the start of a block that is parsed: otherwise the file fails. The two expressions
 // are the ones verify_outputs.py uses to choose the files.
-const PREFIJO = /^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t]|\[\^(?:\\.|[^\]\\])*\]:)*/;
+// Viewers end a footnote label at the first `]`, and another reader may take `\]` as part of it: both readings count.
+const PREFIJOS = [/^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t]|\[\^[^\]]*\]:)*/,
+  /^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t]|\[\^(?:\\.|[^\]\\])*\]:)*/];
 const VALLA = /^(?:`{3,}(?=[^`]*$)|~{3,})[ \t]*/;
 // only the character references that can stand around or spell the opening of the language
-const NOMBRADAS = { Tab: '\t', NewLine: '\n', nbsp: '\u00a0', NonBreakingSpace: '\u00a0', lbrace: '{', lcub: '{', period: '.' };
-const sinReferencias = texto => texto.replace(/&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|(Tab|NewLine|nbsp|NonBreakingSpace|lbrace|lcub|period));/g,
+// (every named reference that gives only white space, and the ones for `{` and `.`)
+const NOMBRADAS = { Tab: '\t', NewLine: '\n', nbsp: '\u00a0', NonBreakingSpace: '\u00a0', ensp: '\u2002', emsp: '\u2003',
+  emsp13: '\u2004', emsp14: '\u2005', numsp: '\u2007', puncsp: '\u2008', thinsp: '\u2009', ThinSpace: '\u2009', hairsp: '\u200a',
+  VeryThinSpace: '\u200a', MediumSpace: '\u205f', ThickSpace: '\u205f\u200a', lbrace: '{', lcub: '{', period: '.' };
+const REFERENCIA = new RegExp(`&(?:#(\\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|(${Object.keys(NOMBRADAS).join('|')}));`, 'g');
+const sinReferencias = texto => texto.replace(REFERENCIA,
   (todo, dec, hex, nombre) => {
     if (nombre) return NOMBRADAS[nombre];
     const n = parseInt(dec ?? hex, dec ? 10 : 16);
@@ -27,14 +33,18 @@ const sinReferencias = texto => texto.replace(/&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{
 
 function aperturas(texto) {
   return texto.split(/\r\n|\r|\n/).flatMap((linea, i) => {
-    const resto = linea.slice(linea.match(PREFIJO)[0].length), valla = resto.match(VALLA);
-    return valla && ES_MERMAID.test(sinReferencias(resto.slice(valla[0].length)).trim()) ? [i + 1] : [];
+    const abre = PREFIJOS.some(prefijo => {
+      const resto = linea.slice(linea.match(prefijo)[0].length), valla = resto.match(VALLA);
+      return valla && ES_MERMAID.test(sinReferencias(resto.slice(valla[0].length)).trim());
+    });
+    return abre ? [i + 1] : [];
   });
 }
 
 // A footnote definition ends a list for a viewer with footnotes, but not for the CommonMark reader: from there on the
 // two can close a block at different lines, so a file with a diagram must not have one inside a list.
-const NOTA = /^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*\[\^(?:\\.|[^\]\\])*\]:/;
+const NOTAS = [/^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*\[\^[^\]]*\]:/,
+  /^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*\[\^(?:\\.|[^\]\\])*\]:/];
 
 function extraer(texto) {
   const bloques = [], inicios = new Set(), listas = []; let sinCerrar = 0;
@@ -49,7 +59,7 @@ function extraer(texto) {
     if (hasta - desde - 1 === lineas) bloques.push(nodo.literal.replace(/\n$/, '')); else sinCerrar = 1;
   }
   const sueltas = aperturas(texto).filter(n => !inicios.has(n));
-  const notas = texto.split(/\r\n|\r|\n/).flatMap((linea, i) => NOTA.test(linea) ? [i + 1] : []);
+  const notas = texto.split(/\r\n|\r|\n/).flatMap((linea, i) => NOTAS.some(forma => forma.test(linea)) ? [i + 1] : []);
   const nota = notas.find(n => listas.some(([[desde], [hasta]]) => n >= desde && n <= hasta));
   return { bloques, sinCerrar, sueltas, nota: bloques.length || sinCerrar || sueltas.length ? nota : undefined };
 }
