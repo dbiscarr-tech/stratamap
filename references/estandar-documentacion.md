@@ -48,6 +48,8 @@ The sheet (L0) is not a separate file: it is the first section of `README.md`.
    - Written against commit `<hash>` (<date>); environment consulted: <none | read-only, date>.
    - Sources: <files, commands and queries it was derived from>.
    ```
+
+   Another system's repository read for a shared database is named here with its commit, as text: the evidence only cites files of this system.
 8. **Text in the package language** (`language` in `inventory.json`: `en` by default for new packages; Spanish is available with `es`); identifiers, commands and technical names as they are. Each proprietary term is explained the first time.
 9. **Stable identifiers.** Each element has an ID `<layer>-<short-name>` (for example `L5-vm-example-01`) that does not change even if the element is renamed. Documents and diagrams refer to the IDs; this is how the traceability chain between layers is built.
 10. **Readable tables.** Tables are the body of the documentation and are written to be read without effort:
