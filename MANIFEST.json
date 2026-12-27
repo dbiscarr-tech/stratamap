@@ -57,7 +57,7 @@
   "plantillas/paquete/inventory.json": "e2cd802b1e13d46ef3351bde8529cc97f3b8ba27a31c8e10a3795f347e6aa48a",
   "plantillas/workspace-base.dsl": "e194e0ca36418d83323e0a14365d54a6fc33081427b99ad727cb9cc769ea664c",
   "references/diagramas.md": "77613042cefd227dbefdf4c5d1229c10dd2e40d561b5092cf45ea0948851fcb3",
-  "references/estandar-documentacion.md": "2ee6244dd4ec8c72b8815742ca97783194b42f3970aa83a60353681d0d0edb8f",
+  "references/estandar-documentacion.md": "629791730d0b7c2e41e8be4ca652195e71f85f67f51c71e12063dcf20d60326a",
   "references/estilo-visual.md": "3bfbc384c64f1f11603b577ce78608336a6197518e1b72ff3fe9fd17c84198d2",
   "references/herramientas.md": "27757485291ce4b1f3c4cfc281c76931dcfe7993dcec479d1f8f0ad2cc5bb7aa",
   "references/languages.md": "6f2f09c6191e880879abedce7e8aea8f6ecf9c12ac076558978d2eeb6cc1d2f5",
@@ -81,10 +81,10 @@
   "scripts/plantillas/estilos-structurizr.dsl": "ef9ae39b567394cee546ab30449dbbedbb7e5c50d80edab33cf3ddf74c85abdb",
   "scripts/prueba_paquete.py": "f6467881fcc15e00e769356ae5545c192679dc3f95509d658d256951bd205274",
   "scripts/safe_print.py": "441e731041864bb5abd14b9e31ae67f17fffa098e611b354f9a2686f8c10dda0",
-  "scripts/test_package.py": "0d203183004dccbba4f6123deaa76e52fbffcb340d55908a7caa2d0efe495914",
+  "scripts/test_package.py": "bb03d5a5074c65e8598c8c6838c09a419c822040ca2dbab563214462fe9f14a8",
   "scripts/verificar_paquete.py": "5be380a8569937945a06e6d357d17729ca0c00ac0ef4d26674c14e888cab5e6e",
   "scripts/verificar_salidas.py": "3037b37610dc009fd1e432e3126728f2ace8b1a29079b05ae634c9a61c727668",
   "scripts/verify_outputs.py": "5b7ac7020ecb52523ff810fdd21fe0ad4d012f84086ad5a138908f19abb91a19",
-  "scripts/verify_package.py": "a3a99f162b087083f977d3318402e11c833e0dd892661243c114a3accfd6bf77"
+  "scripts/verify_package.py": "1c32875640b6f2a9c247c54378940565d6defc952d70302ff3f609735943a655"
  }
 }

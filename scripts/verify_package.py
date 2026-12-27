@@ -154,7 +154,8 @@ def direccion_con_clave(texto):
         usuario, dos_puntos, clave = m.group(1).partition(":")
         if re.search(r"[?#]", usuario): continue  # the «@» is in a query or a fragment, not before a host
         if dos_puntos:
-            if not re.match(r"\d+[?#]", clave) and not MARCADOR.fullmatch(clave): return True  # «host:8080?x=a@b»
+            puerto = re.match(r"\d+[?#]", clave) and ("." in usuario or usuario.lower() == "localhost")  # «host.tld:8080?x=a@b»
+            if not puerto and not MARCADOR.fullmatch(clave): return True
         elif texto[max(0, m.start() - 5):m.start()].lower().endswith(("http", "https")) and not MARCADOR.fullmatch(usuario):
             return True
     return any(not MARCADOR.fullmatch(m.group(1)) for m in CONSULTA_URL.finditer(texto))

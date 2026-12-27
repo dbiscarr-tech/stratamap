@@ -399,6 +399,8 @@ with tempfile.TemporaryDirectory() as tmp:
                                  ("plantilla-llaves", "amqp://{u}:{p}@{h}", False),
                                  ("plantilla-variable", "https://$TOKEN@github.com/a/b", False),
                                  ("puerto-y-consulta", "https://example.com:8080?correo=a@example.com", False),
+                                 ("puerto-local", "http://localhost:8080?correo=a@example.com", False),
+                                 ("clave-numerica", "https://ana:2024#Inventado123@example.com/x", True),
                                  ("consulta-plantilla", "https://example.com/x?sig={firma}", False)):
         r = con_texto(f"url2-{nombre}", "inventario.json", lambda t: json.dumps(dict(json.loads(t), nota=texto)))
         ok = (r.returncode != 0 and "credential" in r.stdout) if falla else "credential" not in r.stdout
