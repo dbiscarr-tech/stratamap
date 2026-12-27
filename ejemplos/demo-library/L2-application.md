@@ -42,4 +42,4 @@ The API takes the user from a request header and this repository does not valida
 
 ## Traceability footer
 - Written against commit `a1b2c3d` (2026-12-22); environment consulted: none.
-- Sources: the fictitious code in [`source/`](source/README.md).
+- Sources: the fictitious code in `demo-library-source/`, next to this package.

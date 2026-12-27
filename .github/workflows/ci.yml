@@ -66,7 +66,7 @@ jobs:
           persist-credentials: false
       - name: Preparar el repositorio de ejemplo
         run: |
-          cp -R ejemplos/demo-library/source/. .
+          cp -R ejemplos/demo-library-source/. .
           mkdir -p docs
           cp -R ejemplos/demo-library docs/architecture-layers
       - uses: ./

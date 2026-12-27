@@ -67,6 +67,16 @@ for pagina in archivos(".html", ".htm", ".xhtml"):  # a page can run code and lo
 for comprimido in archivos(".svgz"):
     fallos += 1; say(f"FAIL: {rel(comprimido)} is a compressed SVG and is not checked; export it as .svg")
 
+# An allow list of types: a script hides under many extensions (.xml, .xht, .js…), so what is not documentation fails.
+# Only the SVG and Mermaid content is checked; the other allowed types are accepted by their name alone.
+ADMITIDOS = (".md", ".json", ".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf", ".vsdx", ".dsl", ".drawio",
+             ".mmd", ".puml")
+NOMBRES_ADMITIDOS = {".DS_Store", ".gitkeep", ".gitignore", ".gitattributes"}  # left by the system or by git
+APARTE = (".html", ".htm", ".xhtml", ".svgz")  # reported above with their own message
+for p in todos:
+    if p.name not in NOMBRES_ADMITIDOS and not p.name.lower().endswith(ADMITIDOS + APARTE):
+        fallos += 1; say(f"FAIL: {rel(p)} is not a type of file this documentation allows ({', '.join(ADMITIDOS)})")
+
 # V01: an SVG must be well formed UTF-8, carry no script and load nothing from outside itself. It is an allow list
 # (what PlantUML, draw.io and Mermaid write): anything else fails, so a new trick does not need a new rule.
 ELEMENTOS = set("""svg g defs symbol use a path rect ellipse circle line polyline polygon text tspan textpath title desc

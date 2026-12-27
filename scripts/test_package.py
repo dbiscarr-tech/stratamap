@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(lib)])
     caso("el paquete de ejemplo en inglés pasa verify_package", r.returncode == 0, r.stdout[-300:])
     for ejemplo in (lib, RAIZ / "ejemplos/demo-biblioteca"):
-        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(ejemplo), "--source", str(lib / "source")])
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(ejemplo), "--source", str(RAIZ / "ejemplos/demo-library-source")])
         caso(f"la evidencia de {ejemplo.name} calza con su código", r.returncode == 0 and "WARN P06" not in r.stdout, r.stdout[-300:])
     r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), "--no-mermaid", str(lib)])
     caso("las salidas del ejemplo en inglés pasan verify_outputs --no-mermaid", r.returncode == 0 and "FAIL" not in r.stdout, r.stdout[-300:] + r.stderr[-300:])
@@ -226,6 +226,20 @@ with tempfile.TemporaryDirectory() as tmp:
     (p / ".png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + (4000).to_bytes(4, "big") * 2)
     r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(p)])
     caso("V03 no mide un «.png» que tiene su «.svg»", "WARN V03" not in r.stdout and r.returncode == 0, r.stdout[-300:] + r.stderr[-300:])
+
+    for k_, (archivo, falla) in enumerate((
+            ("x.xml", True), ("x.xht", True), ("x.js", True), ("x.shtml", True), ("x.txt", True), ("LICENSE", True),
+            ("x.svg.xml", True), ("x.py", True), (".env", True), ("sub/x.xsl", True), (".DS_Store", False),
+            (".gitkeep", False), (".gitignore", False), (".gitattributes", False), ("x.json", False), ("X.PDF", False),
+            ("x.vsdx", False), ("x.dsl", False), ("x.drawio", False), ("x.puml", False), ("x.jpg", False),
+            ("x.jpeg", False), ("x.gif", False), ("x.webp", False))):
+        p = tmp / f"tipos-{k_}"; (p / "sub").mkdir(parents=True); (p / "a.svg").write_text(limpio)
+        (p / archivo).write_text("x")
+        r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(p)])
+        caso(f"verify_outputs {'FALLA' if falla else 'admite'} «{archivo}»",
+             r.returncode == int(falla) and ("not a type of file" in r.stdout) == falla, r.stdout[-300:] + r.stderr[-300:])
+    r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(RAIZ / "ejemplos/demo-library"), "--no-mermaid"])
+    caso("el ejemplo solo tiene tipos admitidos", r.returncode == 0, r.stdout[-300:])
 
     formas = tmp / "v03"; formas.mkdir()
     ns = 'xmlns="http://www.w3.org/2000/svg"'
@@ -1040,7 +1054,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # the action: its own scripts check the repository it is run from, whatever that repository carries
     def accion(nombre, preparar=None, **entorno):
         d = tmp / nombre
-        shutil.copytree(RAIZ / "ejemplos/demo-library/source", d)
+        shutil.copytree(RAIZ / "ejemplos/demo-library-source", d)
         shutil.copytree(RAIZ / "ejemplos/demo-library", d / "docs/architecture-layers")
         if preparar:
             preparar(d)

@@ -48,4 +48,4 @@ Personal data with no retention rule: confirm how long loans are kept.
 
 ## Traceability footer
 - Written against commit `a1b2c3d` (2026-12-22); environment consulted: none.
-- Sources: the fictitious code in [`source/`](source/README.md).
+- Sources: the fictitious code in `demo-library-source/`, next to this package.

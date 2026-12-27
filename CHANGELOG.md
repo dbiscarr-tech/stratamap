@@ -2,6 +2,12 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.7.0 · 2026-12-27 · only documentation file types
+- `verify_outputs.py` fails on any file that is not `.md`, `.json`, `.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.pdf`, `.vsdx`, `.dsl`, `.drawio`, `.mmd` or `.puml`; `.DS_Store`, `.gitkeep`, `.gitignore` and `.gitattributes` are left alone. Before, an SVG with a script saved as `.xml` passed.
+- It is partial: only SVG and Mermaid content is read; active content inside another allowed type is not detected.
+- The code of the English example moved from `ejemplos/demo-library/source/` to `ejemplos/demo-library-source/`.
+- **A package that passed with 1.6.1 can fail now.** The package format does not change.
+
 ## 1.6.1 · 2026-12-27 · files named as their extension
 - `verify_outputs.py` picks files by the end of their name, so a file called `.svg`, `.html`, `.svgz`, `.md` or `.mmd` (no name before the extension) is checked like any other. Before, it passed without being read.
 - **A package that passed with 1.6.0 can fail now.** The package format does not change.

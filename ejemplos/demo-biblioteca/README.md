@@ -1,6 +1,6 @@
 # Biblioteca (sistema ficticio) · Documentación de arquitectura
 
-Estado del paquete: **completo en las capas que aplican (L0 a L4)**. Ejemplo **inventado**: el sistema no existe; su código está en `../demo-library/source/` solo para poder comprobar la evidencia. Revisado: 2026-12-22 · Commit del sistema: `a1b2c3d` (rama `main`).
+Estado del paquete: **completo en las capas que aplican (L0 a L4)**. Ejemplo **inventado**: el sistema no existe; su código está en `../demo-library-source/` solo para poder comprobar la evidencia. Revisado: 2026-12-22 · Commit del sistema: `a1b2c3d` (rama `main`).
 
 ## L0 · Ficha del sistema
 
@@ -46,5 +46,5 @@ Tipo de sistema: **código propio**.
 Desde la raíz del repositorio:
 
 ```
-python3 -I scripts/verify_package.py ejemplos/demo-biblioteca --source ejemplos/demo-library/source
+python3 -I scripts/verify_package.py ejemplos/demo-biblioteca --source ejemplos/demo-library-source
 ```

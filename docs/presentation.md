@@ -32,10 +32,10 @@ A team receives a system with no documentation, or with documentation nobody tru
 It needs only Python 3.10 or later. From the root of the repository:
 
 ```
-python3 -I scripts/verify_package.py ejemplos/demo-library --source ejemplos/demo-library/source
+python3 -I scripts/verify_package.py ejemplos/demo-library --source ejemplos/demo-library-source
 ```
 
-Then open `ejemplos/demo-library/L1-function.md`, pick a row and go to the line it cites in `source/`. To show a check failing, make a copy of the folder next to it, change the text between « » of one piece of evidence in its `inventory.json` and run the command on the copy.
+Then open `ejemplos/demo-library/L1-function.md`, pick a row and go to the line it cites in `ejemplos/demo-library-source/`. To show a check failing, make a copy of the folder next to it, change the text between « » of one piece of evidence in its `inventory.json` and run the command on the copy.
 
 ## The slides
 

@@ -32,10 +32,10 @@ Un equipo recibe un sistema sin documentación, o con documentación en la que n
 Solo necesita Python 3.10 o posterior. Desde la raíz del repositorio:
 
 ```
-python3 -I scripts/verify_package.py ejemplos/demo-biblioteca --source ejemplos/demo-library/source
+python3 -I scripts/verify_package.py ejemplos/demo-biblioteca --source ejemplos/demo-library-source
 ```
 
-Después abrir `ejemplos/demo-biblioteca/L1-funcion.md`, elegir una fila e ir a la línea que cita en `ejemplos/demo-library/source/`. Para mostrar una comprobación que falla, hacer una copia de la carpeta junto a ella, cambiar el texto entre « » de una evidencia en su `inventory.json` y ejecutar el comando sobre la copia.
+Después abrir `ejemplos/demo-biblioteca/L1-funcion.md`, elegir una fila e ir a la línea que cita en `ejemplos/demo-library-source/`. Para mostrar una comprobación que falla, hacer una copia de la carpeta junto a ella, cambiar el texto entre « » de una evidencia en su `inventory.json` y ejecutar el comando sobre la copia.
 
 ## Las láminas
 

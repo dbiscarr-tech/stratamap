@@ -42,4 +42,4 @@ La API toma el usuario de un encabezado de la petición y este repositorio no va
 
 ## Pie de trazabilidad
 - Escrito contra el commit `a1b2c3d` (2026-12-22); ambiente consultado: ninguno.
-- Fuentes: el código ficticio en [`source/`](../demo-library/source/README.md).
+- Fuentes: el código ficticio en `demo-library-source/`, junto a este paquete.
