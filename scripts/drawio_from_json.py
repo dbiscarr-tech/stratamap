@@ -74,9 +74,10 @@ class Doc:
         self.n += 1
         pts = "".join(f'<mxPoint x="{x}" y="{y}"/>' for x, y in puntos)
         arr = f'<Array as="points">{pts}</Array>' if pts else ""
+        x = f" x='{pos}'" if pos is not None else ""  # no backslash inside an f-string before Python 3.12
         self.cells.append(
             f'<mxCell id="e{self.n}" value={quoteattr(label)} style="{style}" parent="1" source="{src}" target="{dst}" edge="1">'
-            f'<mxGeometry relative="1"{f" x=\'{pos}\'" if pos is not None else ""} as="geometry">{arr}</mxGeometry></mxCell>'
+            f'<mxGeometry relative="1"{x} as="geometry">{arr}</mxGeometry></mxCell>'
         )
 
 

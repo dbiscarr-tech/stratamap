@@ -2,6 +2,11 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.3.5 · 2026-12-27 · draw.io generator on Python 3.10 and 3.11
+- `drawio_from_json.py` (and its alias `drawio_desde_json.py`) had a syntax error before Python 3.12 and did not start.
+- The CI of this repository also runs the tests on Python 3.10, the oldest version the README promises.
+- The package format does not change.
+
 ## 1.3.4 · 2026-12-26 · dependencies of the Mermaid check
 - `parse5` and `katex`, which arrive with `jsdom` and `mermaid`, are forced to fixed versions (`overrides`): `npm audit` reported a denial of service in the first and a prototype pollution gadget in the second. Run `npm ci` again in `scripts/mermaid-check/`.
 - **The Mermaid check now needs Node 20.19 or later in 20.x, or 22.12 or later**: `parse5` 8 is an ES module that `jsdom` loads with `require`. `doctor.py` warns when Node cannot. In 20.x, `npm ci` shows an `EBADENGINE` warning for `commander`, which the check does not use.
