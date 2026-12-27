@@ -208,6 +208,20 @@ with tempfile.TemporaryDirectory() as tmp:
     caso("P12: un stratamap.id que no es texto FALLA sin traceback",
          "FAIL P12" in r.stdout and "not a readable" in r.stdout and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
 
+    limpio = '<svg xmlns="http://www.w3.org/2000/svg"/>'
+    malo = '<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>'
+    for k_, (archivo, contenido) in enumerate(((".svg", malo), ("..svg", malo), (".SVG", malo), (".html", "<p>"),
+                                               (".htm", "<p>"), (".xhtml", "<p>"), (".svgz", "x"), (".md", b"\xff"),
+                                               (".mmd", b"\xff"))):
+        p = tmp / f"solo-extension-{k_}"; p.mkdir(); (p / "a.svg").write_text(limpio)
+        (p / archivo).write_bytes(contenido if isinstance(contenido, bytes) else contenido.encode())
+        r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(p)])
+        caso(f"verify_outputs revisa un archivo llamado «{archivo}»", r.returncode == 1 and "Traceback" not in r.stderr,
+             r.stdout[-300:] + r.stderr[-300:])
+    p = tmp / "solo-extension-png"; p.mkdir(); (p / "a.svg").write_text(limpio); (p / ".png").write_bytes(b"x")
+    r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(p)])
+    caso("verify_outputs: un archivo llamado «.png» no rompe V03", r.returncode == 0 and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
+
     formas = tmp / "v03"; formas.mkdir()
     ns = 'xmlns="http://www.w3.org/2000/svg"'
     for n_, attrs in (("estilo", 'style="width:3000px;height:1000px;"'), ("atributos", 'width="900px" height="100px"'),

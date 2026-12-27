@@ -1,13 +1,13 @@
 {
- "version": "1.6.0",
+ "version": "1.6.1",
  "archivos": {
-  "CHANGELOG.md": "3dc239053305aaac20ce9d459b2a624cfd6b7656be713ac5a1b0532b360791f4",
+  "CHANGELOG.md": "5d71ac183cf5c0ad6a696819aa46c5428d7add1bf1990eb7dc813c6071f857cd",
   "CONTRIBUTING.md": "8e6830cf21549f0a02661e411ae8a087c6681fd0c65bba34ae36ce7d4aba5f11",
   "LICENSE": "a20c633dc18f8c71166ae1138515ebe4a90bce76c03e0af466ec6c6146a8b3c9",
   "README.md": "a5f0ca758713589393e4612e0264962948fe1d376ba882e32c03f643d400a27b",
   "SECURITY.md": "5fd4c69debe474c1ca9c3caee686b0666610bc4265d0dd405093ce3acd818978",
   "SKILL.md": "b42985ff034ebc470f589c894fbe5381fa59d172886b9e1b80474b56f97bb6f7",
-  "VERSION": "cb1d9a30bc4ab8a397f39b7d786bb82aca0b816077eefc35d7c822017d75f6a5",
+  "VERSION": "6430a242e9486093ef6f71d9086d48f61ba102f0d2fb0f5b95334c6007a46db3",
   "action.yml": "e13331afb7c1bd5d889851be45123f0081a440b236e6773bba67294970b63521",
   "ci/action.sh": "9a39cd2aa65dda2b93901e8240fb71b350984acf061ad4a8ffa5ebaabf157e25",
   "ci/azure-pipelines.yml": "a28a34587cc26625678c8bd59b4b46dc757cd0e159b7d69287f8c4914541f6e1",
@@ -81,10 +81,10 @@
   "scripts/plantillas/estilos-structurizr.dsl": "ef9ae39b567394cee546ab30449dbbedbb7e5c50d80edab33cf3ddf74c85abdb",
   "scripts/prueba_paquete.py": "f6467881fcc15e00e769356ae5545c192679dc3f95509d658d256951bd205274",
   "scripts/safe_print.py": "441e731041864bb5abd14b9e31ae67f17fffa098e611b354f9a2686f8c10dda0",
-  "scripts/test_package.py": "897fb9e969bde5a5f8701243af1f0145bc414e20fd5096c5cbf87ad2bdfe1952",
+  "scripts/test_package.py": "3186807dab19ea3ec0302f1afd529c1a6da054f159052273fbd8a66a0506946c",
   "scripts/verificar_paquete.py": "5be380a8569937945a06e6d357d17729ca0c00ac0ef4d26674c14e888cab5e6e",
   "scripts/verificar_salidas.py": "3037b37610dc009fd1e432e3126728f2ace8b1a29079b05ae634c9a61c727668",
-  "scripts/verify_outputs.py": "5e8bbbb1697605f841a7cd7bf94f833377aba2f440fb2c473de7519adb45b592",
+  "scripts/verify_outputs.py": "783ffef971c4a09d7db6e27fc585bd47c9e0aa4926eca3c2a227487b3d8f9ee8",
   "scripts/verify_package.py": "c0cc2d1bc800d1613ee41d93175c430bf2a03d20fe16d92a2fb756a8f1033bf3"
  }
 }

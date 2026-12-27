@@ -58,7 +58,8 @@ for base in objetivos:
             todos += [Path(raiz) / n for n in nombres if not (Path(raiz) / n).is_symlink()]
 
 def archivos(*extensiones):
-    return [p for p in todos if p.suffix.lower() in extensiones]
+    # by the end of the name: «.svg» alone has no suffix for Python, and a server still serves it as an SVG
+    return [p for p in todos if p.name.lower().endswith(extensiones)]
 
 svgs = archivos(".svg")
 for pagina in archivos(".html", ".htm", ".xhtml"):  # a page can run code and load anything, and none of it is checked
@@ -156,7 +157,7 @@ for svg in svgs:
 MEDIDA = re.compile(r"\s*(\d+(?:\.\d+)?)(?:px)?\s*")
 
 def tamano(imagen):
-    if imagen.suffix.lower() == ".png":
+    if imagen.name.lower().endswith(".png"):
         with imagen.open("rb") as h:
             cab = h.read(24)
         if cab[:8] != b"\x89PNG\r\n\x1a\n" or cab[12:16] != b"IHDR":
