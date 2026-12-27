@@ -2,6 +2,12 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.3.7 · 2026-12-27 · Mermaid blocks next to footnotes
+- A diagram that opens in a footnote is checked also when there is no space after `[^1]:`, with a label that has an escaped bracket or ends in a backslash, and when the language follows any named reference to a space (`&nbsp;`, `&emsp;` and the like).
+- The Mermaid check fails a file that has a diagram and a footnote definition inside a list: there, a viewer and the CommonMark reader can end a block at different lines. Put the footnote definition after the list, separated by a blank line.
+- **A package that passed with 1.3.6 can fail now.**
+- The package format does not change.
+
 ## 1.3.6 · 2026-12-27 · secret scan of the repository
 - The CI of this repository scans the whole git history for secrets (Betterleaks, pinned by version and SHA-256, redacted output; `CONTRIBUTING.md` says what it does not cover). Nothing changes for installed copies.
 - The package format does not change.
