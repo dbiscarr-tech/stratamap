@@ -1,0 +1,3 @@
+# Exceptions approved by the owner; each one is recorded in its pull request. A value fingerprint per line.
+# MANIFEST.json, rule generic-api-key: the SHA-256 of ejemplos/demo-library/source/api/auth.py, not a credential.
+4d227e97f4e01d1d1acc660c89bee6aad38d65ecb6ca9fc5a4b9a04b606b2e2d
