@@ -4,7 +4,7 @@ Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor
 
 ## 1.3.4 · 2026-12-26 · dependencies of the Mermaid check
 - `parse5` and `katex`, which arrive with `jsdom` and `mermaid`, are forced to fixed versions (`overrides`): `npm audit` reported a denial of service in the first and a prototype pollution gadget in the second. Run `npm ci` again in `scripts/mermaid-check/`.
-- **The Mermaid check now needs Node 20.19 or later**: `parse5` 8 is an ES module that `jsdom` loads with `require`.
+- **The Mermaid check now needs Node 20.19 or later in 20.x, or 22.12 or later**: `parse5` 8 is an ES module that `jsdom` loads with `require`. `doctor.py` warns when Node cannot. In 20.x, `npm ci` shows an `EBADENGINE` warning for `commander`, which the check does not use.
 - The CI of this repository fails on a high or critical advisory in those dependencies.
 - The package format does not change.
 
