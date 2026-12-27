@@ -61,6 +61,8 @@ def archivos(*extensiones):
     return [p for p in todos if p.suffix.lower() in extensiones]
 
 svgs = archivos(".svg")
+for pagina in archivos(".html", ".htm", ".xhtml"):  # a page can run code and load anything, and none of it is checked
+    fallos += 1; say(f"FAIL: {rel(pagina)} is an HTML page and is not checked; take it out of the documentation")
 for comprimido in archivos(".svgz"):
     fallos += 1; say(f"FAIL: {rel(comprimido)} is a compressed SVG and is not checked; export it as .svg")
 
@@ -98,15 +100,15 @@ def destino_externo(etiqueta, valor):
         return True
     return not v.startswith(AYUDA_DRAWIO) and bool(re.match(r"(?:[A-Za-z][A-Za-z0-9+.-]*:|//)", v))
 
+# what may follow url( : matched in place, since copying the rest of the text at each url( takes quadratic time
+DENTRO = re.compile(r"""[ \t\r\n\f]*(?:['"][ \t\r\n\f]*)?(?:#|data:)""", re.I)
+
 def css_externo(css):
     if "\\" in css or re.search(r"@import|image-set\(|image\(|cross-fade\(|src\(", css, re.I):
         return True
     # every url( is checked on its own, wherever it is: a comment or a string cannot swallow the one that follows
     for m in re.finditer(r"url\(", css, re.I):
-        destino = css[m.end():].lstrip(" \t\r\n\f")
-        if destino[:1] in ("'", '"'):
-            destino = destino[1:].lstrip(" \t\r\n\f")
-        if not destino.lower().startswith(("#", "data:")):
+        if not DENTRO.match(css, m.end()):
             return True
     return False
 
@@ -163,12 +165,22 @@ mm = [str(p) for p in archivos(".md", ".mmd")]
 PREFIJOS = [re.compile(r"(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t]|" + nota + r")*", re.ASCII)
             for nota in (r"\[\^[^\]]*\]:", r"\[\^(?:\\.|[^\]\\])*\]:")]  # the label ends at the first `]`, or takes `\]`
 VALLA = re.compile(r"(?:`{3,}(?=[^`]*$)|~{3,})[ \t]*", re.ASCII)
-APERTURA = re.compile(r"\{?\.?mermaid(?![\w-])", re.I | re.ASCII)
+APERTURA = re.compile(r"(?:\{[ \t]*)?\.?mermaid(?![\w-])", re.I | re.ASCII)
+# diagrams that some viewers draw without a code fence: `::: mermaid` (Azure DevOps wiki) and an HTML block
+DOS_PUNTOS = re.compile(r":{3,}[ \t]*")
+ETIQUETA = re.compile(r"<(?:pre|div)(?![\w-])([^>]*)", re.I | re.ASCII)
+CLASE = re.compile(r"""(?<![\w-])class[ \t]*=[ \t]*(?:"([^"]*)"|'([^']*)'|([^ \t"'>]+))""", re.I | re.ASCII)
+
+def abre_diagrama(resto):
+    m = VALLA.match(resto) or DOS_PUNTOS.match(resto)
+    if m:  # what JavaScript trims includes the byte order mark, so it is skipped here too
+        return bool(APERTURA.match(re.sub(r"^[\s\ufeff]+", "", html.unescape(resto[m.end():]))))
+    m = ETIQUETA.match(resto)
+    return bool(m) and any("mermaid" in html.unescape("".join(v)).lower().split() for v in CLASE.findall(m[1]))
 
 def tiene_mermaid(p):
     lineas = Path(p).read_text(encoding="utf-8-sig", errors="replace").split("\n")  # \r\n and \r already become \n
-    vallas = (VALLA.match(l, p.match(l).end()) for l in lineas for p in PREFIJOS)
-    return any(m and APERTURA.match(html.unescape(m.string[m.end():]).strip()) for m in vallas)
+    return any(abre_diagrama(l[p.match(l).end():]) for l in lineas for p in PREFIJOS)
 
 mm = [p for p in mm if p.lower().endswith(".mmd") or tiene_mermaid(p)]
 donde = ", ".join(map(str, objetivos))

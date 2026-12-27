@@ -9,10 +9,10 @@ mermaid.initialize({startOnLoad:false});
 // Blocks are the ones the CommonMark reference reader finds (lists, quotes and character references included), so what
 // is parsed here is what a viewer shows. verify_outputs.py decides with a looser expression which files to send, so a
 // file that arrives here and yields no block is a failure, never a silent pass.
-const ES_MERMAID = /^\{?\.?mermaid(?![\w-])/i;
+const ES_MERMAID = /^(?:\{[ \t]*)?\.?mermaid(?![\w-])/i;
 
 // Viewers do not all read Markdown alike (footnotes, front matter, extensions). So every line that looks like the
-// opening of a diagram must also be the start of a block that is parsed: otherwise the file fails. The two expressions
+// opening of a diagram must also be the start of a block that is parsed: otherwise the file fails. The expressions
 // are the ones verify_outputs.py uses to choose the files.
 // Viewers end a footnote label at the first `]`, and another reader may take `\]` as part of it: both readings count.
 const PREFIJOS = [/^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t]|\[\^[^\]]*\]:)*/,
@@ -31,12 +31,23 @@ const sinReferencias = texto => texto.replace(REFERENCIA,
     return n <= 0x10FFFF ? String.fromCodePoint(n) : todo;
   });
 
+// diagrams that some viewers draw without a code fence: `::: mermaid` (Azure DevOps wiki) and an HTML block.
+// Neither is ever a block that is parsed, so the file fails.
+const DOS_PUNTOS = /^:{3,}[ \t]*/;
+const ETIQUETA = /^<(?:pre|div)(?![\w-])([^>]*)/i;
+const CLASE = /(?<![\w-])class[ \t]*=[ \t]*(?:"([^"]*)"|'([^']*)'|([^ \t"'>]+))/gi;
+
+function abreDiagrama(resto) {
+  const valla = resto.match(VALLA) ?? resto.match(DOS_PUNTOS);
+  if (valla) return ES_MERMAID.test(sinReferencias(resto.slice(valla[0].length)).trim());
+  const etiqueta = resto.match(ETIQUETA);
+  return !!etiqueta && [...etiqueta[1].matchAll(CLASE)].some(
+    m => sinReferencias(m[1] ?? m[2] ?? m[3]).toLowerCase().split(/\s+/).includes('mermaid'));
+}
+
 function aperturas(texto) {
   return texto.split(/\r\n|\r|\n/).flatMap((linea, i) => {
-    const abre = PREFIJOS.some(prefijo => {
-      const resto = linea.slice(linea.match(prefijo)[0].length), valla = resto.match(VALLA);
-      return valla && ES_MERMAID.test(sinReferencias(resto.slice(valla[0].length)).trim());
-    });
+    const abre = PREFIJOS.some(prefijo => abreDiagrama(linea.slice(linea.match(prefijo)[0].length)));
     return abre ? [i + 1] : [];
   });
 }

@@ -444,6 +444,14 @@ with tempfile.TemporaryDirectory() as tmp:
             (copia / "v.md").write_text(texto, encoding="utf-8")
             r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
             caso(f"chk.mjs falla con una nota al pie en una lista: {nombre}", r.returncode == 1 and "dentro de una lista" in r.stdout, r.stdout + r.stderr[-300:])
+        for nombre, texto in (("dos puntos", "::: mermaid\nBAD((\n:::\n"), ("una etiqueta pre", '<pre class="mermaid">\nBAD((\n</pre>\n'),
+                              ("una etiqueta div", "> <div class='x mermaid'>\n> BAD((\n")):
+            (copia / "v.md").write_text(bueno + "\n" + texto, encoding="utf-8")
+            r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
+            caso(f"chk.mjs falla con un diagrama sin valla: {nombre}", r.returncode == 1 and "no se analiza" in r.stdout, r.stdout + r.stderr[-300:])
+        (copia / "v.md").write_text("```{ .mermaid }\nb\n```\n\nsee `<pre class=\"mermaid\">` and ::: mermaid\n\n<pre class=\"mermaid-x\">\n", encoding="utf-8")
+        r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
+        caso("chk.mjs analiza «{ .mermaid }» y no confunde una mención", r.returncode == 0 and "Mermaid 1 con error 0" in r.stdout, r.stdout + r.stderr[-300:])
         (copia / "v.md").write_text("- x[^1]\n- y\n\n[^1]: nota\n\n" + bueno, encoding="utf-8")
         r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
         caso("chk.mjs acepta una nota al pie fuera de la lista", r.returncode == 0, r.stdout + r.stderr[-300:])
@@ -592,6 +600,35 @@ with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["git", "-C", str(g), *orden], check=True)
     r = subprocess.run(["bash", str(RAIZ / "ci/pre-commit.sh")], cwd=g, capture_output=True, text=True)
     caso("el gancho corre con un nombre con tilde", r.returncode == 1 and "does not pass verification" in r.stderr, r.stdout + r.stderr)
+
+    # the hook checks what is staged, whatever the working folder holds
+    g = tmp / "gancho-indice"; (g / "docs/architecture-layers").mkdir(parents=True)
+    (g / "tools/stratamap/scripts").mkdir(parents=True); (g / "tools/stratamap/ci").mkdir()
+    shutil.copy(RAIZ / "ci/check-package.sh", g / "tools/stratamap/ci")
+    (g / "tools/stratamap/scripts/verify_package.py").write_text(
+        "import pathlib, sys\nsys.exit('bad' in pathlib.Path(sys.argv[1], 'a.md').read_text())\n")
+    (g / "tools/stratamap/scripts/verify_outputs.py").write_text("")
+    doc = g / "docs/architecture-layers/a.md"
+    subprocess.run(["git", "-C", str(g), "init", "-q"], check=True)
+    for preparado, en_disco, codigo in (("good", "bad", 0), ("bad", "good", 1)):
+        doc.write_text(preparado); subprocess.run(["git", "-C", str(g), "add", "docs"], check=True); doc.write_text(en_disco)
+        r = subprocess.run(["bash", str(RAIZ / "ci/pre-commit.sh")], cwd=g, capture_output=True, text=True)
+        caso(f"el gancho revisa lo preparado ({preparado}) y no la carpeta ({en_disco})", r.returncode == codigo, r.stdout + r.stderr)
+
+    d = tmp / "con-html"; d.mkdir(); (d / "a.svg").write_text(f"<svg {NS}/>")
+    for nombre in ("a.html", "b.XHTML", "c.htm"):
+        (d / nombre).write_text("<p>x</p>")
+    r = correr(PY + [ver, str(d)])
+    caso("un HTML en la documentación FALLA", r.returncode == 1 and r.stdout.count("is an HTML page") == 3, r.stdout)
+    d = tmp / "css-largo"; d.mkdir(); (d / "a.svg").write_text(f"<svg {NS}><style>{'url(#a)' * 150000}</style></svg>")
+    r = subprocess.run(PY + [ver, str(d)], capture_output=True, text=True, timeout=15)
+    caso("V01 revisa miles de url( sin demorarse", r.returncode == 0, r.stdout + r.stderr)
+    for n, texto in enumerate(("::: mermaid\nb\n:::\n", "- :::mermaid\n  b\n  :::\n", '<pre class="mermaid">\nb\n</pre>\n',
+                               "<div id=x class='a mermaid'>\nb\n</div>\n", "<pre class=mermaid>b</pre>\n",
+                               "```{ .mermaid }\nb\n```\n", "```&#xfeff;mermaid\nb\n```\n")):
+        d = tmp / f"sintaxis{n}"; d.mkdir(); (d / "a.md").write_text(texto, encoding="utf-8")
+        r = correr(PY + [ver, str(d), "--no-mermaid"])
+        caso(f"verify_outputs reconoce «{texto.splitlines()[0]}»", r.returncode == 1 and "has only Mermaid" in r.stdout, r.stdout + r.stderr)
 
     # the Spanish options keep working until 2.0: installed pipelines use them
     es = RAIZ / "desarrollo/fixtures/demo-biblioteca-es"; vacia = tmp / "sin-fuente"; vacia.mkdir()

@@ -2,6 +2,14 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.3.10 · 2026-12-27 · gaps of the hook and of the output checks
+- The hook checks what is staged, not the working folder. It copies the index to a temporary folder, so content in submodules is not there. **If you copied `ci/pre-commit.sh` to `.git/hooks/`, copy it again.**
+- An `.html`, `.htm` or `.xhtml` file in the documentation fails: its content is not checked.
+- The Mermaid check parses a fence written `{ .mermaid }` and fails a diagram written `::: mermaid` or as a `<pre>` or `<div>` block with class `mermaid`, which it does not parse.
+- The check of `url(` in an SVG takes linear time.
+- **A package that passed with 1.3.9 can fail now.**
+- The package format does not change.
+
 ## 1.3.9 · 2026-12-27 · `--repair` and paths written with `./`
 - `--repair` treats `./app.py:8` and `app.py:8` as the same citation: a correct one written one way is no longer rewritten because the other moved, and a moved one is updated in the documents however it is written.
 - When it leaves a citation in the documents unchanged, the warning names the file and line, and says that a later run does not repeat it.
