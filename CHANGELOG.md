@@ -2,6 +2,14 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.4.0 · 2026-12-27 · `verify_package.py` asks for diagram links and the reader/writer matrix
+- P11: section 5 links the source and the image file of each diagram it shows; an image in the package folder or in `diagrams/` that no section 5 links fails (a legend named `*-key` is not asked for), and so does a diagram with no source file (`.drawio`, `.mmd` or `.puml` with its name, or a `.dsl` in its folder).
+- A link or file that the system cannot read (a name too long, a NUL byte, a loop of links) fails instead of ending in a traceback.
+- P13: L4 has a table with «Writes» and «Reads» columns, or a line `No reader/writer matrix: <reason>` (`Sin matriz de lectores y escritores: <motivo>`).
+- The result says what is not checked: coverage and the review by the system owner.
+- **A package that passed with 1.3.11 can fail now.**
+- The package format does not change.
+
 ## 1.3.11 · 2026-12-27 · documentation and installer after 1.3.10
 - `install.sh --repo` warns when the hook git would run mentions stratamap (or `documentar-heredado`) and is not the one of this version, says when it is a symbolic link, and warns when git cannot say where the hooks are. It does not change the hook, and does not see a copy called from another hook.
 - The GitHub Actions and Azure Pipelines templates install the Mermaid checker with `npm ci --ignore-scripts`, as the README asks, and the messages of the scripts say the same. **A workflow already copied keeps the old command: change it.**
@@ -19,7 +27,7 @@ Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor
 - The package format does not change.
 
 ## 1.3.9 · 2026-12-27 · `--repair` and paths written with `./`
-- `--repair` treats `./app.py:8` and `app.py:8` as the same citation: a correct one written one way is no longer rewritten because the other moved, and a moved one is updated in the documents however it is written.
+- `--repair` treats `./app.py:8` and `app.py:8` as the same citation: a correct one written one way is no longer rewritten because the other moved, and a moved one is updated in the documents with or without the `./` (other forms of a path, such as `a/../app.py`, stay as they are).
 - When it leaves a citation in the documents unchanged, the warning names the file and line, and says that a later run does not repeat it.
 - The package format does not change.
 

@@ -1,13 +1,13 @@
 {
- "version": "1.3.11",
+ "version": "1.4.0",
  "archivos": {
-  "CHANGELOG.md": "c518603b0443b10092da11a0b39a790e45d771958c12afde385e71a9d6cc706b",
+  "CHANGELOG.md": "53eaf888bce8501a08ef5095264f3774e6242e6823e1073188f393fe0b275fb6",
   "CONTRIBUTING.md": "8e6830cf21549f0a02661e411ae8a087c6681fd0c65bba34ae36ce7d4aba5f11",
   "LICENSE": "a20c633dc18f8c71166ae1138515ebe4a90bce76c03e0af466ec6c6146a8b3c9",
-  "README.md": "6e66b2a803bf4198084ad9493e9b0fbe046b0d4a1f0e0035436448d1391d4624",
+  "README.md": "6ec5d199b3d361b17354970fe7ae17b0f7543ed380593253c56a2224ca56e4db",
   "SECURITY.md": "5fd4c69debe474c1ca9c3caee686b0666610bc4265d0dd405093ce3acd818978",
   "SKILL.md": "c5c9391e5a1c5bd13b1b94c1aea6237b5fe0ca8481d0ce7978c1f26f1794d92e",
-  "VERSION": "793de7b6d4c7a5d8dc78b85c58824834f38880e82eb46bf6572fa601c4231503",
+  "VERSION": "78b591400c56b7b67b8cb3b2b8a8e65e9093897f02ce0878e6b5405c68620fa7",
   "action.yml": "e13331afb7c1bd5d889851be45123f0081a440b236e6773bba67294970b63521",
   "ci/action.sh": "9a39cd2aa65dda2b93901e8240fb71b350984acf061ad4a8ffa5ebaabf157e25",
   "ci/azure-pipelines.yml": "a28a34587cc26625678c8bd59b4b46dc757cd0e159b7d69287f8c4914541f6e1",
@@ -57,10 +57,10 @@
   "plantillas/paquete/inventory.json": "e2cd802b1e13d46ef3351bde8529cc97f3b8ba27a31c8e10a3795f347e6aa48a",
   "plantillas/workspace-base.dsl": "c02f4e923e2cd267bcde29e8dbfc9da82c67c3ee34ee655fedb8cbfd8fb8dbb7",
   "references/diagramas.md": "77613042cefd227dbefdf4c5d1229c10dd2e40d561b5092cf45ea0948851fcb3",
-  "references/estandar-documentacion.md": "e11976a2fc76d383926231e818546287bb5e78be4df723ce06b1948a4af1a6e4",
+  "references/estandar-documentacion.md": "7f94b487eba701d1524a0ad2ab4e5d06878073a2f5e985dacc517d835f684825",
   "references/estilo-visual.md": "3bfbc384c64f1f11603b577ce78608336a6197518e1b72ff3fe9fd17c84198d2",
   "references/herramientas.md": "27757485291ce4b1f3c4cfc281c76931dcfe7993dcec479d1f8f0ad2cc5bb7aa",
-  "references/languages.md": "ac4a15d9620a1555c4d312744ff75e4e1db11a81e619f024e39a0815db6ddf51",
+  "references/languages.md": "e10444e0b871dc6adfd2ef05fea0585b7148f3685c8a5e234a380703038932f1",
   "references/metodologia-por-capas.md": "f0cc6e8fe454a6a36faff928225deaf5ae7bfb13701b23c70806da60d051b327",
   "scripts/adaptadores.py": "e9db9c112b84193ae9bdfaa373ec45bfb3718b8d936ee254e53c96d2358f4b80",
   "scripts/adapters.py": "4c8564239eb355f2621317fdd864453a8f105988cb9f7d897c1812d62c2a3634",
@@ -81,10 +81,10 @@
   "scripts/plantillas/estilos-structurizr.dsl": "ef9ae39b567394cee546ab30449dbbedbb7e5c50d80edab33cf3ddf74c85abdb",
   "scripts/prueba_paquete.py": "f6467881fcc15e00e769356ae5545c192679dc3f95509d658d256951bd205274",
   "scripts/safe_print.py": "441e731041864bb5abd14b9e31ae67f17fffa098e611b354f9a2686f8c10dda0",
-  "scripts/test_package.py": "007437db4d26fdccb014a0f5f952ac5d5aa9bf5634240aef4e22232e0292bea8",
+  "scripts/test_package.py": "12a78a4f5008fb76e28ffd1f3359a321bff7ef42ca4cbca27d5c3774051752cb",
   "scripts/verificar_paquete.py": "5be380a8569937945a06e6d357d17729ca0c00ac0ef4d26674c14e888cab5e6e",
   "scripts/verificar_salidas.py": "3037b37610dc009fd1e432e3126728f2ace8b1a29079b05ae634c9a61c727668",
   "scripts/verify_outputs.py": "5b7ac7020ecb52523ff810fdd21fe0ad4d012f84086ad5a138908f19abb91a19",
-  "scripts/verify_package.py": "b7005a24d07c27ecbd3d5c6521fb8775dc83351c0f149abf9f1daf2f0e59dff0"
+  "scripts/verify_package.py": "b86c2e66d32e085b86243043988d4cc19386b41fcd5c00fff140b29b19cbbc79"
  }
 }
