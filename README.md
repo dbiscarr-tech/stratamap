@@ -62,7 +62,7 @@ A person reviews the result. The statements marked *unconfirmed* are decisions f
 ### Export and verify
 
 ```
-python3 -I scripts/verify_package.py docs/architecture-layers --source .     # structure, IDs, states, evidence against the code
+python3 -I scripts/verify_package.py docs/architecture-layers --source .     # structure, IDs, states, evidence against the code (the deployed one: see SKILL.md)
 python3 -I scripts/export_structurizr.py docs/architecture-layers/diagrams/<diagram>   # export and render the diagram
 python3 -I scripts/verify_outputs.py docs/architecture-layers                # check the rendered outputs
 python3 -I scripts/lint_diagrams.py structurizr docs/architecture-layers/diagrams/<diagram>/json/workspace.json
