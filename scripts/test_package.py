@@ -386,6 +386,40 @@ with tempfile.TemporaryDirectory() as tmp:
             ok = (r.returncode != 0 and "possible credential" in r.stdout if falla else "possible credential" not in r.stdout)
             caso(f"P05: URL {nombre} en {donde} {'FALLA sin mostrarla' if falla else 'no se toma como credencial'}",
                  ok and "Inventado123" not in r.stdout, r.stdout[-300:])
+    def con_texto(nombre, archivo, poner):
+        p, args = paquete_con_cita(nombre, "uno\n", "uno")
+        f = next(p.glob(archivo))
+        f.write_text(poner(f.read_text()))
+        return correr(args)
+    for nombre, texto, falla in (("clave-numeral", "https://ana:Inv#entado123@example.com/x", True),
+                                 ("clave-interrogacion", "mongodb://ana:Inv?entado123@db/x", True),
+                                 ("consulta-sig", "https://example.com/x?sv=1&sig=Inventado123", True),
+                                 ("consulta-token", "https://example.com/x?private_token=Inventado123", True),
+                                 ("plantilla-entorno", "postgresql://${DB_USER}:${DB_PASS}@db:5432/x", False),
+                                 ("plantilla-llaves", "amqp://{u}:{p}@{h}", False),
+                                 ("plantilla-variable", "https://$TOKEN@github.com/a/b", False),
+                                 ("puerto-y-consulta", "https://example.com:8080?correo=a@example.com", False),
+                                 ("consulta-plantilla", "https://example.com/x?sig={firma}", False)):
+        r = con_texto(f"url2-{nombre}", "inventario.json", lambda t: json.dumps(dict(json.loads(t), nota=texto)))
+        ok = (r.returncode != 0 and "credential" in r.stdout) if falla else "credential" not in r.stdout
+        caso(f"P05: {nombre} {'FALLA sin mostrarla' if falla else 'no se toma como credencial'}",
+             ok and "Inventado123" not in r.stdout, r.stdout[-300:])
+    r = con_texto("url2-repetida", "inventario.json",
+                  lambda t: t.replace("{", '{"nota": "https://ana:Inventado123@example.com", "nota": "x", ', 1))
+    caso("P05: una dirección en una clave repetida del inventario FALLA", r.returncode != 0 and "credential" in r.stdout, r.stdout[-300:])
+    r = con_texto("url2-escapada", "inventario.json",
+                  lambda t: t.replace("{", '{"nota": "https:\\/\\/ana:Inventado123@example.com", ', 1))
+    caso("P05: una dirección con barras escapadas FALLA", r.returncode != 0 and "credential" in r.stdout, r.stdout[-300:])
+    p, args = paquete_con_cita("url2-dos", "uno\n", "uno")
+    (p / "inventory.json").write_text((p / "inventario.json").read_text())
+    (p / "inventario.json").write_text('{"nota": "https://ana:Inventado123@example.com"}')
+    r = correr(args)
+    caso("P05: mira también el segundo archivo de inventario", r.returncode != 0 and "credential" in r.stdout, r.stdout[-300:])
+    r = con_texto("url2-capa", "L1-*.md", lambda t: t + "\nhttps://ana:Inventado123@example.com/x\n")
+    caso("P05: una dirección con clave en un archivo de capa FALLA", r.returncode != 0 and "credential" in r.stdout, r.stdout[-300:])
+    r = con_texto("url2-enlace", "README.md",
+                  lambda t: t + "\n[r](ssh://ana:Inventado123@example.com/x) [s](git+https://x.test/?token=Inventado123)\n")
+    caso("P05: un mensaje no imprime la clave de una dirección", "broken link" in r.stdout and "Inventado123" not in r.stdout, r.stdout[-400:])
     r = con_evidencia("ancla-password", ["app/(a)/[id]/route.ts:1 «uno»", "infra.tf:1 «password = var.admin_password»"])
     caso("P05: un ancla de código con «password =» no se toma como credencial", "P05" not in r.stdout, r.stdout[-300:])
     p, args = paquete_con_cita("espaciado", "// a\nfunction GET\n", "function GET")

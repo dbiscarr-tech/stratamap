@@ -4,7 +4,8 @@ Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor
 
 ## 1.5.0 · 2026-12-27 · received repositories and addresses with a token
 - `SKILL.md` and the adapters: git runs only in a clone made on this machine; a `.git` received inside an archive or a copied folder is read as plain files. It is an instruction to the agent: no script enforces it.
-- P05 fails on an address with a user or token (any user in `http(s)`, `user:password@` in another scheme) in the README, the layer files and `inventory.json`; diagrams and other files are not searched.
+- P05 fails on an address with a user or token in the README, the layer files and the inventory, and the messages of `verify_package.py` hide it. It is partial: what it does not detect is listed in `references/estandar-documentacion.md`.
+- A received tree read without git is declared as possibly different from its commit; git runs only from the root of a clone, with `safe.bareRepository=explicit`.
 - **A package that passed with 1.4.1 can fail now.** The package format does not change.
 
 ## 1.4.1 · 2026-12-27 · the source is what is deployed

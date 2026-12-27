@@ -35,7 +35,7 @@ from urllib.parse import unquote
 
 sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from safe_print import say as decir
+from safe_print import say
 
 args = sys.argv[1:]
 fuente = None
@@ -72,6 +72,14 @@ ESTADOS = {"verified", "inferred", "unconfirmed", "proposed"}
 SECCIONES = [("Purpose and scope", "Propósito y alcance"), ("Summary", "Resumen"), ("Inventory", "Inventario"),
              ("Relations and flows", "Relaciones y flujos"), ("Diagrams", "Diagramas"),
              ("Gaps and unconfirmed", "Brechas y por confirmar"), ("Risks", "Riesgos")]
+# A message may quote a link or an anchor: the user part of an address and the tokens of its query are not printed.
+def oculta(texto):
+    texto = re.sub(r"://[^/\s]*@", "://***@", texto)
+    return re.sub(r"(?i)([?&](?:sig|private_token|access_token|token|api_key|apikey)=)[^&\s)»\"'`]+", r"\1***", texto)
+
+def decir(mensaje):
+    say(oculta(str(mensaje)))
+
 fallos = []
 
 def fail(regla, msg):
@@ -135,8 +143,21 @@ def es_comando(texto):
     return fecha <= datetime.date.today() + datetime.timedelta(days=1)
 
 SECRETO = re.compile(r"(?i)(password|passwd|secret|token)\s*[:=]\s*[^\s`]{6,}|postgres://[^ ]*:[^ ]*@")
-# a user or token written inside an address: any user in http(s), user:password in another scheme (ssh://git@host is not one)
-URL_CON_CLAVE = re.compile(r"(?i)https?://[^/\s`\"'@?#<>|]+@|://[^/\s`\"'@?#<>|:]*:[^/\s`\"'@?#<>|]+@")
+# A user or token written inside an address: any user in http(s), user:password in another scheme (ssh://git@host is
+# not one), or a token in the query. A placeholder (${VAR}, $VAR, {name}, %VAR%, ***) is not a credential.
+USUARIO_URL = re.compile(r"://([^/\s`\"'@<>|\\]+)@")
+CONSULTA_URL = re.compile(r"(?i)[?&](?:sig|private_token|access_token|token|api_key|apikey)=([^&\s`\"'<>|\\]{6,})")
+MARCADOR = re.compile(r"\$\{[^}]*\}|\$[A-Z_][A-Z0-9_]*|\{[^}]*\}|%\w+%|\*+")
+
+def direccion_con_clave(texto):
+    for m in USUARIO_URL.finditer(texto):
+        usuario, dos_puntos, clave = m.group(1).partition(":")
+        if re.search(r"[?#]", usuario): continue  # the «@» is in a query or a fragment, not before a host
+        if dos_puntos:
+            if not re.match(r"\d+[?#]", clave) and not MARCADOR.fullmatch(clave): return True  # «host:8080?x=a@b»
+        elif texto[max(0, m.start() - 5):m.start()].lower().endswith(("http", "https")) and not MARCADOR.fullmatch(usuario):
+            return True
+    return any(not MARCADOR.fullmatch(m.group(1)) for m in CONSULTA_URL.finditer(texto))
 
 def existe(ruta):
     try:
@@ -154,9 +175,16 @@ for f in [readme, *capas_md.values()]:
     # the ficha's «Repositorio» / «Repository» field may give the local path (a system without remote has no other locator)
     sin_repo = "\n".join(l for l in t.splitlines() if not l.startswith(("| Repositorio", "| Repository")))
     if re.search(r"(?:~/|/Users/|/home/)", sin_repo): fail("P05", f"{f.name}: path outside the repository")
-    if SECRETO.search(t) or URL_CON_CLAVE.search(t): fail("P05", f"{f.name}: possible credential")
-if URL_CON_CLAVE.search(json.dumps(inv, ensure_ascii=False)):  # any field: the inventory is delivered whole
-    fail("P05", f"{inv_path.name}: possible credential in an address")
+    if SECRETO.search(t) or direccion_con_clave(t): fail("P05", f"{f.name}: possible credential")
+# the inventory is delivered whole: both names, as written (a repeated key is dropped on reading) and decoded («\\/»)
+for f in (d / "inventory.json", d / "inventario.json"):
+    if not existe(f): continue
+    crudo = f.read_text()
+    try:
+        leido = json.dumps(json.loads(crudo), ensure_ascii=False)
+    except ValueError:
+        leido = ""
+    if direccion_con_clave(crudo) or direccion_con_clave(leido): fail("P05", f"{f.name}: possible credential in an address")
 # commands are where a password gets pasted; anchors quote code, so the other entries are not searched. The value is not printed.
 for x in inv["elements"] + inv["relations"]:
     evidencia = x.get("evidence")
