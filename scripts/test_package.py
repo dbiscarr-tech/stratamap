@@ -444,6 +444,15 @@ with tempfile.TemporaryDirectory() as tmp:
             (copia / "v.md").write_text(texto, encoding="utf-8")
             r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
             caso(f"chk.mjs falla con una nota al pie en una lista: {nombre}", r.returncode == 1 and "dentro de una lista" in r.stdout, r.stdout + r.stderr[-300:])
+        for nombre, texto in (("dos puntos", "::: mermaid\nBAD((\n:::\n"), ("una etiqueta pre", '<pre class="mermaid">\nBAD((\n</pre>\n'),
+                              ("una etiqueta div", "> <div class='x mermaid'>\n> BAD((\n"),
+                              ("una referencia sin punto y coma", '<pre class="&#109ermaid">\nBAD((\n</pre>\n')):
+            (copia / "v.md").write_text(bueno + "\n" + texto, encoding="utf-8")
+            r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
+            caso(f"chk.mjs falla con un diagrama sin valla: {nombre}", r.returncode == 1 and "no se analiza" in r.stdout, r.stdout + r.stderr[-300:])
+        (copia / "v.md").write_text("```{ .mermaid }\nb\n```\n\nsee `<pre class=\"mermaid\">` and ::: mermaid\n\n<pre class=\"mermaid-x\">\n\n<pre class=\"&#38;#109;ermaid\">\n", encoding="utf-8")
+        r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
+        caso("chk.mjs analiza «{ .mermaid }» y no confunde una mención", r.returncode == 0 and "Mermaid 1 con error 0" in r.stdout, r.stdout + r.stderr[-300:])
         (copia / "v.md").write_text("- x[^1]\n- y\n\n[^1]: nota\n\n" + bueno, encoding="utf-8")
         r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
         caso("chk.mjs acepta una nota al pie fuera de la lista", r.returncode == 0, r.stdout + r.stderr[-300:])
@@ -592,6 +601,106 @@ with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["git", "-C", str(g), *orden], check=True)
     r = subprocess.run(["bash", str(RAIZ / "ci/pre-commit.sh")], cwd=g, capture_output=True, text=True)
     caso("el gancho corre con un nombre con tilde", r.returncode == 1 and "does not pass verification" in r.stderr, r.stdout + r.stderr)
+
+    # the hook checks what is staged, whatever the working folder holds
+    g = tmp / "gancho-indice"; (g / "docs/architecture-layers").mkdir(parents=True)
+    (g / "tools/stratamap/scripts").mkdir(parents=True); (g / "tools/stratamap/ci").mkdir()
+    shutil.copy(RAIZ / "ci/check-package.sh", g / "tools/stratamap/ci")
+    (g / "tools/stratamap/scripts/verify_package.py").write_text(
+        "import pathlib, sys\nsys.exit(any('bad' in f.read_text() for f in (pathlib.Path(sys.argv[1], 'a.md'), pathlib.Path(sys.argv[3], 'app.py'))))\n")
+    (g / "tools/stratamap/scripts/verify_outputs.py").write_text("")
+    doc = g / "docs/architecture-layers/a.md"
+    subprocess.run(["git", "-C", str(g), "init", "-q"], check=True)
+    (g / "app.py").write_text("good"); subprocess.run(["git", "-C", str(g), "add", "app.py"], check=True)
+    for preparado, en_disco, codigo in (("good", "bad", 0), ("bad", "good", 1)):
+        doc.write_text(preparado); subprocess.run(["git", "-C", str(g), "add", "docs"], check=True); doc.write_text(en_disco)
+        r = subprocess.run(["bash", str(RAIZ / "ci/pre-commit.sh")], cwd=g, capture_output=True, text=True)
+        caso(f"el gancho revisa lo preparado ({preparado}) y no la carpeta ({en_disco})", r.returncode == codigo, r.stdout + r.stderr)
+    # the cited sources come from the index too
+    doc.write_text("good"); fuente = g / "app.py"
+    for preparado, en_disco, codigo in (("good", "bad", 0), ("bad", "good", 1)):
+        fuente.write_text(preparado); subprocess.run(["git", "-C", str(g), "add", "docs", "app.py"], check=True); fuente.write_text(en_disco)
+        r = subprocess.run(["bash", str(RAIZ / "ci/pre-commit.sh")], cwd=g, capture_output=True, text=True)
+        caso(f"el gancho lee la fuente preparada ({preparado}) y no la de la carpeta ({en_disco})", r.returncode == codigo, r.stdout + r.stderr)
+
+    # what is committed is checked even if git leaves it out of the working folder
+    (g / "tools/stratamap/scripts/verify_package.py").write_text("")
+    (g / "tools/stratamap/scripts/verify_outputs.py").write_text(
+        "import pathlib, sys\nsys.exit('bad' in pathlib.Path(sys.argv[1], 'a.md').read_text())\n")
+    doc.write_text("bad"); subprocess.run(["git", "-C", str(g), "add", "docs"], check=True)
+    subprocess.run(["git", "-C", str(g), "update-index", "--skip-worktree", "docs/architecture-layers/a.md"], check=True); doc.unlink()
+    r = subprocess.run(["bash", str(RAIZ / "ci/pre-commit.sh")], cwd=g, capture_output=True, text=True)
+    caso("el gancho revisa lo marcado skip-worktree", r.returncode == 1 and "outputs do not pass" in r.stderr, r.stdout + r.stderr)
+    subprocess.run(["git", "-C", str(g), "update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},docs/architecture-layers/sub"], check=True)
+    r = subprocess.run(["bash", str(RAIZ / "ci/pre-commit.sh")], cwd=g, capture_output=True, text=True)
+    caso("el gancho FALLA con un submódulo en el paquete", r.returncode == 1 and "holds a submodule" in r.stderr, r.stdout + r.stderr)
+
+    for nombre, datos in (("UTF-16", "```mermaid\nb\n```\n".encode("utf-16")), ("UTF-16 sin BOM", "x\n".encode("utf-16-le")), ("Latin-1", "á\n".encode("latin-1"))):
+        d = tmp / f"md {nombre}"; d.mkdir(); (d / "a.md").write_bytes(datos); (d / "a.svg").write_text(f"<svg {NS}/>")
+        r = correr(PY + [ver, str(d)])
+        caso(f"un .md en {nombre} FALLA", r.returncode == 1 and "is not UTF-8" in r.stdout, r.stdout + r.stderr)
+        (d / "a.svg").unlink(); r = correr(PY + [ver, str(d), "--no-mermaid"])
+        caso(f"un .md en {nombre} solo: no dice además que hay Mermaid", r.returncode == 1 and "only Mermaid" not in r.stdout, r.stdout + r.stderr)
+
+    def repo_gancho(nombre):
+        g = tmp / nombre; (g / "docs/architecture-layers").mkdir(parents=True); (g / "tools/stratamap/scripts").mkdir(parents=True)
+        (g / "tools/stratamap/ci").mkdir(); shutil.copy(RAIZ / "ci/check-package.sh", g / "tools/stratamap/ci")
+        (g / "tools/stratamap/scripts/verify_package.py").write_text("")
+        (g / "tools/stratamap/scripts/verify_outputs.py").write_text(
+            "import pathlib, sys\nsys.exit(any('bad' in f.read_text() for f in pathlib.Path(sys.argv[1]).glob('*.md')))\n")
+        subprocess.run(["git", "-C", str(g), "init", "-q"], check=True)
+        return g
+    def en(g, *orden):
+        subprocess.run(["git", "-C", str(g), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *orden], check=True, capture_output=True)
+    def gancho(g):
+        return subprocess.run(["bash", str(RAIZ / "ci/pre-commit.sh")], cwd=g, capture_output=True, text=True)
+
+    g = repo_gancho("gancho-ignore")
+    (g / ".gitmodules").write_text('[submodule "s"]\n path = docs/architecture-layers/sub\n url = ./s\n ignore = all\n')
+    en(g, "add", ".gitmodules"); en(g, "update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},docs/architecture-layers/sub")
+    r = gancho(g)
+    caso("el gancho ve un submódulo con ignore = all", r.returncode == 1 and "holds a submodule" in r.stderr, r.stdout + r.stderr)
+
+    g = repo_gancho("gancho-disperso"); (g / "docs/architecture-layers/a.md").write_text("good"); (g / "base").mkdir(); (g / "base/x").write_text("x")
+    en(g, "add", "docs", "base"); en(g, "commit", "-qm", "x")
+    (g / "docs/architecture-layers/a.md").write_text("bad"); en(g, "add", "docs")
+    en(g, "sparse-checkout", "set", "--cone", "--sparse-index", "base", "tools")
+    r = gancho(g)
+    caso("el gancho ve un cambio preparado con índice disperso", r.returncode == 1 and "outputs do not pass" in r.stderr, r.stdout + r.stderr)
+
+    g = repo_gancho("gancho-codificacion"); (g / "docs/architecture-layers/a.md").write_text("good")
+    (g / ".gitattributes").write_text("*.md working-tree-encoding=UTF-7\n"); en(g, "add", "docs", ".gitattributes")
+    r = gancho(g)
+    caso("el gancho FALLA con working-tree-encoding", r.returncode == 1 and "working-tree-encoding" in r.stderr, r.stdout + r.stderr)
+    (g / ".gitattributes").write_text("")  # the staged attributes still count
+    r = gancho(g)
+    caso("el gancho lee también los atributos preparados", r.returncode == 1 and "working-tree-encoding" in r.stderr, r.stdout + r.stderr)
+    (g / ".gitattributes").write_text("*.md working-tree-encoding=UTF-7\n")
+    r = subprocess.run(["bash", str(RAIZ / "ci/check-package.sh"), "outputs"], cwd=g, capture_output=True, text=True,
+                       env={**os.environ, "TOOLS": str(g / "tools/stratamap/scripts")})
+    caso("check-package FALLA con working-tree-encoding", r.returncode == 1 and "working-tree-encoding" in r.stderr, r.stdout + r.stderr)
+
+    if hasattr(sys, "get_int_max_str_digits"):
+        for n, texto in enumerate((f'<pre class="&#{"9" * 5000};">\n', f"```&#{'0' * 5000}109;ermaid\n")):
+            d = tmp / f"referencia-larga{n}"; d.mkdir(); (d / "a.md").write_text(texto); (d / "a.svg").write_text(f"<svg {NS}/>")
+            r = correr(PY + [ver, str(d)])
+            caso(f"una referencia de miles de dígitos FALLA nombrando el archivo ({n})",
+                 r.returncode == 1 and "a.md has a character reference too long" in r.stdout and "Traceback" not in r.stderr, r.stdout + r.stderr[-300:])
+
+    d = tmp / "con-html"; d.mkdir(); (d / "a.svg").write_text(f"<svg {NS}/>")
+    for nombre in ("a.html", "b.XHTML", "c.htm"):
+        (d / nombre).write_text("<p>x</p>")
+    r = correr(PY + [ver, str(d)])
+    caso("un HTML en la documentación FALLA", r.returncode == 1 and r.stdout.count("is an HTML page") == 3, r.stdout)
+    d = tmp / "css-largo"; d.mkdir(); (d / "a.svg").write_text(f"<svg {NS}><style>{'url(#a)' * 150000}</style></svg>")
+    r = subprocess.run(PY + [ver, str(d)], capture_output=True, text=True, timeout=15)
+    caso("V01 revisa miles de url( sin demorarse", r.returncode == 0, r.stdout + r.stderr)
+    for n, texto in enumerate(("::: mermaid\nb\n:::\n", "- :::mermaid\n  b\n  :::\n", '<pre class="mermaid">\nb\n</pre>\n',
+                               "<div id=x class='a mermaid'>\nb\n</div>\n", "<pre class=mermaid>b</pre>\n",
+                               "```{ .mermaid }\nb\n```\n", "```&#xfeff;mermaid\nb\n```\n")):
+        d = tmp / f"sintaxis{n}"; d.mkdir(); (d / "a.md").write_text(texto, encoding="utf-8")
+        r = correr(PY + [ver, str(d), "--no-mermaid"])
+        caso(f"verify_outputs reconoce «{texto.splitlines()[0]}»", r.returncode == 1 and "has only Mermaid" in r.stdout, r.stdout + r.stderr)
 
     # the Spanish options keep working until 2.0: installed pipelines use them
     es = RAIZ / "desarrollo/fixtures/demo-biblioteca-es"; vacia = tmp / "sin-fuente"; vacia.mkdir()
