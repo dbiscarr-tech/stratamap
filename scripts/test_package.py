@@ -460,6 +460,14 @@ with tempfile.TemporaryDirectory() as tmp:
         r = subprocess.run(PY + [str(RAIZ / "scripts/doctor.py")], capture_output=True, text=True,
                            env={**os.environ, "PATH": f"{caja}{os.pathsep}{os.environ['PATH']}"})
         caso(f"doctor: un Node {nombre}", ("cannot load the Mermaid check" in r.stdout) == avisa, r.stdout + r.stderr)
+    # every script must compile with this Python: a syntax error in one that no case runs to its end goes unnoticed
+    rotos = []
+    for f in sorted([*(RAIZ / "scripts").glob("*.py"), *(RAIZ / "desarrollo").glob("*.py")]):
+        try:
+            compile(f.read_bytes(), str(f), "exec")
+        except SyntaxError as error:
+            rotos.append(f"{f.name}:{error.lineno} {error.msg}")
+    caso("todos los scripts compilan con este Python", not rotos, "; ".join(rotos))
     vacia = tmp / "vacia"; vacia.mkdir()
     mencion = tmp / "mencion"; mencion.mkdir()
     (mencion / "a.md").write_text("Los diagramas usan ```mermaid``` en el texto.\n")
