@@ -606,14 +606,21 @@ with tempfile.TemporaryDirectory() as tmp:
     (g / "tools/stratamap/scripts").mkdir(parents=True); (g / "tools/stratamap/ci").mkdir()
     shutil.copy(RAIZ / "ci/check-package.sh", g / "tools/stratamap/ci")
     (g / "tools/stratamap/scripts/verify_package.py").write_text(
-        "import pathlib, sys\nsys.exit('bad' in pathlib.Path(sys.argv[1], 'a.md').read_text())\n")
+        "import pathlib, sys\nsys.exit(any('bad' in f.read_text() for f in (pathlib.Path(sys.argv[1], 'a.md'), pathlib.Path(sys.argv[3], 'app.py'))))\n")
     (g / "tools/stratamap/scripts/verify_outputs.py").write_text("")
     doc = g / "docs/architecture-layers/a.md"
     subprocess.run(["git", "-C", str(g), "init", "-q"], check=True)
+    (g / "app.py").write_text("good"); subprocess.run(["git", "-C", str(g), "add", "app.py"], check=True)
     for preparado, en_disco, codigo in (("good", "bad", 0), ("bad", "good", 1)):
         doc.write_text(preparado); subprocess.run(["git", "-C", str(g), "add", "docs"], check=True); doc.write_text(en_disco)
         r = subprocess.run(["bash", str(RAIZ / "ci/pre-commit.sh")], cwd=g, capture_output=True, text=True)
         caso(f"el gancho revisa lo preparado ({preparado}) y no la carpeta ({en_disco})", r.returncode == codigo, r.stdout + r.stderr)
+    # the cited sources come from the index too
+    doc.write_text("good"); fuente = g / "app.py"
+    for preparado, en_disco, codigo in (("good", "bad", 0), ("bad", "good", 1)):
+        fuente.write_text(preparado); subprocess.run(["git", "-C", str(g), "add", "docs", "app.py"], check=True); fuente.write_text(en_disco)
+        r = subprocess.run(["bash", str(RAIZ / "ci/pre-commit.sh")], cwd=g, capture_output=True, text=True)
+        caso(f"el gancho lee la fuente preparada ({preparado}) y no la de la carpeta ({en_disco})", r.returncode == codigo, r.stdout + r.stderr)
 
     d = tmp / "con-html"; d.mkdir(); (d / "a.svg").write_text(f"<svg {NS}/>")
     for nombre in ("a.html", "b.XHTML", "c.htm"):
