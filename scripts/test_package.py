@@ -471,12 +471,38 @@ with tempfile.TemporaryDirectory() as tmp:
     flujo = RAIZ / ".github/workflows/ci.yml"  # only in the repository, not in an installed copy
     if flujo.is_file():  # the secret scan keeps its pinned binary, the whole history and its exact command
         yml = flujo.read_text(encoding="utf-8")
-        anclas = ("          fetch-depth: 0",
-                  "          BETTERLEAKS_VERSION: 2.0.3\n          BETTERLEAKS_SHA256: 08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac\n",
-                  '          echo "${BETTERLEAKS_SHA256}  $RUNNER_TEMP/$file" | sha256sum -c -\n',
-                  "          args=(git . --redact --no-banner --no-color --no-allow-signatures --include=merges,commit-messages)\n",
-                  '          if [[ -f .betterleaksignore ]]; then args+=(--ignore-file .betterleaksignore); fi\n          "$RUNNER_TEMP/betterleaks" "${args[@]}"\n')
-        caso("el CI escanea secretos en todo el historial con el comando fijado", all(a in yml for a in anclas), str([a for a in anclas if a not in yml]))
+        # whole blocks, not fragments: an `if`, a `continue-on-error`, another variable or argument must not slip in
+        cabeza = (
+            '  check:\n'
+            '    runs-on: ubuntu-latest\n'
+            '    timeout-minutes: 10\n'
+            '    steps:\n'
+            '      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n'
+            '        with:\n'
+            '          persist-credentials: false\n'
+            '          fetch-depth: 0  # the secret scan reads the whole history\n'
+        )
+        paso = (
+            '      - name: Secrets in the git history\n'
+            '        if: ${{ !cancelled() }}\n'
+            '        env:\n'
+            '          BETTERLEAKS_VERSION: 2.0.3\n'
+            '          BETTERLEAKS_SHA256: 08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac\n'
+            '        run: |\n'
+            '          file="betterleaks_${BETTERLEAKS_VERSION}_linux_x64.tar.gz"\n'
+            '          curl -sSfL --retry 3 -o "$RUNNER_TEMP/$file" "https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}/$file"\n'
+            '          echo "${BETTERLEAKS_SHA256}  $RUNNER_TEMP/$file" | sha256sum -c -\n'
+            '          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" betterleaks\n'
+            '          args=(git . --redact --no-banner --no-color --no-allow-signatures --include=merges,commit-messages)\n'
+            '          # An exception is a value fingerprint the owner approved.\n'
+            '          if [[ -f .betterleaksignore ]]; then args+=(--ignore-file .betterleaksignore); fi\n'
+            '          "$RUNNER_TEMP/betterleaks" "${args[@]}"\n'
+        )
+        job = yml.partition("\n  check:\n")[2].partition("\n  python-minimo:\n")[0]
+        caso("el CI escanea secretos en todo el historial con el paso fijado",
+             ("  check:\n" + job).startswith(cabeza) and job.rstrip("\n").endswith(paso.rstrip("\n"))
+             and "on:\n  pull_request:\n  push:\n    branches: [main]\n" in yml and "BETTERLEAKS_CONFIG" not in yml,
+             "the check job or its secret scan step changed: update this test only with the owner's approval")
     vacia = tmp / "vacia"; vacia.mkdir()
     mencion = tmp / "mencion"; mencion.mkdir()
     (mencion / "a.md").write_text("Los diagramas usan ```mermaid``` en el texto.\n")
