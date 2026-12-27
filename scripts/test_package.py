@@ -1017,6 +1017,19 @@ if "export" in a:
         caso(f"drawio: el exportador rechaza un enlace en {nombre}", r.returncode != 0 and "symbolic link" in r.stderr
              and (fuera / "victima").read_text() == "intacto\n" and sorted(x.name for x in fuera.iterdir()) == ["real.drawio", "victima"],
              r.stdout + r.stderr)
+    c = tmp / "dibujo-carpeta"; c.mkdir(); shutil.copy(dd / "es.drawio", fuera / "d.drawio"); os.symlink(fuera, c / "enlazada")
+    r = correr(PY + [exportador, str(c / "enlazada/d.drawio")], env=env_falso)
+    caso("drawio: el exportador rechaza una carpeta enlazada", r.returncode != 0 and "symbolic link" in r.stderr
+         and not (fuera / "d.svg").exists() and not (fuera / "d.png").exists(), r.stdout + r.stderr)
+    # the links right under the root belong to the system; simulated, because no test can create one there
+    for nombre, enlace, ruta, permitido in (("una carpeta justo bajo la raíz", "/s", "/s/x.drawio", True),
+                                            ("una carpeta más abajo", "/a/s", "/a/s/x.drawio", False),
+                                            ("el archivo, aun justo bajo la raíz", "/s", "/s", False)):
+        r = correr(PY + ["-B", "-c", f"import sys; sys.path.insert(0, {str(RAIZ / 'scripts')!r})\n"
+                                     "from pathlib import Path\nimport drawio_from_json as d\n"
+                                     f"Path.is_symlink = lambda p: p == Path({enlace!r})\nd.refuse_links({ruta!r})"])
+        caso(f"drawio: enlace en {nombre}: {'se permite' if permitido else 'se rechaza'}",
+             r.returncode == 0 if permitido else "symbolic link" in r.stderr, r.stdout + r.stderr)
     c = tmp / "dibujo-limpio"; c.mkdir(); shutil.copy(dd / "es.drawio", c / "d.drawio")
     r = correr(PY + [exportador, str(c / "d.drawio")], env=env_falso)
     caso("drawio: sin enlaces el exportador escribe el SVG y el PNG", r.returncode == 0 and (c / "d.svg").exists() and (c / "d.png").exists(),
