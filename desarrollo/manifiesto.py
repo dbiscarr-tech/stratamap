@@ -8,7 +8,7 @@ import hashlib, json, subprocess, sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-FUERA = {".git", ".github", ".gitignore", ".instalado", "node_modules", "__pycache__", "MANIFEST.json", ".DS_Store"}
+FUERA = {".git", ".github", ".gitignore", ".betterleaksignore", ".instalado", "node_modules", "__pycache__", "MANIFEST.json", ".DS_Store"}
 FUERA_RAIZ = {"desarrollo", "dist"}  # only at the top level
 
 
