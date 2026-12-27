@@ -169,6 +169,20 @@ with tempfile.TemporaryDirectory() as tmp:
         caso(f"P12: elemento {nombre} {'FALLA' if falla else 'pasa'}",
              ("FAIL P12" in r.stdout) == falla and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
 
+    for nombre, nivel, por_id in (("contenedor", "containers", False), ("componente", "components", False),
+                                  ("por-id", "containers", True)):
+        p = tmp / ("p12-anidado-" + nombre); shutil.copytree(base_es, p); (p / "workspace.json").unlink()
+        inv = json.loads((p / "inventario.json").read_text())
+        e = inv["elementos"][0]; e["estado"] = "por confirmar"
+        (p / "inventario.json").write_text(json.dumps(inv, ensure_ascii=False))
+        hijo = {"id": "3", "name": "Otro nombre" if por_id else e["nombre"], "tags": "Element",
+                "properties": {"stratamap.id": e["id"]} if por_id else {}}
+        padre = {"id": "2", "name": "Contenedor sin inventario", "components": [hijo]} if nivel == "components" else hijo
+        (p / "workspace.json").write_text(json.dumps({"model": {"softwareSystems": [
+            {"id": "1", "name": "Sistema sin inventario", "containers": [padre]}]}}, ensure_ascii=False))
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P12: elemento anidado ({nombre}) sin marca FALLA", "FAIL P12" in r.stdout and "the element" in r.stdout, r.stdout[-300:])
+
     formas = tmp / "v03"; formas.mkdir()
     ns = 'xmlns="http://www.w3.org/2000/svg"'
     for n_, attrs in (("estilo", 'style="width:3000px;height:1000px;"'), ("atributos", 'width="900px" height="100px"'),

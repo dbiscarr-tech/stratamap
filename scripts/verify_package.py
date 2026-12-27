@@ -478,7 +478,7 @@ def marca_mal(estados, puestas, heredada=False):
 
 modelos = sorted(d.rglob("workspace.json"))  # wherever it is kept, as the export step does
 if not modelos and any(d.rglob("workspace.dsl")):
-    decir("WARN P12 there is a workspace.dsl and no exported workspace.json: arrow states were not checked")
+    decir("WARN P12 there is a workspace.dsl and no exported workspace.json: element and arrow states were not checked")
 for w in modelos:
     try:
         elementos, flechas = leer_modelo(w)
