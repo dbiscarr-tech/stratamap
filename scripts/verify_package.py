@@ -363,7 +363,7 @@ en_seccion_5 = set()  # views (folder, name) that some section 5 links or shows
 # «Legend: …» or «Leyenda: …» as a line of its own, maybe in a list, a quote or with emphasis; its text may be on that
 # line or in a list right below (one blank line at most)
 LEYENDA = re.compile(r"^[ \t]*(?:[-*>][ \t]+)?[*_]*(?:Legend|Leyenda)[*_ \t]*:(?:[*_ \t]*[^*_ \t\n]|"
-                     r"[*_ \t]*\n(?:[ \t]*\n)?[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+\S)", re.M | re.I)
+                     r"[*_ \t]*\n(?:[ \t>]*\n)?[ \t]*(?:>[ \t]*)?(?:[-*+]|\d{1,9}[.)])[ \t]+\S)", re.M | re.I)
 for f in capas_md.values():
     completo = f.read_text()
     m = re.search(r"^## (?:\d+\. )?(?:Diagrams|Diagramas)[ \t]*$(.*?)(?=^## |\Z)", completo, re.M | re.S)
@@ -498,7 +498,7 @@ for w in modelos:
         if estados and marca_mal(estados, puestas):  # an element that is not in the inventory is left alone
             fail("P12", f"{w.parent.name}/{w.name}: the element {nombre} does not show the state of the inventory ({', '.join(sorted(map(str, estados)))})")
     if dudosos:
-        decir(f"WARN P12 {len(dudosos)} name(s) shared by inventory elements with different states, so a missing tag may pass; "
+        decir(f"WARN P12 {len(dudosos)} name(s) shared by inventory elements with different states, so their tags may not be checked in full; "
               f"give each diagram element its «stratamap.id»: {'; '.join(sorted(dudosos))}")
     sin_par = []
     for (a, cadena_a), (b, cadena_b), puestas in flechas:

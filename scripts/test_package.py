@@ -149,6 +149,8 @@ with tempfile.TemporaryDirectory() as tmp:
             ("dos-con-una", img + "\n\n" + otra + "\n\nLegend: blue.", 1),
             ("con-lista", img + "\n\n**Legend:**\n- blue: own", 0),
             ("con-lista-separada", img + "\n\nLeyenda:\n\n1. azul: propio", 0),
+            ("cita-con-lista", img + "\n\n> Legend:\n> - blue: own", 0),
+            ("cita-con-lista-separada", img + "\n\n> **Legend:**\n>\n> - blue", 0),
             ("lista-lejana", img + "\n\nLegend:\n\n\n- blue", 1),
             ("dos-con-dos", img + "\n\nLegend: a.\n\n" + otra + "\n\nLegend: b.", 0)):
         archivos = ("v.svg", "v.drawio") + (("w.svg", "w.drawio") if "w.svg" in seccion else ())

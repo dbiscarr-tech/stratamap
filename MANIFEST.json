@@ -1,7 +1,7 @@
 {
  "version": "1.6.0",
  "archivos": {
-  "CHANGELOG.md": "cce1b06f2f6c3b1e9c6be8982ce93ea9cc26d460702795df385255ec04e3f50a",
+  "CHANGELOG.md": "3dc239053305aaac20ce9d459b2a624cfd6b7656be713ac5a1b0532b360791f4",
   "CONTRIBUTING.md": "8e6830cf21549f0a02661e411ae8a087c6681fd0c65bba34ae36ce7d4aba5f11",
   "LICENSE": "a20c633dc18f8c71166ae1138515ebe4a90bce76c03e0af466ec6c6146a8b3c9",
   "README.md": "a5f0ca758713589393e4612e0264962948fe1d376ba882e32c03f643d400a27b",
@@ -81,10 +81,10 @@
   "scripts/plantillas/estilos-structurizr.dsl": "ef9ae39b567394cee546ab30449dbbedbb7e5c50d80edab33cf3ddf74c85abdb",
   "scripts/prueba_paquete.py": "f6467881fcc15e00e769356ae5545c192679dc3f95509d658d256951bd205274",
   "scripts/safe_print.py": "441e731041864bb5abd14b9e31ae67f17fffa098e611b354f9a2686f8c10dda0",
-  "scripts/test_package.py": "568a5621d2ad7fdc2a032f0ed61bd0c2c2d6d75cb2403290b989392dfa38ccee",
+  "scripts/test_package.py": "3e4a52752eae669d0e95ace32e0b8b7cc402661691d74fc554aaaa5740614e70",
   "scripts/verificar_paquete.py": "5be380a8569937945a06e6d357d17729ca0c00ac0ef4d26674c14e888cab5e6e",
   "scripts/verificar_salidas.py": "3037b37610dc009fd1e432e3126728f2ace8b1a29079b05ae634c9a61c727668",
   "scripts/verify_outputs.py": "5e8bbbb1697605f841a7cd7bf94f833377aba2f440fb2c473de7519adb45b592",
-  "scripts/verify_package.py": "073ec62c664be4f7d95d26f2a8940d5a7f3301c37e53fd77391ef3600ebede45"
+  "scripts/verify_package.py": "258e0f3e4e769f462b9532c90d2981b5105560bcb34bd113b24b88ae7214e02e"
  }
 }
