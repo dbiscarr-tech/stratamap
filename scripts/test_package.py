@@ -906,6 +906,32 @@ with tempfile.TemporaryDirectory() as tmp:
     caso("no pisa otra versión sin --force", r.returncode != 0)
     r = correr(["bash", str(RAIZ / "install.sh"), "--repo", str(repo), "--force"])
     caso("--force la reemplaza", r.returncode == 0, r.stderr[-200:])
+    for gancho, avisa in (("#!/bin/sh\n# old stratamap hook\n", True), ((RAIZ / "ci/pre-commit.sh").read_text(), False), ("#!/bin/sh\nexit 0\n", False)):
+        g = tmp / f"repo-gancho{len(gancho)}"; g.mkdir(); subprocess.run(["git", "-C", str(g), "init", "-q"], check=True)
+        h = g / ".git/hooks/pre-commit"; h.parent.mkdir(exist_ok=True); h.write_text(gancho)
+        r = correr(["bash", str(RAIZ / "install.sh"), "--repo", str(g)])
+        caso(f"el instalador {'avisa de' if avisa else 'no avisa por'} un gancho {gancho.splitlines()[1][:30]}",
+             r.returncode == 0 and ("is not the hook of this version" in r.stderr) == avisa and h.read_text() == gancho, r.stderr[-300:])
+    def instalar_con(nombre, preparar):
+        g = tmp / nombre; g.mkdir(); subprocess.run(["git", "-C", str(g), "init", "-q"], check=True)
+        (g / ".git/hooks").mkdir(exist_ok=True); preparar(g)
+        return correr(["bash", str(RAIZ / "install.sh"), "--repo", str(g)])
+    viejo = "#!/bin/sh\n# documentar-heredado\n"
+    r = instalar_con("gancho-antiguo", lambda g: (g / ".git/hooks/pre-commit").write_text(viejo))
+    caso("el instalador avisa de un gancho con el nombre antiguo", "is not the hook of this version" in r.stderr and "symbolic link" not in r.stderr, r.stderr[-300:])
+    r = instalar_con("gancho-enlazado", lambda g: ((g / "h").write_text(viejo), os.symlink(g / "h", g / ".git/hooks/pre-commit")))
+    caso("el instalador dice que el gancho es un enlace", r.returncode == 0 and "that hook is a symbolic link" in r.stderr, r.stderr[-300:])
+    def hostil(g):
+        h = g / "h\x1b[2J\nDone"; h.mkdir(); (h / "pre-commit").write_text(viejo)
+        subprocess.run(["git", "-C", str(g), "config", "core.hooksPath", h.name], check=True)
+    r = instalar_con("gancho-hostil", hostil)
+    caso("el aviso no deja que la ruta escriba en la terminal",
+         "is not the hook of this version" in r.stderr and "\x1b" not in r.stderr and "\nDone" not in r.stderr, repr(r.stderr[-300:]))
+    r = instalar_con("gancho-sin-git", lambda g: (g / ".git/config").write_text("[core\n"))
+    caso("el instalador avisa si git no puede decir dónde están los ganchos", r.returncode == 0 and "git could not say where the hooks" in r.stderr, r.stderr[-300:])
+    g = tmp / "sin-repositorio"; g.mkdir()
+    r = correr(["bash", str(RAIZ / "install.sh"), "--repo", str(g)])
+    caso("el instalador no avisa de ganchos fuera de un repositorio", r.returncode == 0 and "hook" not in r.stderr, r.stderr[-300:])
     copia = repo / "tools/stratamap"
     r = correr(PY + [str(copia / "scripts/verify_package.py"), str(copia / "ejemplos/demo-library")], cwd=repo)
     caso("las herramientas instaladas en otra ruta funcionan", r.returncode == 0, r.stdout[-300:])

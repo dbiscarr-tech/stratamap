@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dbiscarr-tech/stratamap@<commit> # v1.2.0
+      - uses: dbiscarr-tech/stratamap@<commit> # <tag>
         with:
           checks: verify export outputs lint   # without export, an SVG that no longer matches its model passes
           mermaid: "true"                      # without it, broken Mermaid passes in a package that has SVG

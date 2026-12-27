@@ -20,7 +20,7 @@ steps:
   - script: bash tools/stratamap/ci/check-package.sh verify
     displayName: Verify the package (structure, IDs, states, evidence, tables)
 
-  - script: cd $(TOOLS)/mermaid-check && npm ci
+  - script: cd $(TOOLS)/mermaid-check && npm ci --ignore-scripts
     displayName: Install the Mermaid checker
 
   # Regenerates the diagrams and fails if the committed outputs differ: the SVG always matches the .dsl

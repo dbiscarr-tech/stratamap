@@ -65,6 +65,24 @@ fi
 if [ -n "$REPO" ] && [ -f "$REPO/tools/documentar-heredado/.instalado" ]; then
   echo "Warning: there is an installation under the old name in $REPO/tools/documentar-heredado. The adapters migrate on their own; that folder is not deleted: remove it when you confirm that everything works." >&2
 fi
+# a hook copied from an earlier version keeps running as it was: it is reported, never written
+if [ -n "$REPO" ] && [ -d "$REPO" ]; then
+  if GANCHO="$(git -C "$REPO" rev-parse --git-path hooks/pre-commit 2>/dev/null)"; then
+    case "$GANCHO" in /*) ;; *) GANCHO="$REPO/$GANCHO" ;; esac
+    # documentar-heredado is the name up to 0.2
+    if [ -f "$GANCHO" ] && grep -qE 'stratamap|documentar-heredado' "$GANCHO" && ! cmp -s "$ORIGEN/ci/pre-commit.sh" "$GANCHO"; then
+      # the repository chooses this path (core.hooksPath): escaped, so that it cannot write to the terminal
+      printf -v VISIBLE '%q' "$GANCHO"
+      echo "Warning: $VISIBLE is not the hook of this version, and the installer does not change it. If it is a copy of ci/pre-commit.sh, copy it again from $RAIZ/ci/pre-commit.sh." >&2
+      [ ! -L "$GANCHO" ] || echo "Warning: that hook is a symbolic link: copying over it writes to the file it points to. Look at it first." >&2
+    fi
+  else
+    case "$(LC_ALL=C git -C "$REPO" rev-parse --git-dir 2>&1)" in
+      *"not a git repository"*) ;;
+      *) echo "Warning: git could not say where the hooks of $REPO are: if you copied ci/pre-commit.sh there, copy it again." >&2 ;;
+    esac
+  fi
+fi
 if [ "$DRY" -eq 1 ]; then
   [ -z "$REPO" ] || [ -z "$AGENTE" ] || python3 -I "$ORIGEN/scripts/adapters.py" "$REPO" --agent "$AGENTE" --dry-run
   echo "(dry-run: nothing was copied)"; exit 0

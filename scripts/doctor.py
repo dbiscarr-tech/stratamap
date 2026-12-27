@@ -68,7 +68,7 @@ def requisitos():
         carga = subprocess.run(["node", "-p", "process.features.require_module"], capture_output=True, text=True).stdout.strip() == "true"
         if not carga:
             print("[WARN] this Node cannot load the Mermaid check: it needs 20.19 or later in 20.x, or 22.12 or later")
-        print(f"[{'OK  ' if nm and carga else 'WARN'}] Node present; mermaid-check {'installed' if nm else 'not installed or incomplete: run npm ci in scripts/mermaid-check/'}; tested with mermaid {PROBADAS['mermaid (npm)']}")
+        print(f"[{'OK  ' if nm and carga else 'WARN'}] Node present; mermaid-check {'installed' if nm else 'not installed or incomplete: run npm ci --ignore-scripts in scripts/mermaid-check/'}; tested with mermaid {PROBADAS['mermaid (npm)']}")
     else:
         print("[WARN] Node is not installed: Mermaid syntax will not be checked (V02)")
     return fallo

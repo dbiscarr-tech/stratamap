@@ -22,7 +22,7 @@ jobs:
         run: bash tools/stratamap/ci/check-package.sh verify
       - name: Verify the exported diagrams
         run: |
-          bash tools/stratamap/ci/check-package.sh outputs --no-mermaid   # Mermaid needs Node: drop the flag if the runner has it and run npm ci in $TOOLS/mermaid-check
+          bash tools/stratamap/ci/check-package.sh outputs --no-mermaid   # Mermaid needs Node: drop the flag if the runner has it and run npm ci --ignore-scripts in $TOOLS/mermaid-check
           bash tools/stratamap/ci/check-package.sh lint
       # Optional, needs Docker or Podman on the runner: re-export and require that the committed diagrams are up to date.
       # - run: bash tools/stratamap/ci/check-package.sh export
