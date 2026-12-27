@@ -22,6 +22,7 @@ language only decides the words a tool writes.
 | `system` | `sistema` |
 | `reviewed` | `revisado` |
 | `branch` | `rama` |
+| `default-branch` (model only) | `rama-por-defecto` |
 | `elements` | `elementos` |
 | `relations` | `relaciones` |
 | `evidence` | `evidencia` |
@@ -66,6 +67,8 @@ language only decides the words a tool writes.
 | `(N elements, M relations)` | `(N elementos, M relaciones)` |
 | Ficha field `Repository` | `Repositorio` |
 | Column `Runs on` | `Dónde corre` |
+| `Source: deployed … · default branch … · fixes neither merged nor deployed: … · shared databases: …` | `Fuente: desplegado … · rama por defecto … · correcciones sin integrar ni desplegar: … · bases de datos compartidas: …` |
+| `see findings document` | `ver el documento de hallazgos` |
 | Columns `Writes`, `Reads` (L4) | `Escribe`, `Lee` |
 | `No reader/writer matrix: <reason>` | `Sin matriz de lectores y escritores: <motivo>` |
 
