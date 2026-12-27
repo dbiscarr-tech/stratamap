@@ -91,35 +91,55 @@ with tempfile.TemporaryDirectory() as tmp:
             (p / "diagramas" / "workspace.json").write_text(json.dumps(modelo, ensure_ascii=False))
         return correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
     for nombre, seccion, archivos, falla in (
-            ("p11-mostrada", "![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg",), False),
-            ("p11-solo-enlace", "[imagen](diagramas/v.svg)", ("v.svg",), True),
-            ("p11-ruta-suelta", "Vista (`diagramas/v.svg`).", ("v.svg",), True),
-            ("p11-varias", "[svg](diagramas/v.svg), [png](diagramas/v.png)", ("v.svg", "v.png"), False),
-            ("p11-formato", "[fuente editable](diagramas/v.drawio)", ("v.drawio",), False),
-            ("p11-mermaid", "```mermaid\nflowchart LR\n```", (), False),
-            ("p11-clicable", "[![v](diagramas/v.svg)](diagramas/v.svg)", ("v.svg",), False),
-            ("p11-html", "<img src=\"diagramas/v.svg\" alt=v> [imagen](diagramas/v.svg)", ("v.svg",), False),
-            ("p11-ancla", "![v](diagramas/v.svg#x) [imagen](diagramas/v.svg#y)", ("v.svg",), False),
-            ("p11-referencia", "[imagen][r]\n\n[r]: diagramas/v.svg", ("v.svg",), True),
-            ("p11-con-espacio", "[imagen](<diagramas/a b.svg>)", ("a b.svg",), True),
-            ("p11-comentada", "<!-- ![v](diagramas/v.svg) --> [imagen](diagramas/v.svg)", ("v.svg",), True),
-            ("p11-como-codigo", "`![v](diagramas/v.svg)` [imagen](diagramas/v.svg)", ("v.svg",), True),
-            ("p11-comodin", "Los `*.svg` se generan. ![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg",), False),
-            ("p11-dos-modelos", "[imagen](diagramas/a/v.svg)", ("a/v.svg", "b/v.svg"), True),
-            ("p11-solo-carpeta", "Las vistas están en diagramas/puml/.", ("v.svg",), True),
-            ("p11-solo-fuente", "[fuente](diagramas/workspace.dsl)", ("v.svg", "workspace.dsl"), True),
-            ("p11-sin-enlace", "![v](diagramas/v.svg)", ("v.svg",), True),
-            ("p11-enlace-html", "<a href=\"diagramas/v.svg\"><img src=\"diagramas/v.svg\" alt=v></a>", ("v.svg",), False),
-            ("p11-sin-fuente-enlazada", "![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg", "v.drawio"), True),
-            ("p11-con-fuente", "![v](diagramas/v.svg) [imagen](diagramas/v.svg) [fuente](diagramas/v.drawio)", ("v.svg", "v.drawio"), False),
-            ("p11-huerfano", "![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg", "otro.svg"), True),
+            ("p11-mostrada", "![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg",), None),
+            ("p11-solo-enlace", "[imagen](diagramas/v.svg)", ("v.svg",), "linked but not shown"),
+            ("p11-ruta-suelta", "Vista (`diagramas/v.svg`).", ("v.svg",), "cited without a link"),
+            ("p11-varias", "[svg](diagramas/v.svg), [png](diagramas/v.png)", ("v.svg", "v.png"), None),
+            ("p11-formato", "[fuente editable](diagramas/v.drawio)", ("v.drawio",), None),
+            ("p11-mermaid", "```mermaid\nflowchart LR\n```", (), None),
+            ("p11-clicable", "[![v](diagramas/v.svg)](diagramas/v.svg)", ("v.svg",), None),
+            ("p11-html", "<img src=\"diagramas/v.svg\" alt=v> [imagen](diagramas/v.svg)", ("v.svg",), None),
+            ("p11-ancla", "![v](diagramas/v.svg#x) [imagen](diagramas/v.svg#y)", ("v.svg",), None),
+            ("p11-referencia", "[imagen][r]\n\n[r]: diagramas/v.svg", ("v.svg",), "linked but not shown"),
+            ("p11-con-espacio", "[imagen](<diagramas/a b.svg>)", ("a b.svg",), "linked but not shown"),
+            ("p11-comentada", "<!-- ![v](diagramas/v.svg) --> [imagen](diagramas/v.svg)", ("v.svg",), "linked but not shown"),
+            ("p11-como-codigo", "`![v](diagramas/v.svg)` [imagen](diagramas/v.svg)", ("v.svg",), "linked but not shown"),
+            ("p11-comodin", "Los `*.svg` se generan. ![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg",), None),
+            ("p11-dos-modelos", "[imagen](diagramas/a/v.svg)", ("a/v.svg", "b/v.svg"), "linked but not shown"),
+            ("p11-solo-carpeta", "Las vistas están en diagramas/puml/.", ("v.svg",), "names the diagrams and shows none"),
+            ("p11-solo-fuente", "[fuente](diagramas/workspace.dsl)", ("v.svg", "workspace.dsl"), "names the diagrams and shows none"),
+            ("p11-sin-enlace", "![v](diagramas/v.svg)", ("v.svg",), "shown without a link"),
+            ("p11-enlace-html", "<a href=\"diagramas/v.svg\"><img src=\"diagramas/v.svg\" alt=v></a>", ("v.svg",), None),
+            ("p11-sin-fuente-enlazada", "![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg", "v.drawio"), "no link to the source"),
+            ("p11-con-fuente", "![v](diagramas/v.svg) [imagen](diagramas/v.svg) [fuente](diagramas/v.drawio)", ("v.svg", "v.drawio"), None),
+            ("p11-huerfano", "![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg", "otro.svg"), "no section 5 links"),
             ("p11-export-structurizr", "![v](diagramas/puml/structurizr-v.svg) [imagen](diagramas/puml/structurizr-v.svg) [fuente](diagramas/workspace.dsl)",
-             ("puml/structurizr-v.svg", "puml/structurizr-v.puml", "workspace.dsl"), False),
-            ("p11-dsl-sin-enlazar", "![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg", "workspace.dsl"), True),
-            ("p11-referencia-abreviada", "![v](diagramas/v.svg) Ver [imagen].\n\n[imagen]: diagramas/v.svg", ("v.svg",), False),
-            ("p11-otra-capa", "El diagrama de contenedores (L2) muestra lo mismo.", (), False)):
+             ("puml/structurizr-v.svg", "puml/structurizr-v.puml", "workspace.dsl"), None),
+            ("p11-dsl-sin-enlazar", "![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg", "workspace.dsl"), "no link to the source"),
+            ("p11-referencia-abreviada", "![v](diagramas/v.svg) Ver [imagen].\n\n[imagen]: diagramas/v.svg", ("v.svg",), None),
+            ("p11-otra-capa", "El diagrama de contenedores (L2) muestra lo mismo.", (), None)):
+        if falla is None:  # a passing case needs a source, linked, for every image
+            for a in archivos:
+                fuente = str(Path(a).with_suffix(".drawio"))
+                if a.endswith((".svg", ".png")) and not any(x.endswith((".drawio", ".dsl")) for x in archivos):
+                    seccion += f"\n\n[fuente](diagramas/{fuente})"
+                    archivos = (*archivos, fuente)
+        if nombre == "p11-sin-enlace":
+            archivos, seccion = (*archivos, "v.drawio"), seccion + " [fuente](diagramas/v.drawio)"
         r = con_diagrama(nombre, seccion, archivos)
-        caso(f"P11: {nombre} {'FALLA' if falla else 'pasa'}", ("FAIL P11" in r.stdout) == falla and r.returncode == int(falla), r.stdout[-300:])
+        ok = ("FAIL P11" not in r.stdout and r.returncode == 0) if falla is None else \
+             (any("FAIL P11" in x and falla in x for x in r.stdout.splitlines()) and r.returncode == 1)
+        caso(f"P11: {nombre} {'pasa' if falla is None else 'FALLA'}", ok, r.stdout[-300:])
+    for nombre, seccion, archivos, falla in (
+            ("p11-sin-fuente", "![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg",), "no source file"),
+            ("p11-leyenda", "![v](diagramas/v.svg) [imagen](diagramas/v.svg) [fuente](diagramas/v.drawio)", ("v.svg", "v.drawio", "v-key.svg"), None)):
+        r = con_diagrama(nombre, seccion, archivos)
+        caso(f"P11: {nombre}", r.returncode == (0 if falla is None else 1) and (falla is None or falla in r.stdout), r.stdout[-300:])
+    for nombre, enlace in (("p11-nombre-largo", "%23%23vso" + "a" * 300 + ".svg"), ("p11-byte-nulo", "a%00b.svg")):
+        for k_, seccion in enumerate((f'<a href="{enlace}">x</a>', f"[x][q]\n\n[q]: {enlace}", f"[x]({enlace})")):
+            r = con_diagrama(f"{nombre}-{k_}", seccion, ())
+            caso(f"P11: {nombre} ({k_}) FALLA sin traceback", r.returncode == 1 and "Traceback" not in r.stderr and "##" not in r.stdout, r.stdout[-300:] + r.stderr[-300:])
+
     # P13: L4 has the reader/writer matrix or says why not
     for nombre, lib_, cuerpo, falla in (
             ("p13-ejemplo", "demo-library", None, False), ("p13-ejemplo-es", "demo-biblioteca", None, False),

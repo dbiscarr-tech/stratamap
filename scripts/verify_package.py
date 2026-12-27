@@ -18,7 +18,7 @@ citations); new code that nobody documented, or a change of behavior that keeps 
 P11 takes as diagrams the images in the package folder and in diagrams/: a diagram kept elsewhere, or with a source and
 no image, is not missed; any image there counts, a diagram or not; the source is a `.drawio`, `.mmd` or `.puml` with the
 name of the image or, without one, a `.dsl` in its folder (it is not checked that it draws that image), and an image
-with none only warns; any file with the same name and an image extension (a `.pdf` beside the `.svg`) counts as
+with none fails; images whose name ends in `-key` (a legend) are not asked for; any file with the same name and an image extension (a `.pdf` beside the `.svg`) counts as
 another version, so a link is enough.
 P13 asks for a table with a «Writes» and a «Reads» column, or for the line that says why there is none; it does not check
 that every store has a row, that the cells are right or that the reason is good.
@@ -136,13 +136,19 @@ def es_comando(texto):
 
 SECRETO = re.compile(r"(?i)(password|passwd|secret|token)\s*[:=]\s*[^\s`]{6,}|postgres://[^ ]*:[^ ]*@")
 
+def existe(ruta):
+    try:
+        return ruta.exists()
+    except (OSError, ValueError):  # a name too long or with a NUL byte
+        return False
+
 # P5: relative links resolve; no paths outside the repository; no credential patterns.
 for f in [readme, *capas_md.values()]:
     t = f.read_text()
     for m in re.findall(r"\]\(([^)#]+)\)", t):
-        if not m.startswith("http") and not (f.parent / m).exists(): fail("P05", f"{f.name}: broken link {m}")
+        if not m.startswith("http") and not existe(f.parent / m): fail("P05", f"{f.name}: broken link {m}")
     for m in re.findall(r"`((?:diagrams|diagramas|puml|\.\./)[^`\s]+\.(?:dsl|svg|md|json|drawio))`", t):
-        if not (f.parent / m).exists() and not any((f.parent / c / m).exists() for c in ("diagrams", "diagramas")): fail("P05", f"{f.name}: cited file does not exist {m}")
+        if not existe(f.parent / m) and not any(existe(f.parent / c / m) for c in ("diagrams", "diagramas")): fail("P05", f"{f.name}: cited file does not exist {m}")
     # the ficha's «Repositorio» / «Repository» field may give the local path (a system without remote has no other locator)
     sin_repo = "\n".join(l for l in t.splitlines() if not l.startswith(("| Repositorio", "| Repository")))
     if re.search(r"(?:~/|/Users/|/home/)", sin_repo): fail("P05", f"{f.name}: path outside the repository")
@@ -279,20 +285,37 @@ def vista(ruta):
     carpeta = ruta.parent.parent if ruta.parent.name in EXPORTADAS else ruta.parent
     return carpeta.resolve(), ruta.stem.lower().removeprefix("structurizr-")
 
+def resolver(ruta, aviso):
+    try:
+        real = ruta.resolve()
+        real.stat()
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError, RuntimeError):  # name too long, NUL byte, loop of links
+        if f"FAIL P11 {aviso}" not in fallos:
+            fail("P11", aviso)
+        return None
+    return real
+
 def destino(f, ruta):
     limpia = unquote(re.split(r"[#?]", ruta.strip("<>"))[0])
-    return None if not limpia or re.match(r"[a-z][a-z0-9+.-]+:", limpia, re.I) else (f.parent / limpia).resolve()
+    if not limpia or re.match(r"[a-z][a-z0-9+.-]+:", limpia, re.I):
+        return None
+    return resolver(f.parent / limpia, f"{f.name}: link that cannot be read: {limpia[:80]}")
 
 CARPETAS = [c for c in (d / "diagrams", d / "diagramas") if c.is_dir()]
 versiones = {}
 for g in [*d.glob("*"), *(x for c in CARPETAS for x in c.rglob("*"))]:
     if g.suffix.lower() in IMAGENES and not g.stem.endswith("-key"):
-        versiones.setdefault(vista(g), set()).add(g.resolve())
+        real = resolver(g, f"file that cannot be read: {g.name[:80]}")
+        if real:
+            versiones.setdefault(vista(g), set()).add(real)
 def clave_fuente(ruta):
     return ruta.relative_to(d).as_posix() if ruta.is_relative_to(d) else ruta.name
 
 FUENTES = {".dsl", ".drawio", ".mmd", ".puml"}
-fuentes = [g.resolve() for g in [*d.glob("*"), *(x for c in CARPETAS for x in c.rglob("*"))] if g.suffix.lower() in FUENTES]
+fuentes = [r for g in [*d.glob("*"), *(x for c in CARPETAS for x in c.rglob("*"))] if g.suffix.lower() in FUENTES
+           if (r := resolver(g, f"file that cannot be read: {g.name[:80]}"))]
 
 def fuentes_de(clave):
     propias = {g for g in fuentes if vista(g) == clave}
@@ -331,7 +354,7 @@ for f in capas_md.values():
             fail("P11", f"{f.name}: image shown without a link to its file: {clave_fuente(a_donde)}")
         posibles = fuentes_de(clave)
         if not posibles:
-            decir(f"WARN P11 {f.name}: no source file in the package for {clave_fuente(a_donde)}")
+            fail("P11", f"{f.name}: no source file in the package for {clave_fuente(a_donde)}")
         elif not enlazados & posibles:
             fail("P11", f"{f.name}: no link to the source of {clave_fuente(a_donde)} ({', '.join(sorted(map(clave_fuente, posibles)))})")
     sueltas = ENLACE.sub("", IMAGEN.sub("", seccion))
