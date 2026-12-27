@@ -176,8 +176,8 @@ def tamano(imagen):
         return None
 
 # a PNG with an SVG of the same name is an export of it, maybe scaled (export_drawio.py writes it at 2x): the SVG is measured
-con_svg = {p.with_suffix("") for p in svgs}
-for imagen in [p for p in svgs if p not in rechazados] + [p for p in archivos(".png") if p.with_suffix("") not in con_svg]:
+con_svg = {str(p)[:-4] for p in svgs}  # both extensions have four characters; a name may be only its extension
+for imagen in [p for p in svgs if p not in rechazados] + [p for p in archivos(".png") if str(p)[:-4] not in con_svg]:
     medida = None if imagen.stem.endswith("-key") else tamano(imagen)
     if medida and min(medida) > 0:
         w, h = medida

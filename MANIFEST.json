@@ -81,10 +81,10 @@
   "scripts/plantillas/estilos-structurizr.dsl": "ef9ae39b567394cee546ab30449dbbedbb7e5c50d80edab33cf3ddf74c85abdb",
   "scripts/prueba_paquete.py": "f6467881fcc15e00e769356ae5545c192679dc3f95509d658d256951bd205274",
   "scripts/safe_print.py": "441e731041864bb5abd14b9e31ae67f17fffa098e611b354f9a2686f8c10dda0",
-  "scripts/test_package.py": "3186807dab19ea3ec0302f1afd529c1a6da054f159052273fbd8a66a0506946c",
+  "scripts/test_package.py": "2c152afee3ef811197bdc259154bdcb28f8d94e078f0528783e7d29f9934903e",
   "scripts/verificar_paquete.py": "5be380a8569937945a06e6d357d17729ca0c00ac0ef4d26674c14e888cab5e6e",
   "scripts/verificar_salidas.py": "3037b37610dc009fd1e432e3126728f2ace8b1a29079b05ae634c9a61c727668",
-  "scripts/verify_outputs.py": "783ffef971c4a09d7db6e27fc585bd47c9e0aa4926eca3c2a227487b3d8f9ee8",
+  "scripts/verify_outputs.py": "de51b446a4575f46ef03f2608910a7573bc39c99dcbefd79ee3d8e6183ec476f",
   "scripts/verify_package.py": "c0cc2d1bc800d1613ee41d93175c430bf2a03d20fe16d92a2fb756a8f1033bf3"
  }
 }

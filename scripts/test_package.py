@@ -222,6 +222,11 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(p)])
     caso("verify_outputs: un archivo llamado «.png» no rompe V03", r.returncode == 0 and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
 
+    p = tmp / "solo-extension-par"; p.mkdir(); (p / ".svg").write_text(limpio)
+    (p / ".png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + (4000).to_bytes(4, "big") * 2)
+    r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(p)])
+    caso("V03 no mide un «.png» que tiene su «.svg»", "WARN V03" not in r.stdout and r.returncode == 0, r.stdout[-300:] + r.stderr[-300:])
+
     formas = tmp / "v03"; formas.mkdir()
     ns = 'xmlns="http://www.w3.org/2000/svg"'
     for n_, attrs in (("estilo", 'style="width:3000px;height:1000px;"'), ("atributos", 'width="900px" height="100px"'),
