@@ -74,6 +74,7 @@ with tempfile.TemporaryDirectory() as tmp:
         texto, n = re.subn(r"(?ms)^(## (?:\d+\. )?Diagramas\n).*?(?=^## )", lambda m: m.group(1) + seccion + "\n\n", capa.read_text())
         assert n == 1
         capa.write_text(texto)
+        (p / "contexto.svg").unlink()  # its only mention was in the section replaced above
         (p / "diagramas").mkdir(exist_ok=True)
         for a in archivos:
             (p / "diagramas" / a).parent.mkdir(exist_ok=True)
@@ -103,13 +104,39 @@ with tempfile.TemporaryDirectory() as tmp:
             ("p11-con-espacio", "[imagen](<diagramas/a b.svg>)", ("a b.svg",), True),
             ("p11-comentada", "<!-- ![v](diagramas/v.svg) --> [imagen](diagramas/v.svg)", ("v.svg",), True),
             ("p11-como-codigo", "`![v](diagramas/v.svg)` [imagen](diagramas/v.svg)", ("v.svg",), True),
-            ("p11-comodin", "Los `*.svg` se generan. ![v](diagramas/v.svg)", ("v.svg",), False),
+            ("p11-comodin", "Los `*.svg` se generan. ![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg",), False),
             ("p11-dos-modelos", "[imagen](diagramas/a/v.svg)", ("a/v.svg", "b/v.svg"), True),
             ("p11-solo-carpeta", "Las vistas están en diagramas/puml/.", ("v.svg",), True),
             ("p11-solo-fuente", "[fuente](diagramas/workspace.dsl)", ("v.svg", "workspace.dsl"), True),
-            ("p11-otra-capa", "El diagrama de contenedores (L2) muestra lo mismo.", ("v.svg",), False)):
+            ("p11-sin-enlace", "![v](diagramas/v.svg)", ("v.svg",), True),
+            ("p11-enlace-html", "<a href=\"diagramas/v.svg\"><img src=\"diagramas/v.svg\" alt=v></a>", ("v.svg",), False),
+            ("p11-sin-fuente-enlazada", "![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg", "v.drawio"), True),
+            ("p11-con-fuente", "![v](diagramas/v.svg) [imagen](diagramas/v.svg) [fuente](diagramas/v.drawio)", ("v.svg", "v.drawio"), False),
+            ("p11-huerfano", "![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg", "otro.svg"), True),
+            ("p11-otra-capa", "El diagrama de contenedores (L2) muestra lo mismo.", (), False)):
         r = con_diagrama(nombre, seccion, archivos)
-        caso(f"P11: {nombre} {'FALLA' if falla else 'pasa'}", ("P11" in r.stdout) == falla and r.returncode == int(falla), r.stdout[-300:])
+        caso(f"P11: {nombre} {'FALLA' if falla else 'pasa'}", ("FAIL P11" in r.stdout) == falla and r.returncode == int(falla), r.stdout[-300:])
+    # P13: L4 has the reader/writer matrix or says why not
+    for nombre, lib_, cuerpo, falla in (
+            ("p13-ejemplo", "demo-library", None, False), ("p13-ejemplo-es", "demo-biblioteca", None, False),
+            ("p13-sin-matriz", "demo-library", "", True),
+            ("p13-con-motivo", "demo-library", "No reader/writer matrix: the store is external.", False),
+            ("p13-motivo-es", "demo-biblioteca", "Sin matriz de lectores y escritores: el almacén es externo.", False),
+            ("p13-sin-motivo", "demo-library", "No reader/writer matrix:", True),
+            ("p13-comentada", "demo-library", "<!-- No reader/writer matrix: x -->", True),
+            ("p13-sin-filas", "demo-library", "| Table | Writes | Reads |\n|---|---|---|\n", True)):
+        shutil.copytree(RAIZ / "ejemplos", tmp / nombre)  # the Spanish example links to the English one's code
+        p = tmp / nombre / lib_
+        l4 = next(p.glob("L4-*.md"))
+        if cuerpo is not None:
+            t, n = re.subn(r"(?m)^\| (?:Table|Tabla) \|.*\n(?:\|.*\n)+", lambda m: cuerpo + "\n", l4.read_text())
+            assert n == 1
+            l4.write_text(t)
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P13: {nombre} {'FALLA' if falla else 'pasa'}", ("FAIL P13" in r.stdout) == falla and r.returncode == int(falla), r.stdout[-300:])
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(RAIZ / "ejemplos/demo-library")])
+    caso("el resultado declara lo que no se comprueba", "NOT CHECKED: coverage" in r.stdout and r.stdout.rstrip().endswith("OK"), r.stdout[-300:])
+
     for nombre, estado, marca, falla in (
             ("p12-sin-marca", "propuesto", "", True), ("p12-marcada", "propuesto", ",Propuesto", False),
             ("p12-marca-de-mas", "verificado", ",Por confirmar", True), ("p12-marca-cruzada", "por confirmar", ",Propuesto", True),

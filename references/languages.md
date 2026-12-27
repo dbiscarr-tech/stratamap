@@ -66,6 +66,8 @@ language only decides the words a tool writes.
 | `(N elements, M relations)` | `(N elementos, M relaciones)` |
 | Ficha field `Repository` | `Repositorio` |
 | Column `Runs on` | `Dónde corre` |
+| Columns `Writes`, `Reads` (L4) | `Escribe`, `Lee` |
+| `No reader/writer matrix: <reason>` | `Sin matriz de lectores y escritores: <motivo>` |
 
 ## Diagram words
 

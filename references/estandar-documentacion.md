@@ -97,7 +97,7 @@ Always the same order, so the reader knows where to look:
 | **L1 Function** | Users and roles; main functions (short list); external systems it interacts with; system boundaries | actor, function |
 | **L2 Application** | Containers (and components only for own code); customization map for installed products: vendor core, plugins, configuration and the organization's own themes | role, language or product, version, code owner |
 | **L3 Integration** | Integration matrix (who calls whom, with which contract, synchronous or asynchronous); 2 or 3 sequences of the critical flows; master-data owner per entity | contract (WSDL, OpenAPI), authentication, what happens if it fails |
-| **L4 Data** | Databases and stores; matrix of who reads and who writes each table or store; retention and backup; ER only if there are 8 or more related tables; classification of personal data (metadata only, never values) | engine and version, size, retention, backup, owner |
+| **L4 Data** | Databases and stores; matrix of who reads and who writes each table or store (columns «Writes» and «Reads»; if there is none, a line `No reader/writer matrix: <reason>`); retention and backup; ER only if there are 8 or more related tables; classification of personal data (metadata only, never values) | engine and version, size, retention, backup, owner |
 | **L5 Servers and network** | See the detail below | operating system, role, environment, location |
 | **L6 Cloud and IaC** | Cloud resources per subscription and resource group; **declared versus real** table; monthly cost per resource; Advisor findings (reference to the private document) | SKU, region, owner tag, declared (yes/no), real (yes/no) |
 
@@ -146,8 +146,11 @@ Automatic, before reviewing the content (`scripts/verify_package.py <package> --
 8. The counts in the text match the inventory: the README totals (P08, failure) and the rows of each layer's table against the elements of that layer in `inventory.json` (P08, warning).
 9. If the sheet says it is a **platform**, L3 has the section "How to integrate an external application" (P09, failure).
 10. Each element of type `container` carries the `runs_on` field in the inventory (where it runs: VM, managed service, container), and the L2 container table shows the "Runs on" column instead of the type (P10, warning).
-11. Section 5 shows its diagrams (P11, failure): no diagram path is written without a link, a section that names the diagram folder or source shows or links an image when there is one, and a linked image is also embedded unless its format cannot be shown or the view has several versions.
+11. Section 5 shows its diagrams (P11, failure): it links the source and the image file of each one, every image in the package folder or in `diagrams/` is linked by some section 5, no diagram path is written without a link, a section that names the diagram folder or source shows or links an image when there is one, and a linked image is also embedded unless its format cannot be shown or the view has several versions.
 12. An arrow of the diagram says the same as the inventory (P12, failure): an `unconfirmed` or `proposed` relation carries that tag, and a `verified` one carries neither (an `inferred` one may). Elements are matched by the property `stratamap.id` or by their inventory name, and a container with no relation of its own takes the one of its system (then only a missing tag fails); arrows with no relation in the inventory are listed as a warning.
+13. L4 has the matrix of who reads and who writes, as a table with «Writes» and «Reads» columns, or a line `No reader/writer matrix: <reason>` (P13, failure).
+
+The result says what is not checked: coverage and the review by the system owner.
 
 Then, by hand or with a separate verification pass: each statement against the system, with the table of corrections.
 
