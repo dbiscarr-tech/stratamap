@@ -468,6 +468,15 @@ with tempfile.TemporaryDirectory() as tmp:
         except SyntaxError as error:
             rotos.append(f"{f.name}:{error.lineno} {error.msg}")
     caso("todos los scripts compilan con este Python", not rotos, "; ".join(rotos))
+    flujo = RAIZ / ".github/workflows/ci.yml"  # only in the repository, not in an installed copy
+    if flujo.is_file():  # the secret scan keeps its pinned binary, the whole history and its exact command
+        yml = flujo.read_text(encoding="utf-8")
+        anclas = ("          fetch-depth: 0",
+                  "          BETTERLEAKS_VERSION: 2.0.3\n          BETTERLEAKS_SHA256: 08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac\n",
+                  '          echo "${BETTERLEAKS_SHA256}  $RUNNER_TEMP/$file" | sha256sum -c -\n',
+                  "          args=(git . --redact --no-banner --no-color --no-allow-signatures --include=merges,commit-messages)\n",
+                  '          if [[ -f .betterleaksignore ]]; then args+=(--ignore-file .betterleaksignore); fi\n          "$RUNNER_TEMP/betterleaks" "${args[@]}"\n')
+        caso("el CI escanea secretos en todo el historial con el comando fijado", all(a in yml for a in anclas), str([a for a in anclas if a not in yml]))
     vacia = tmp / "vacia"; vacia.mkdir()
     mencion = tmp / "mencion"; mencion.mkdir()
     (mencion / "a.md").write_text("Los diagramas usan ```mermaid``` en el texto.\n")

@@ -2,6 +2,10 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.3.6 · 2026-12-27 · secret scan of the repository
+- The CI of this repository scans the whole git history for secrets (Betterleaks, pinned by version and SHA-256, redacted output). Nothing changes for installed copies.
+- The package format does not change.
+
 ## 1.3.5 · 2026-12-27 · draw.io generator on Python 3.10 and 3.11
 - `drawio_from_json.py` (and its alias `drawio_desde_json.py`) had a syntax error before Python 3.12 and did not start.
 - The CI of this repository also runs the tests on Python 3.10, the oldest version the README promises.

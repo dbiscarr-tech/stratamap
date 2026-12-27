@@ -23,6 +23,10 @@ python3 -I desarrollo/manifiesto.py
 
 For changes to the exporters, also run the end-to-end test against the example in `ejemplos/demo-library/`. It needs Docker, see `desarrollo/pruebas/`.
 
+## Secrets
+
+CI scans the whole history for secrets. A real secret is revoked first: deleting it is not enough. A false positive is excepted in `.betterleaksignore` only with the owner's approval.
+
 ## Rules
 
 - **Standard library only.** The scripts use Python 3.10 or later and no third-party packages. Node is used only for the Mermaid checker in `scripts/mermaid-check/`.
