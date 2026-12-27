@@ -122,7 +122,7 @@ stratamap is designed to read code that you do not trust.
 
 - **Third-party code is read-only and never executed.** The scripts read the source; they do not run the project, its build, or its tests.
 - **Export runs in Docker with no network.** The exporters run the images with `--network none` and work on a temporary copy of the model. Symbolic links are rejected, and outputs are copied back only as regular files.
-- **Caveat: draw.io export.** `export_drawio.py` mounts the folder of the `.drawio` file directly (read/write), not a temporary copy. Use it only on files you trust, or copy the file to a clean folder first.
+- **Caveat: draw.io export.** `export_drawio.py` mounts the folder of the `.drawio` file directly (read/write), not a temporary copy. It refuses a symbolic link as the file, as an output or as a folder on the way; still, use it only on files you trust, or copy the file to a clean folder first.
 - **Installer.** It refuses symbolic links in the target, committed `node_modules`, and overwriting another version without `--force`.
 - **Delivery.** `deliver_to_repo.py` never pushes.
 
