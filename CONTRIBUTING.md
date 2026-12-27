@@ -23,6 +23,10 @@ python3 -I desarrollo/manifiesto.py
 
 For changes to the exporters, also run the end-to-end test against the example in `ejemplos/demo-library/`. It needs Docker, see `desarrollo/pruebas/`.
 
+## Secrets
+
+CI scans the whole git history for secrets with Betterleaks. It is a partial control: it runs after the push, it looks for known patterns (not generic passwords or unknown formats), and its default configuration skips files by path, among them `.svg`, `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `poetry.lock`, `go.sum` and `node_modules/`. It redacts only the value that matched, so another secret on the same line shows in the public log. Review those files by hand. A real secret is revoked first: deleting it is not enough. A false positive is excepted in `.betterleaksignore` only with the owner's approval.
+
 ## Rules
 
 - **Standard library only.** The scripts use Python 3.10 or later and no third-party packages. Node is used only for the Mermaid checker in `scripts/mermaid-check/`.

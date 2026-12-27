@@ -16,6 +16,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0  # the secret scan reads the whole history
       - name: Manifiesto al día
         run: python3 -I desarrollo/manifiesto.py --check
       - name: Dependencias de la comprobación de Mermaid (las usa la prueba)
@@ -24,6 +25,20 @@ jobs:
         run: cd scripts/mermaid-check && npm audit --omit=dev --audit-level=high
       - name: Prueba del paquete
         run: python3 -I scripts/test_package.py
+      - name: Secrets in the git history
+        if: ${{ !cancelled() }}
+        env:
+          BETTERLEAKS_VERSION: 2.0.3
+          BETTERLEAKS_SHA256: 08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac
+        run: |
+          file="betterleaks_${BETTERLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/$file" "https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}/$file"
+          echo "${BETTERLEAKS_SHA256}  $RUNNER_TEMP/$file" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" betterleaks
+          args=(git . --redact --no-banner --no-color --no-allow-signatures --include=merges,commit-messages)
+          # An exception is a value fingerprint the owner approved.
+          if [[ -f .betterleaksignore ]]; then args+=(--ignore-file .betterleaksignore); fi
+          "$RUNNER_TEMP/betterleaks" "${args[@]}"
 
   python-minimo:
     # the oldest Python the README promises: ubuntu-latest has a newer one, which accepts syntax that 3.10 does not

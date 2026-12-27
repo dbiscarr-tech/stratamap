@@ -92,7 +92,7 @@ if que != ["."] and not origen.samefile(raiz):  # never rewrite the manifest of 
 # leftovers of an earlier install are reported, never deleted
 propios = set(archivos) | {"MANIFEST.json", ".instalado"}
 sobran = sorted(str(p.relative_to(raiz)) for p in raiz.rglob("*") if p.is_file() and str(p.relative_to(raiz)) not in propios
-                and not {".git", ".github", ".gitignore", "desarrollo", ".DS_Store", "node_modules", "__pycache__"} & set(p.relative_to(raiz).parts))
+                and not {".git", ".github", ".gitignore", ".betterleaksignore", "desarrollo", ".DS_Store", "node_modules", "__pycache__"} & set(p.relative_to(raiz).parts))
 if sobran:
     print(f"Warning: {len(sobran)} file(s) in {raiz} are not from this version and are not deleted: {', '.join(sobran[:5])}", file=sys.stderr)
 PY
