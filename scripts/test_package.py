@@ -405,12 +405,26 @@ with tempfile.TemporaryDirectory() as tmp:
                 ("una nota al pie", bueno + "\nx[^1]\n\n[^1]: nota\n\n    ```mermaid\n    BAD((\n    ```\n"),
                 ("una nota al pie en su primera línea", bueno + "\n[^1]: ```mermaid\n    BAD((\n    ```\n"),
                 ("una referencia de carácter en una nota al pie", bueno + "\n[^1]: nota\n\n    ```&#109;ermaid\n    BAD((\n    ```\n"),
+                ("una nota al pie sin espacio", bueno + "\n[^1]:```mermaid\n    BAD((\n    ```\n"),
+                ("una etiqueta con corchete escapado", bueno + "\n[^a\\]b]: ```mermaid\n    BAD((\n    ```\n"),
+                ("un espacio de no separación como entidad", bueno + "\n[^1]: nota\n\n    ```&NonBreakingSpace;mermaid\n    BAD((\n    ```\n"),
                 ("una admonición sangrada", bueno + "\n!!! note\n    ```mermaid\n    BAD((\n    ```\n"),
                 ("una cabecera YAML", "---\na: |\n  <!--\n---\n\n" + malo_bloque + "-->\n\n" + bueno),
                 ("un ejemplo dentro de otro bloque de código", bueno + "\n````markdown\n" + bueno + "````\n")):
             (copia / "v.md").write_text(texto, encoding="utf-8")
             r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
             caso(f"chk.mjs falla si una apertura queda sin analizar: {nombre}", r.returncode == 1 and "no se analiza" in r.stdout, r.stdout + r.stderr[-300:])
+        for nombre, texto in (
+                ("pegada a un elemento", "- x\n[^1]: nota\n  ```mermaid\n  b\n    ```\nBAD((\n```\n"),
+                ("como elemento", bueno + "\n- [^1]: nota\n"),
+                ("sangrada en un elemento", bueno + "\n1. x\n\n   [^1]: nota\n"),
+                ("dentro de una cita", bueno + "\n> - x\n> [^1]: nota\n")):
+            (copia / "v.md").write_text(texto, encoding="utf-8")
+            r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
+            caso(f"chk.mjs falla con una nota al pie en una lista: {nombre}", r.returncode == 1 and "dentro de una lista" in r.stdout, r.stdout + r.stderr[-300:])
+        (copia / "v.md").write_text("- x[^1]\n- y\n\n[^1]: nota\n\n" + bueno, encoding="utf-8")
+        r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
+        caso("chk.mjs acepta una nota al pie fuera de la lista", r.returncode == 0, r.stdout + r.stderr[-300:])
         lento = tmp / "mermaid-lento"; lento.mkdir(); (lento / "a.md").write_text("[a](" * 200000 + "\n\n" + bueno)
         r = subprocess.run(PY + [str(copia / "scripts/verify_outputs.py"), str(lento)], capture_output=True, text=True,
                            env={**os.environ, "STRATAMAP_LIMITE_SEGUNDOS": "1"}, timeout=60)
@@ -574,7 +588,7 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(paquete)])
     caso("verify_outputs: un paquete sin diagramas pasa sin decir OK",
          r.returncode == 0 and "nothing checked" in r.stdout and "OK" not in r.stdout, r.stdout + r.stderr)
-    for i, valla in enumerate(("```mermaid", "``` mermaid", "````mermaid", "~~~mermaid", "```mermaid título", "> ```mermaid", "- ```mermaid", "-\t```mermaid", "\ufeff```mermaid", "```&#109;ermaid", "``` &#x6D;ermaid", "```&#32;mermaid", "```&Tab;mermaid", "[^1]: ```mermaid")):
+    for i, valla in enumerate(("```mermaid", "``` mermaid", "````mermaid", "~~~mermaid", "```mermaid título", "> ```mermaid", "- ```mermaid", "-\t```mermaid", "\ufeff```mermaid", "```&#109;ermaid", "``` &#x6D;ermaid", "```&#32;mermaid", "```&Tab;mermaid", "[^1]: ```mermaid", "[^1]:```mermaid", "[^a\\]b]: ```mermaid", "```&NonBreakingSpace;mermaid")):
         d = tmp / f"valla{i}"; d.mkdir(); (d / "inventario.json").write_text("{}")
         (d / "a.md").write_text(f"{valla}\nflowchart LR\n  a -->\n", encoding="utf-8")
         r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(d), "--no-mermaid"])

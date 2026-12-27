@@ -160,7 +160,7 @@ for svg in (p for p in svgs if p.name.startswith("structurizr-")):
 # V02: every Mermaid block (.md fences or .mmd files) must parse.
 mm = [str(p) for p in archivos(".md", ".mmd")]
 # a loose line by line look: which files to send to mermaid-check/chk.mjs, which reads them as Markdown
-PREFIJO = re.compile(r"(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t]|\[\^[^\]]*\]:[ \t])*", re.ASCII)
+PREFIJO = re.compile(r"(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t]|\[\^(?:\\.|[^\]\\])*\]:)*", re.ASCII)
 VALLA = re.compile(r"(?:`{3,}(?=[^`]*$)|~{3,})[ \t]*", re.ASCII)
 APERTURA = re.compile(r"\{?\.?mermaid(?![\w-])", re.I | re.ASCII)
 
