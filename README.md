@@ -184,7 +184,7 @@ Read `CHANGELOG.md` first. Check the entry of the version you install.
 
 The installer updates `tools/stratamap/`, not what you copied out of it:
 
-- The pre-commit hook: copy `tools/stratamap/ci/pre-commit.sh` again. The installer warns when the hook in the repository is not the one of the new version.
+- The pre-commit hook: copy `tools/stratamap/ci/pre-commit.sh` again. The installer warns when the hook git would run mentions stratamap (or its old name, `documentar-heredado`) and differs from the new one, or when git cannot say where the hooks are. It does not see a copy kept elsewhere, such as `.husky/pre-commit` called by husky's own hook: check those yourself.
 - A workflow copied from `ci/`: compare it with the new template.
 - A workflow that runs the action: change the pinned commit to that of the new release tag.
 

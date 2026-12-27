@@ -3,7 +3,7 @@
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
 ## 1.3.11 · 2026-12-27 · documentation and installer after 1.3.10
-- `install.sh --repo` warns when the pre-commit hook of the repository mentions stratamap and is not the one of this version. It does not change it.
+- `install.sh --repo` warns when the hook git would run mentions stratamap (or `documentar-heredado`) and is not the one of this version, says when it is a symbolic link, and warns when git cannot say where the hooks are. It does not change the hook, and does not see a copy called from another hook.
 - The GitHub Actions and Azure Pipelines templates install the Mermaid checker with `npm ci --ignore-scripts`, as the README asks, and the messages of the scripts say the same. **A workflow already copied keeps the old command: change it.**
 - The README says what the hook needs and what an update does not reach; the diagram rules state what 1.3.10 rejects.
 - The package format does not change.
