@@ -144,20 +144,42 @@ def problemas_svg(ruta):
                 malos.append("style that loads outside resources")
     return malos
 
+rechazados = set()
 for svg in svgs:
     malos = problemas_svg(svg)
     if malos:
-        fallos += 1
+        rechazados.add(svg); fallos += 1
         say(f"FAIL V01 {rel(svg)}: {len(malos)} problem(s), for example: {malos[0]}")
 
-# V03 (warning only: it depends on the layout engine): shape of the rendered C4 images (style guide E7),
-# about square and not too wide, or the text is unreadable on screen.
-for svg in (p for p in svgs if p.name.startswith("structurizr-")):
-    m = re.search(r"width:(\d+)px;height:(\d+)px", svg.read_text(errors="ignore")[:600])
-    if m:
-        w, h = int(m.group(1)), int(m.group(2))
+# V03 (warning only: it depends on the layout engine): shape of the SVG and PNG images (style guide E7),
+# about square and not too wide, or the text is unreadable on screen. A legend (`*-key`) is not a diagram.
+MEDIDA = re.compile(r"\s*(\d+(?:\.\d+)?)(?:px)?\s*")
+
+def tamano(imagen):
+    if imagen.suffix.lower() == ".png":
+        with imagen.open("rb") as h:
+            cab = h.read(24)
+        if cab[:8] != b"\x89PNG\r\n\x1a\n" or cab[12:16] != b"IHDR":
+            return None
+        return int.from_bytes(cab[16:20], "big"), int.from_bytes(cab[20:24], "big")
+    raiz = ET.fromstring(imagen.read_bytes())  # V01 already read it
+    estilo = dict(re.findall(r"(?<![\w-])(width|height)\s*:\s*([^;]+)", raiz.get("style", "")))
+    for de in (estilo, raiz.attrib):
+        ms = [MEDIDA.fullmatch(de.get(k, "")) for k in ("width", "height")]
+        if all(ms):
+            return tuple(float(m[1]) for m in ms)
+    caja = re.split(r"[\s,]+", raiz.get("viewBox", "").strip())  # «width="100%"», as Mermaid writes it
+    try:
+        return (float(caja[2]), float(caja[3])) if len(caja) == 4 else None
+    except ValueError:
+        return None
+
+for imagen in [p for p in svgs if p not in rechazados] + archivos(".png"):
+    medida = None if imagen.stem.endswith("-key") else tamano(imagen)
+    if medida and min(medida) > 0:
+        w, h = medida
         if w > 2200 or not 0.6 <= w / h <= 2.0:
-            say(f"WARN V03 {rel(svg)}: {w}x{h} (width/height {w / h:.1f}); should be up to 2200 px wide and a ratio between 0.6 and 2")
+            say(f"WARN V03 {rel(imagen)}: {w:.0f}x{h:.0f} (width/height {w / h:.1f}); should be up to 2200 px wide and a ratio between 0.6 and 2")
 
 # V02: every Mermaid block (.md fences or .mmd files) must parse.
 def es_utf8(p):

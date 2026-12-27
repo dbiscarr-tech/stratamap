@@ -2,6 +2,12 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.6.0 · 2026-12-27 · state of the elements, legends and image shape
+- P12 also checks elements: an `unconfirmed` or `proposed` element of the inventory drawn without its tag fails, and so does one tagged when the inventory says `verified` or the other state (an `inferred` one may carry a tag). An element that is not in the inventory is not checked; draw.io, Mermaid and deployment nodes are not compared.
+- P11 warns when an image shown in section 5 has no line starting with «Legend:» or «Leyenda:» under it, before the next one. It does not read what the line says, and does not ask it of a Mermaid block.
+- V03 (warning) looks at the shape of every SVG and PNG, not only `structurizr-*.svg`; files named `*-key` are left out. Other image formats are not measured.
+- **A package that passed with 1.5.0 can fail now** (P12). The package format does not change.
+
 ## 1.5.0 · 2026-12-27 · received repositories and addresses with a token
 - `SKILL.md` and the adapters: git runs only in a clone made on this machine; a `.git` received inside an archive or a copied folder is read as plain files. It is an instruction to the agent: no script enforces it.
 - P05 fails on an address with a user or token in the README, the layer files and the inventory, and the messages of `verify_package.py` hide it. It is partial: what it does not detect is listed in `references/estandar-documentacion.md`.

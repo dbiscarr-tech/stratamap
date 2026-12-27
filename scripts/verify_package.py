@@ -22,7 +22,10 @@ with none fails; images whose name ends in `-key` (a legend) are not asked for; 
 another version, so a link is enough.
 P13 asks for a table with a «Writes» and a «Reads» column, or for the line that says why there is none; it does not check
 that every store has a row, that the cells are right or that the reason is good.
-P12 compares each exported workspace.json (not the .dsl, so a stale export passes); an arrow whose ends are not found
+The legend warning of P11 only looks for a line that starts with «Legend:» or «Leyenda:» under each image shown in
+section 5, not what it says; a Mermaid block is not asked for one.
+P12 compares each exported workspace.json (not the .dsl, so a stale export passes; draw.io, Mermaid and deployment nodes
+are not compared); an element is matched like the ends of an arrow and, if the inventory does not have it, not checked; an arrow whose ends are not found
 in the inventory (nor for what contains them) only warns (renaming an end is enough), `stratamap.id` is trusted even if it
 names another element, an arrow matched through its system is only asked for a missing tag, at equal distance only the relation found from the
 source end is read (the one on the target end is ignored),
@@ -356,6 +359,8 @@ def fuentes_de(clave):
     return escritas or {g for g in fuentes if g.suffix.lower() == ".dsl" and g.parent == clave[0]} or propias
 
 en_seccion_5 = set()  # views (folder, name) that some section 5 links or shows
+# «Legend: …» or «Leyenda: …» as a line of its own, maybe in a list, a quote or with emphasis
+LEYENDA = re.compile(r"^[ \t]*(?:[-*>][ \t]+)?[*_]*(?:Legend|Leyenda)[*_ \t]*:[*_ \t]*[^*_ \t\n]", re.M | re.I)
 for f in capas_md.values():
     completo = f.read_text()
     m = re.search(r"^## (?:\d+\. )?(?:Diagrams|Diagramas)[ \t]*$(.*?)(?=^## |\Z)", completo, re.M | re.S)
@@ -390,6 +395,13 @@ for f in capas_md.values():
             fail("P11", f"{f.name}: no source file in the package for {clave_fuente(a_donde)}")
         elif not enlazados & posibles:
             fail("P11", f"{f.name}: no link to the source of {clave_fuente(a_donde)} ({', '.join(sorted(map(clave_fuente, posibles)))})")
+    # the legend is a line of text under each diagram: between its image and the next one (warning only)
+    dibujos = sorted((x.start(), x.end(), a) for patron_ in (IMAGEN, IMG_HTML) for x in patron_.finditer(prosa)
+                     if (a := destino(f, x.group(1))) and a in versiones.get(vista(a), ()))
+    for k, (_, fin, a_donde) in enumerate(dibujos):
+        hasta = dibujos[k + 1][0] if k + 1 < len(dibujos) else len(prosa)
+        if not LEYENDA.search(prosa, fin, hasta):
+            decir(f"WARN P11 {f.name}: no «Legend:» line under the diagram {clave_fuente(a_donde)}")
     sueltas = ENLACE.sub("", IMAGEN.sub("", seccion))
     for ruta in re.findall(r"`([^`\s*?<>{}]+\.(?:dsl|svg|png|jpe?g|gif|webp|drawio|mmd|puml|pdf|vsdx))`", sueltas, re.I):
         fail("P11", f"{f.name}: diagram cited without a link: {ruta}")
@@ -426,24 +438,28 @@ if "L4" in capas_md:
         fail("P13", f"{capas_md['L4'].name}: no table with «Writes» and «Reads» columns and no line "
              "«No reader/writer matrix: <reason>»")
 
-# P12: an arrow says the same as the inventory: «unconfirmed» and «proposed» relations carry that tag in the diagram.
+# P12: a diagram says the same as the inventory: «unconfirmed» and «proposed» elements and relations carry that tag.
 # A diagram element is matched by the property «stratamap.id», or else by having the inventory name.
 MARCAS = {"unconfirmed": {"Unconfirmed", "Por confirmar"}, "proposed": {"Proposed", "Propuesto"}}
 por_nombre = {}
 for e in inv["elements"]:
     por_nombre.setdefault(e.get("name"), []).append(e["id"])
+estado_de = {}
+for e in inv["elements"]:
+    estado_de.setdefault(e["id"], set()).add(e.get("status"))
 estados_par = {}
 for r in inv["relations"]:
     estados_par.setdefault((r["from"], r["to"]), set()).add(r.get("status"))
 def leer_modelo(w):
     modelo = json.loads(w.read_text()).get("model", {})
-    nodos, flechas = {}, []
+    nodos, flechas, elementos = {}, [], []
     pendientes = [(e, []) for k in ("people", "softwareSystems", "customElements") for e in modelo.get(k, [])]
     while pendientes:
         e, padres = pendientes.pop()
         propio = (e.get("properties") or {}).get("stratamap.id")
         cadena = [[propio] if propio else por_nombre.get(e.get("name"), []), *padres]  # itself, then what contains it
         nodos[e["id"]] = (e.get("name"), cadena)
+        elementos.append((e.get("name"), cadena[0], set((e.get("tags") or "").split(","))))
         flechas += e.get("relationships", [])
         pendientes += [(h, cadena) for h in e.get("containers", []) + e.get("components", [])]
     salida = []
@@ -451,17 +467,28 @@ def leer_modelo(w):
         if r.get("linkedRelationshipId") or r["sourceId"] not in nodos or r["destinationId"] not in nodos:
             continue  # implied by another arrow, or an end that is not a software element
         salida.append((nodos[r["sourceId"]], nodos[r["destinationId"]], set((r.get("tags") or "").split(","))))
-    return salida
+    return elementos, salida
+
+def marca_mal(estados, puestas, heredada=False):
+    tienen = {s for s, marcas in MARCAS.items() if marcas & puestas}
+    esperadas = estados if estados <= set(MARCAS) else set()
+    # more doubt than the inventory is only cautious for an inferred fact, or when the state is the system's, not this arrow's
+    de_mas = set() if heredada or "inferred" in estados else tienen - estados
+    return bool((esperadas and not tienen & esperadas) or de_mas)
 
 modelos = sorted(d.rglob("workspace.json"))  # wherever it is kept, as the export step does
 if not modelos and any(d.rglob("workspace.dsl")):
     decir("WARN P12 there is a workspace.dsl and no exported workspace.json: arrow states were not checked")
 for w in modelos:
     try:
-        flechas = leer_modelo(w)
+        elementos, flechas = leer_modelo(w)
     except (ValueError, KeyError, TypeError, AttributeError):
         fail("P12", f"{w.parent.name}/{w.name}: not a readable Structurizr model; export it again")
         continue
+    for nombre, propios_, puestas in elementos:
+        estados = set().union(*(estado_de.get(x, set()) for x in propios_))
+        if estados and marca_mal(estados, puestas):  # an element that is not in the inventory is left alone
+            fail("P12", f"{w.parent.name}/{w.name}: the element {nombre} does not show the state of the inventory ({', '.join(sorted(map(str, estados)))})")
     sin_par = []
     for (a, cadena_a), (b, cadena_b), puestas in flechas:
         # the nearest relation wins: an arrow of a container may be recorded in the inventory for its system
@@ -475,11 +502,7 @@ for w in modelos:
         if not estados:
             sin_par.append(f"{a} → {b}")
             continue
-        tienen = {s for s, marcas in MARCAS.items() if marcas & puestas}
-        esperadas = estados if estados <= set(MARCAS) else set()
-        # more doubt than the inventory is only cautious for an inferred fact, or when the state is the system's, not this arrow's
-        de_mas = set() if heredada or "inferred" in estados else tienen - estados
-        if (esperadas and not tienen & esperadas) or de_mas:
+        if marca_mal(estados, puestas, heredada):
             fail("P12", f"{w.parent.name}/{w.name}: the arrow {a} → {b} does not show the state of the inventory ({', '.join(sorted(map(str, estados)))})")
     if sin_par:
         decir(f"WARN P12 {len(sin_par)} arrow(s) with no relation in the inventory, state not checked: {'; '.join(sorted(map(str, sin_par)))}")
