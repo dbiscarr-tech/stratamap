@@ -19,7 +19,7 @@ Source: deployed `<branch>` (<file that says so | system owner | unconfirmed>) Â
 | Backup and recovery | <what is backed up, how often, whether it was tested, or "None"> | unconfirmed |
 | Provider and contract | <if applicable> | unconfirmed |
 | Environments | <production, QA, development> | unconfirmed |
-| Repository | <URL or path> | unconfirmed |
+| Repository | <URL or path, without user or token> | unconfirmed |
 | System documents | <the ones that already exist> | unconfirmed |
 
 ## Applicability matrix
