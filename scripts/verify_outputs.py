@@ -160,7 +160,18 @@ for svg in (p for p in svgs if p.name.startswith("structurizr-")):
             say(f"WARN V03 {rel(svg)}: {w}x{h} (width/height {w / h:.1f}); should be up to 2200 px wide and a ratio between 0.6 and 2")
 
 # V02: every Mermaid block (.md fences or .mmd files) must parse.
-mm = [str(p) for p in archivos(".md", ".mmd")]
+def es_utf8(p):
+    try:
+        return "\x00" not in p.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+
+mm = []
+for p in archivos(".md", ".mmd"):
+    if es_utf8(p):
+        mm.append(str(p))
+    else:  # in another encoding the diagrams would not be found
+        fallos += 1; say(f"FAIL: {rel(p)} is not UTF-8 and is not checked")
 # a loose line by line look: which files to send to mermaid-check/chk.mjs, which reads them as Markdown
 PREFIJOS = [re.compile(r"(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t]|" + nota + r")*", re.ASCII)
             for nota in (r"\[\^[^\]]*\]:", r"\[\^(?:\\.|[^\]\\])*\]:")]  # the label ends at the first `]`, or takes `\]`

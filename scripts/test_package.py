@@ -445,7 +445,8 @@ with tempfile.TemporaryDirectory() as tmp:
             r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
             caso(f"chk.mjs falla con una nota al pie en una lista: {nombre}", r.returncode == 1 and "dentro de una lista" in r.stdout, r.stdout + r.stderr[-300:])
         for nombre, texto in (("dos puntos", "::: mermaid\nBAD((\n:::\n"), ("una etiqueta pre", '<pre class="mermaid">\nBAD((\n</pre>\n'),
-                              ("una etiqueta div", "> <div class='x mermaid'>\n> BAD((\n")):
+                              ("una etiqueta div", "> <div class='x mermaid'>\n> BAD((\n"),
+                              ("una referencia sin punto y coma", '<pre class="&#109ermaid">\nBAD((\n</pre>\n')):
             (copia / "v.md").write_text(bueno + "\n" + texto, encoding="utf-8")
             r = subprocess.run(["node", str(copia / "scripts/mermaid-check/chk.mjs"), str(copia / "v.md")], capture_output=True, text=True)
             caso(f"chk.mjs falla con un diagrama sin valla: {nombre}", r.returncode == 1 and "no se analiza" in r.stdout, r.stdout + r.stderr[-300:])
@@ -621,6 +622,23 @@ with tempfile.TemporaryDirectory() as tmp:
         fuente.write_text(preparado); subprocess.run(["git", "-C", str(g), "add", "docs", "app.py"], check=True); fuente.write_text(en_disco)
         r = subprocess.run(["bash", str(RAIZ / "ci/pre-commit.sh")], cwd=g, capture_output=True, text=True)
         caso(f"el gancho lee la fuente preparada ({preparado}) y no la de la carpeta ({en_disco})", r.returncode == codigo, r.stdout + r.stderr)
+
+    # what is committed is checked even if git leaves it out of the working folder
+    (g / "tools/stratamap/scripts/verify_package.py").write_text("")
+    (g / "tools/stratamap/scripts/verify_outputs.py").write_text(
+        "import pathlib, sys\nsys.exit('bad' in pathlib.Path(sys.argv[1], 'a.md').read_text())\n")
+    doc.write_text("bad"); subprocess.run(["git", "-C", str(g), "add", "docs"], check=True)
+    subprocess.run(["git", "-C", str(g), "update-index", "--skip-worktree", "docs/architecture-layers/a.md"], check=True); doc.unlink()
+    r = subprocess.run(["bash", str(RAIZ / "ci/pre-commit.sh")], cwd=g, capture_output=True, text=True)
+    caso("el gancho revisa lo marcado skip-worktree", r.returncode == 1 and "outputs do not pass" in r.stderr, r.stdout + r.stderr)
+    subprocess.run(["git", "-C", str(g), "update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},docs/architecture-layers/sub"], check=True)
+    r = subprocess.run(["bash", str(RAIZ / "ci/pre-commit.sh")], cwd=g, capture_output=True, text=True)
+    caso("el gancho FALLA con un submódulo en el paquete", r.returncode == 1 and "holds a submodule" in r.stderr, r.stdout + r.stderr)
+
+    for nombre, datos in (("UTF-16", "```mermaid\nb\n```\n".encode("utf-16")), ("UTF-16 sin BOM", "x\n".encode("utf-16-le")), ("Latin-1", "á\n".encode("latin-1"))):
+        d = tmp / f"md {nombre}"; d.mkdir(); (d / "a.md").write_bytes(datos); (d / "a.svg").write_text(f"<svg {NS}/>")
+        r = correr(PY + [ver, str(d)])
+        caso(f"un .md en {nombre} FALLA", r.returncode == 1 and "is not UTF-8" in r.stdout, r.stdout + r.stderr)
 
     d = tmp / "con-html"; d.mkdir(); (d / "a.svg").write_text(f"<svg {NS}/>")
     for nombre in ("a.html", "b.XHTML", "c.htm"):

@@ -37,12 +37,18 @@ const DOS_PUNTOS = /^:{3,}[ \t]*/;
 const ETIQUETA = /^<(?:pre|div)(?![\w-])([^>]*)/i;
 const CLASE = /(?<![\w-])class[ \t]*=[ \t]*(?:"([^"]*)"|'([^']*)'|([^ \t"'>]+))/gi;
 
+// in an HTML attribute a numeric reference is read also without its `;`
+const enAtributo = valor => sinReferencias(valor.replace(/&#(?:[xX]([0-9a-fA-F]+)|(\d+));?/g, (todo, hex, dec) => {
+  const n = parseInt(hex ?? dec, hex ? 16 : 10);
+  return n <= 0x10FFFF ? String.fromCodePoint(n) : todo;
+}));
+
 function abreDiagrama(resto) {
   const valla = resto.match(VALLA) ?? resto.match(DOS_PUNTOS);
   if (valla) return ES_MERMAID.test(sinReferencias(resto.slice(valla[0].length)).trim());
   const etiqueta = resto.match(ETIQUETA);
   return !!etiqueta && [...etiqueta[1].matchAll(CLASE)].some(
-    m => sinReferencias(m[1] ?? m[2] ?? m[3]).toLowerCase().split(/\s+/).includes('mermaid'));
+    m => enAtributo(m[1] ?? m[2] ?? m[3]).toLowerCase().split(/\s+/).includes('mermaid'));
 }
 
 function aperturas(texto) {

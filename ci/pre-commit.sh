@@ -6,13 +6,19 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 # no pipe here: with pipefail a long list, or a quoted name with an accent, made the hook skip in silence
 git diff --cached --quiet -- docs/architecture-layers docs/arquitectura-por-capas && exit 0
+# a submodule would be an empty folder in the copy below, so a package with one cannot be checked (no pipe: see above)
+entradas="$(git ls-files --stage -- docs/architecture-layers docs/arquitectura-por-capas)"
+salto=$'\n'
+case "$salto$entradas" in
+  *"${salto}160000 "*) echo "pre-commit: the documentation package holds a submodule, which is not checked." >&2; exit 1 ;;
+esac
 # what is checked is what is about to be committed, not the working folder: a copy of the index, sources included
 tools="${TOOLS:-tools/stratamap/scripts}"
 case "$tools" in /*) ;; *) tools="$PWD/$tools" ;; esac
 C="$PWD/tools/stratamap/ci/check-package.sh"
 copia="$(mktemp -d)"
 trap 'rm -rf "$copia"' EXIT
-git checkout-index --all --prefix="$copia/"
+git checkout-index --all --ignore-skip-worktree-bits --prefix="$copia/"
 cd "$copia"
 # every package folder that exists is checked; if none does (the whole package was staged for deletion), this fails
 TOOLS="$tools" bash "$C" verify || { echo "pre-commit: the documentation package does not pass verification." >&2; exit 1; }
