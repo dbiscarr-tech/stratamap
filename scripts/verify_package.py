@@ -273,6 +273,8 @@ IMG_HTML = re.compile(r"<img\b[^>]*?\bsrc\s*=\s*[\"']([^\"']+)[\"'][^>]*>", re.I
 DEFINICION = re.compile(r"^ {0,3}\[([^\]]+)\]:[ \t]*(<[^<>\n]*>|\S+)", re.M)
 POR_REFERENCIA = re.compile(r"(!?)\[([^\[\]]*)\]\[([^\[\]]*)\]")
 
+ABREVIADA = re.compile(r"(!?)\[([^\[\]]+)\](?![\[(:])")
+
 def vista(ruta):
     carpeta = ruta.parent.parent if ruta.parent.name in EXPORTADAS else ruta.parent
     return carpeta.resolve(), ruta.stem.lower().removeprefix("structurizr-")
@@ -294,7 +296,8 @@ fuentes = [g.resolve() for g in [*d.glob("*"), *(x for c in CARPETAS for x in c.
 
 def fuentes_de(clave):
     propias = {g for g in fuentes if vista(g) == clave}
-    return propias or {g for g in fuentes if g.suffix.lower() == ".dsl" and g.parent == clave[0]}
+    escritas = {g for g in propias if not (g.suffix.lower() == ".puml" and g.parent.name in EXPORTADAS)}
+    return escritas or {g for g in fuentes if g.suffix.lower() == ".dsl" and g.parent == clave[0]} or propias
 
 en_seccion_5 = set()  # views (folder, name) that some section 5 links or shows
 for f in capas_md.values():
@@ -309,7 +312,11 @@ for f in capas_md.values():
     def en_linea(x):
         ruta = definiciones.get((x.group(3) or x.group(2)).lower())
         return f"{x.group(1)}[{x.group(2)}]({ruta})" if ruta else x.group(0)
+    def abreviada(x):
+        ruta = definiciones.get(x.group(2).lower())
+        return f"{x.group(1)}[{x.group(2)}]({ruta})" if ruta else x.group(0)
     seccion = POR_REFERENCIA.sub(en_linea, DEFINICION.sub("", seccion))
+    seccion = ABREVIADA.sub(abreviada, seccion)
     prosa = re.sub(r"`[^`\n]*`", "", seccion)  # an example written as code shows nothing
     mostradas = {destino(f, r) for r in IMAGEN.findall(prosa) + IMG_HTML.findall(prosa)}
     # images go first, so that a clickable image «[![…](x)](x)» is an image and then a link
@@ -348,7 +355,8 @@ for clave in sorted(set(versiones) - en_seccion_5):
 # P13: L4 says who reads and who writes each store, or why it does not.
 ESCRIBE = {"writes", "who writes", "writers", "escribe", "escriben", "quién escribe", "escritores"}
 LEE = {"reads", "who reads", "readers", "lee", "leen", "quién lee", "lectores"}
-SIN_MATRIZ = re.compile(r"^(?:[-*] )?(?:No reader/writer matrix|Sin matriz de lectores y escritores):[ \t]*\S", re.M)
+SIN_MATRIZ = re.compile(r"^(?:[-*] )?[*_]*(?:No reader/writer matrix|Sin matriz de lectores y escritores)[*_]*:"
+                        r"(?![*_ \t]*<(?:reason|motivo)>)[*_ \t]*[^*_ \t\n]", re.M)
 if "L4" in capas_md:
     t = re.sub(r"<!--.*?-->", "", capas_md["L4"].read_text(), flags=re.S)
     t = re.sub(r"^[ \t]*(```|~~~).*?^[ \t]*\1", "", t, flags=re.M | re.S)

@@ -113,6 +113,10 @@ with tempfile.TemporaryDirectory() as tmp:
             ("p11-sin-fuente-enlazada", "![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg", "v.drawio"), True),
             ("p11-con-fuente", "![v](diagramas/v.svg) [imagen](diagramas/v.svg) [fuente](diagramas/v.drawio)", ("v.svg", "v.drawio"), False),
             ("p11-huerfano", "![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg", "otro.svg"), True),
+            ("p11-export-structurizr", "![v](diagramas/puml/structurizr-v.svg) [imagen](diagramas/puml/structurizr-v.svg) [fuente](diagramas/workspace.dsl)",
+             ("puml/structurizr-v.svg", "puml/structurizr-v.puml", "workspace.dsl"), False),
+            ("p11-dsl-sin-enlazar", "![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg", "workspace.dsl"), True),
+            ("p11-referencia-abreviada", "![v](diagramas/v.svg) Ver [imagen].\n\n[imagen]: diagramas/v.svg", ("v.svg",), False),
             ("p11-otra-capa", "El diagrama de contenedores (L2) muestra lo mismo.", (), False)):
         r = con_diagrama(nombre, seccion, archivos)
         caso(f"P11: {nombre} {'FALLA' if falla else 'pasa'}", ("FAIL P11" in r.stdout) == falla and r.returncode == int(falla), r.stdout[-300:])
@@ -122,6 +126,8 @@ with tempfile.TemporaryDirectory() as tmp:
             ("p13-sin-matriz", "demo-library", "", True),
             ("p13-con-motivo", "demo-library", "No reader/writer matrix: the store is external.", False),
             ("p13-motivo-es", "demo-biblioteca", "Sin matriz de lectores y escritores: el almacén es externo.", False),
+            ("p13-con-enfasis", "demo-library", "**No reader/writer matrix:** the store is external.", False),
+            ("p13-marcador", "demo-library", "No reader/writer matrix: <reason>", True),
             ("p13-sin-motivo", "demo-library", "No reader/writer matrix:", True),
             ("p13-comentada", "demo-library", "<!-- No reader/writer matrix: x -->", True),
             ("p13-sin-filas", "demo-library", "| Table | Writes | Reads |\n|---|---|---|\n", True)):
