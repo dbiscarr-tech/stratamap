@@ -17,8 +17,8 @@ PY = [sys.executable, "-I"]
 fallos = 0
 
 
-def correr(args, cwd=None):
-    return subprocess.run(args, capture_output=True, text=True, cwd=cwd)
+def correr(args, cwd=None, env=None):
+    return subprocess.run(args, capture_output=True, text=True, cwd=cwd, env=env)
 
 
 def caso(nombre, ok, detalle=""):
@@ -990,6 +990,37 @@ if "export" in a:
     en_txt = (dd / "en-idioma.drawio").read_text(encoding="utf-8") if (dd / "en-idioma.drawio").exists() else ""
     caso("drawio: con language en el encabezado y la leyenda van en inglés",
          "Purpose: P" in en_txt and "Legend" in en_txt and "Propósito" not in en_txt, en_txt[:300])
+    # draw.io never writes through a link: not the output, not a folder on the way, not through a linked source
+    fuera = tmp / "fuera-dibujo"; fuera.mkdir(); (fuera / "victima").write_text("intacto\n"); shutil.copy(dd / "es.drawio", fuera / "real.drawio")
+    en = tmp / "dibujo-enlaces"; en.mkdir(); os.symlink(fuera / "victima", en / "a.drawio"); os.symlink(fuera, en / "carpeta")
+    os.symlink(fuera / "no-existe", en / "colgante.drawio"); (en / "hondo").mkdir(); os.symlink(fuera, en / "hondo/sub")
+    for nombre, salida in (("la salida", "a.drawio"), ("un enlace roto", "colgante.drawio"), ("la carpeta", "carpeta/b.drawio"),
+                           ("una carpeta más arriba", "hondo/sub/../fuera-dibujo/c.drawio")):
+        r = correr(PY + [str(dibujo), str(dd / "es.json"), str(en / salida)])
+        caso(f"drawio: no escribe si es un enlace {nombre}", r.returncode != 0 and "symbolic link" in r.stderr
+             and (fuera / "victima").read_text() == "intacto\n" and sorted(x.name for x in fuera.iterdir()) == ["real.drawio", "victima"],
+             r.stdout + r.stderr)
+    # a stub instead of Docker: it writes the outputs as the container would, following what is in the mounted folder
+    bin_falso = tmp / "bin-drawio"; bin_falso.mkdir()
+    (bin_falso / "docker").write_text(f"#!{sys.executable}\nimport sys\nfrom pathlib import Path\na = sys.argv\n"
+                                      "(Path(a[a.index('-v') + 1].rsplit(':', 1)[0]) / Path(a[a.index('-o') + 1]).name).write_text('<svg/>')\n")
+    (bin_falso / "docker").chmod(0o755)
+    env_falso = {**os.environ, "PATH": f"{bin_falso}{os.pathsep}{os.environ['PATH']}"}
+    exportador = str(RAIZ / "scripts/export_drawio.py")
+    for nombre, caso_dir, enlace, destino in (("el origen", "origen", "d.drawio", fuera / "real.drawio"),
+                                              ("el SVG", "svg", "d.svg", fuera / "victima"), ("el PNG", "png", "d.png", fuera / "victima")):
+        c = tmp / f"dibujo-{caso_dir}"; c.mkdir()
+        if enlace != "d.drawio":
+            shutil.copy(dd / "es.drawio", c / "d.drawio")
+        os.symlink(destino, c / enlace)
+        r = correr(PY + [exportador, str(c / "d.drawio")], env=env_falso)
+        caso(f"drawio: el exportador rechaza un enlace en {nombre}", r.returncode != 0 and "symbolic link" in r.stderr
+             and (fuera / "victima").read_text() == "intacto\n" and sorted(x.name for x in fuera.iterdir()) == ["real.drawio", "victima"],
+             r.stdout + r.stderr)
+    c = tmp / "dibujo-limpio"; c.mkdir(); shutil.copy(dd / "es.drawio", c / "d.drawio")
+    r = correr(PY + [exportador, str(c / "d.drawio")], env=env_falso)
+    caso("drawio: sin enlaces el exportador escribe el SVG y el PNG", r.returncode == 0 and (c / "d.svg").exists() and (c / "d.png").exists(),
+         r.stdout + r.stderr)
     nodo = json.loads((RAIZ / "desarrollo/fixtures/demo-biblioteca-es/workspace.json").read_text(encoding="utf-8"))
     nodo["model"]["deploymentNodes"] = [{"id": "900", "name": "Servidor suelto", "tags": "Element,Deployment Node"}]
     estilos = nodo["views"]["configuration"]["styles"]

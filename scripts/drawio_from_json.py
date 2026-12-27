@@ -12,7 +12,12 @@ an error: icon names must never be invented.
 """
 import json
 import sys
+from pathlib import Path
 from xml.sax.saxutils import quoteattr
+
+sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from safe_print import one_line
 
 ICONOS = {
     "app_services/API_Management_Services", "app_services/App_Services", "app_services/App_Service_Plans",
@@ -109,6 +114,15 @@ def normalizar(d):
     return salida
 
 
+def refuse_links(path):
+    """Exit if a write to `path` would follow a symbolic link: the file or any folder on the way to it. A folder link
+    that sits right under the root (/tmp and /var on macOS) belongs to the system and is allowed."""
+    full = Path.cwd() / path
+    for p in (*reversed(full.parents), full):
+        if p.is_symlink() and (p == full or p.parent != Path(full.anchor)):
+            sys.exit(one_line(f"FAIL: {p} is a symbolic link; delete it, or give the real path, and try again"))
+
+
 def main(entrada, salida):
     d = normalizar(json.load(open(entrada, encoding="utf-8")))
     m = d["meta"]
@@ -171,6 +185,7 @@ def main(entrada, salida):
     xml = (f'<mxfile host="stratamap"><diagram name="{m["titulo"]}"><mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" '
            f'page="1" pageScale="1" pageWidth="{m["ancho"]}" pageHeight="{m["alto"]}" math="0" shadow="0"><root>'
            f'<mxCell id="0"/><mxCell id="1" parent="0"/>' + "".join(doc.cells) + "</root></mxGraphModel></diagram></mxfile>")
+    refuse_links(salida)
     open(salida, "w", encoding="utf-8").write(xml)
     print(f"{salida}: {len(d.get('nodos', []))} nodes, {len(d.get('enlaces', []))} links")
 
