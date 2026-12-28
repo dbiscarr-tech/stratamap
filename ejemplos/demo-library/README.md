@@ -1,6 +1,6 @@
 # Library (fictitious system) · Architecture documentation
 
-Package status: **complete for the layers that apply (L0 to L4)**. **Invented** example: the system does not exist; its code is in `source/` only so that the evidence can be checked. Reviewed: 2026-12-22 · System commit: `a1b2c3d` (branch `main`).
+Package status: **complete for the layers that apply (L0 to L4)**. **Invented** example: the system does not exist; its code is in `../demo-library-source/` only so that the evidence can be checked. Reviewed: 2026-12-22 · System commit: `a1b2c3d` (branch `main`).
 
 ## L0 · System sheet
 
@@ -46,5 +46,5 @@ System type: **own code**.
 From the root of the repository:
 
 ```
-python3 -I scripts/verify_package.py ejemplos/demo-library --source ejemplos/demo-library/source
+python3 -I scripts/verify_package.py ejemplos/demo-library --source ejemplos/demo-library-source
 ```

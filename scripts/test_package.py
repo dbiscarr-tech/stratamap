@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory() as tmp:
     r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(lib)])
     caso("el paquete de ejemplo en inglés pasa verify_package", r.returncode == 0, r.stdout[-300:])
     for ejemplo in (lib, RAIZ / "ejemplos/demo-biblioteca"):
-        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(ejemplo), "--source", str(lib / "source")])
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(ejemplo), "--source", str(RAIZ / "ejemplos/demo-library-source")])
         caso(f"la evidencia de {ejemplo.name} calza con su código", r.returncode == 0 and "WARN P06" not in r.stdout, r.stdout[-300:])
     r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), "--no-mermaid", str(lib)])
     caso("las salidas del ejemplo en inglés pasan verify_outputs --no-mermaid", r.returncode == 0 and "FAIL" not in r.stdout, r.stdout[-300:] + r.stderr[-300:])
@@ -207,6 +207,67 @@ with tempfile.TemporaryDirectory() as tmp:
     r = p12_con("p12-id-no-texto", {"stratamap.id": ["a"]}, ("verificado",))
     caso("P12: un stratamap.id que no es texto FALLA sin traceback",
          "FAIL P12" in r.stdout and "not a readable" in r.stdout and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
+
+    limpio = '<svg xmlns="http://www.w3.org/2000/svg"/>'
+    malo = '<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>'
+    for k_, (archivo, contenido) in enumerate(((".svg", malo), ("..svg", malo), (".SVG", malo), (".html", "<p>"),
+                                               (".htm", "<p>"), (".xhtml", "<p>"), (".svgz", "x"), (".md", b"\xff"),
+                                               (".mmd", b"\xff"))):
+        p = tmp / f"solo-extension-{k_}"; p.mkdir(); (p / "a.svg").write_text(limpio)
+        (p / archivo).write_bytes(contenido if isinstance(contenido, bytes) else contenido.encode())
+        r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(p)])
+        caso(f"verify_outputs revisa un archivo llamado «{archivo}»", r.returncode == 1 and "Traceback" not in r.stderr,
+             r.stdout[-300:] + r.stderr[-300:])
+    p = tmp / "solo-extension-png"; p.mkdir(); (p / "a.svg").write_text(limpio); (p / ".png").write_bytes(b"x")
+    r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(p)])
+    caso("verify_outputs: un archivo llamado «.png» no rompe V03", r.returncode == 0 and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
+
+    p = tmp / "solo-extension-par"; p.mkdir(); (p / ".svg").write_text(limpio)
+    (p / ".png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + (4000).to_bytes(4, "big") * 2)
+    r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(p)])
+    caso("V03 no mide un «.png» que tiene su «.svg»", "WARN V03" not in r.stdout and r.returncode == 0, r.stdout[-300:] + r.stderr[-300:])
+
+    for k_, (archivo, falla) in enumerate((
+            ("x.xml", True), ("x.xht", True), ("x.js", True), ("x.shtml", True), ("x.txt", True), ("LICENSE", True),
+            ("x.svg.xml", True), ("x.py", True), (".env", True), ("sub/x.xsl", True), (".DS_Store", False),
+            (".gitkeep", False), (".gitignore", False), (".gitattributes", False), ("x.json", False), ("X.PDF", False),
+            ("x.vsdx", False), ("x.dsl", False), ("x.puml", False), ("x.jpg", False),
+            ("x.jpeg", False), ("x.gif", False), ("x.webp", False),
+            (".order", False), ("Thumbs.db", False), ("desktop.ini", False), ("Desktop.ini", False), ("thumbs.db", False),
+            (".git/config", False), ("sub/.git", False), ("x.htm.puml", True), ("x.svg.vsdx", True), ("x.html.md", True),
+            ("x.svg.json", True), ("x.xml.mmd", True), ("x.XHTML.dsl", True), ("x.shtml.puml", True),
+            ("x.svgz.pdf", True), ("x.xht.md", True), ("svg.md", False))):
+        p = tmp / f"tipos-{k_}"; (p / "sub").mkdir(parents=True); (p / "a.svg").write_text(limpio)
+        (p / archivo).parent.mkdir(exist_ok=True); (p / archivo).write_text("x")
+        r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(p), "--no-mermaid"])
+        motivos = [l for l in r.stdout.splitlines() if l.startswith("FAIL:") and f"{archivo} is " in l
+                   and ("not a type of file" in l or "is named as" in l)]
+        caso(f"verify_outputs {'FALLA' if falla else 'admite'} «{archivo}»",
+             r.returncode == int(falla) and bool(motivos) == falla and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
+    for k_, (archivo, contenido, falla) in enumerate((
+            ("x.puml", limpio, True), ("x.dsl", "  <!DOCTYPE html><script></script>", True), ("x.mmd", "<!-- a --><svg/>", True),
+            ("x.puml", "\ufeff<script>a()</script>", True), ("x.mmd", limpio.encode("utf-16"), True),
+            ("x.drawio", limpio, True), ("x.drawio", '<?xml version="1.0"?><!-- a --><html></html>', True),
+            ("x.drawio", "<!-- sin cerrar <mxfile>", True), ("x.drawio", '<x:svg xmlns:x="http://www.w3.org/2000/svg"/>', True),
+            ("x.drawio", "x", True), ("x.drawio", "x<svg/>", True), ("x.drawio", "", True),
+            ("x.drawio", '<?xml version="1.0"?>\n<!-- a -->\n<mxfile host="x"></mxfile>', False),
+            ("x.drawio", "<mxGraphModel/>", False), ("x.svg.puml", "@startuml\n@enduml\n", True),
+            ("x.HTML.mmd", "graph TD\n a-->b\n", True), ("x.drawio.puml", "@startuml\nA -> B : <b>x</b>\n@enduml\n", False),
+            ("x.dsl", "workspace {}\n", False))):
+        p = tmp / f"fuente-{k_}"; p.mkdir(); (p / "a.svg").write_text(limpio)
+        (p / archivo).write_bytes(contenido if isinstance(contenido, bytes) else contenido.encode())
+        r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(p), "--no-mermaid"])
+        caso(f"verify_outputs {'FALLA' if falla else 'admite'} la fuente «{archivo}» ({k_})",
+             r.returncode == int(falla) and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
+    p = tmp / "dentro-de-git/.git/copia"; p.mkdir(parents=True); (p / "a.svg").write_text(limpio); (p / "x.xml").write_text("x")
+    for nombre, args, falla in (("una carpeta que está dentro de «.git»", [str(p)], True),
+                                ("la raíz que tiene ese «.git»", [str(p.parent.parent)], False),
+                                ("la raíz y además la carpeta de dentro", [str(p.parent.parent), str(p)], True)):
+        r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), *args, "--no-mermaid"])
+        caso(f"verify_outputs {'FALLA' if falla else 'admite'} {nombre}",
+             r.returncode == int(falla) and ("x.xml is not a type" in r.stdout) == falla, r.stdout[-300:] + r.stderr[-300:])
+    r = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(RAIZ / "ejemplos/demo-library"), "--no-mermaid"])
+    caso("el ejemplo solo tiene tipos admitidos", r.returncode == 0, r.stdout[-300:])
 
     formas = tmp / "v03"; formas.mkdir()
     ns = 'xmlns="http://www.w3.org/2000/svg"'
@@ -944,6 +1005,24 @@ with tempfile.TemporaryDirectory() as tmp:
     caso("deliver_to_repo crea rama y commit locales con PROCEDENCIA.md", r.returncode == 0 and (r2 / "docs/arquitectura-por-capas/PROCEDENCIA.md").exists() and "arquitectura por capas" in log, r.stdout + r.stderr)
     r = subprocess.run(ENT + [str(sin_evidencia), str(r2)], capture_output=True, text=True, env=GENV)
     caso("no pisa una entrega que ya existe", r.returncode != 0)
+    for nombre, contenido in (("x.xml", "x"), ("sub/pagina.html", "x"), ("x.puml", "<svg/>")):
+        malo = tmp / f"entrega-{Path(nombre).suffix[1:]}"; shutil.copytree(sin_evidencia, malo)
+        (malo / nombre).parent.mkdir(exist_ok=True); (malo / nombre).write_text(contenido)
+        d = repo_nuevo("r-" + Path(nombre).suffix[1:])
+        for extra in ([], ["--dry-run"]):
+            r = subprocess.run(ENT + [str(malo), str(d), *extra], capture_output=True, text=True, env=GENV)
+            ramas = subprocess.run(["git", "-C", str(d), "branch"], capture_output=True, text=True).stdout
+            caso(f"una entrega con «{nombre}» se rechaza antes de copiar {' '.join(extra)}",
+                 r.returncode != 0 and nombre in r.stdout and not (d / "docs").exists() and "architecture-layers" not in ramas
+                 and "arquitectura-por-capas" not in ramas, r.stdout + r.stderr)
+    con_restos = tmp / "entrega-restos"; shutil.copytree(sin_evidencia, con_restos)
+    for n in (".DS_Store", "Thumbs.db", "Desktop.ini", ".order"):
+        (con_restos / n).write_text("x")
+    d = repo_nuevo("r-restos")
+    r = subprocess.run(ENT + [str(con_restos), str(d)], capture_output=True, text=True, env=GENV)
+    copiados = {p.name for p in (d / "docs").rglob("*")}
+    caso("la entrega no copia los archivos del sistema", r.returncode == 0 and ".order" in copiados
+         and not copiados & {".DS_Store", "Thumbs.db", "Desktop.ini"}, r.stdout + r.stderr)
     en = tmp / "paquete-en"; shutil.copytree(RAIZ / "ejemplos/demo-library", en)
     di = json.loads((en / "inventory.json").read_text())
     for x in di["elements"] + di["relations"]:
@@ -1021,7 +1100,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # the action: its own scripts check the repository it is run from, whatever that repository carries
     def accion(nombre, preparar=None, **entorno):
         d = tmp / nombre
-        shutil.copytree(RAIZ / "ejemplos/demo-library/source", d)
+        shutil.copytree(RAIZ / "ejemplos/demo-library-source", d)
         shutil.copytree(RAIZ / "ejemplos/demo-library", d / "docs/architecture-layers")
         if preparar:
             preparar(d)

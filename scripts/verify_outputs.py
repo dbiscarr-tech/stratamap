@@ -14,6 +14,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from safe_print import say
+from file_types import motivo_no_admitido
 
 ROOT = Path(__file__).resolve().parent.parent
 OPCIONES_SIN_MERMAID = ("--no-mermaid", "--sin-mermaid")
@@ -58,13 +59,27 @@ for base in objetivos:
             todos += [Path(raiz) / n for n in nombres if not (Path(raiz) / n).is_symlink()]
 
 def archivos(*extensiones):
-    return [p for p in todos if p.suffix.lower() in extensiones]
+    # by the end of the name: «.svg» alone has no suffix for Python, and a server still serves it as an SVG
+    return [p for p in todos if p.name.lower().endswith(extensiones)]
 
 svgs = archivos(".svg")
 for pagina in archivos(".html", ".htm", ".xhtml"):  # a page can run code and load anything, and none of it is checked
     fallos += 1; say(f"FAIL: {rel(pagina)} is an HTML page and is not checked; take it out of the documentation")
 for comprimido in archivos(".svgz"):
     fallos += 1; say(f"FAIL: {rel(comprimido)} is a compressed SVG and is not checked; export it as .svg")
+
+# An allow list of types: a script hides under many extensions (.xml, .xht, .js…), so what is not documentation fails.
+# Only the SVG and Mermaid content is checked; of a diagram source only how it starts, the other types by name alone.
+APARTE = (".html", ".htm", ".xhtml", ".svgz")  # reported above with their own message
+def interno_de_git(p):
+    # a folder checked from the root of a clone holds git's own files, which have no documentation type. Only a .git
+    # inside what was asked counts: a target that itself lives under a .git is checked like any other
+    return all(".git" in p.relative_to(base).parts for base in objetivos if p.is_relative_to(base))
+
+for p in todos:
+    motivo = None if interno_de_git(p) or p.name.lower().endswith(APARTE) else motivo_no_admitido(p)
+    if motivo:
+        fallos += 1; say(f"FAIL: {rel(p)} {motivo}")
 
 # V01: an SVG must be well formed UTF-8, carry no script and load nothing from outside itself. It is an allow list
 # (what PlantUML, draw.io and Mermaid write): anything else fails, so a new trick does not need a new rule.
@@ -156,7 +171,7 @@ for svg in svgs:
 MEDIDA = re.compile(r"\s*(\d+(?:\.\d+)?)(?:px)?\s*")
 
 def tamano(imagen):
-    if imagen.suffix.lower() == ".png":
+    if imagen.name.lower().endswith(".png"):
         with imagen.open("rb") as h:
             cab = h.read(24)
         if cab[:8] != b"\x89PNG\r\n\x1a\n" or cab[12:16] != b"IHDR":
@@ -175,8 +190,8 @@ def tamano(imagen):
         return None
 
 # a PNG with an SVG of the same name is an export of it, maybe scaled (export_drawio.py writes it at 2x): the SVG is measured
-con_svg = {p.with_suffix("") for p in svgs}
-for imagen in [p for p in svgs if p not in rechazados] + [p for p in archivos(".png") if p.with_suffix("") not in con_svg]:
+con_svg = {str(p)[:-4] for p in svgs}  # both extensions have four characters; a name may be only its extension
+for imagen in [p for p in svgs if p not in rechazados] + [p for p in archivos(".png") if str(p)[:-4] not in con_svg]:
     medida = None if imagen.stem.endswith("-key") else tamano(imagen)
     if medida and min(medida) > 0:
         w, h = medida

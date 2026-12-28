@@ -79,4 +79,4 @@ A failure in the middle of the job leaves part of the readers without a reminder
 
 ## Traceability footer
 - Written against commit `a1b2c3d` (2026-12-22); environment consulted: none.
-- Sources: the fictitious code in [`source/`](source/README.md).
+- Sources: the fictitious code in `demo-library-source/`, next to this package.

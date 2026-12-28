@@ -12,6 +12,11 @@ opens a pull request: that needs the owner's approval, and the script prints the
 import json, shutil, subprocess, sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from safe_print import say
+from file_types import DEL_SISTEMA, motivo_no_admitido
+
 args = sys.argv[1:]
 dry = "--dry-run" in args
 if dry:
@@ -71,6 +76,13 @@ if not (repo / destino).resolve().is_relative_to(repo.resolve()):
 enlaces = [p for p in paquete.rglob("*") if p.is_symlink()]
 if enlaces:  # a link would copy the content of any file of this machine into the commit
     sys.exit(f"{enlaces[0]} is a symbolic link: the package may only carry files.")
+# the same types verify_outputs.py allows, over what would be copied
+rechazados = [(p, motivo) for p in sorted(paquete.rglob("*"))
+              if p.is_file() and "__pycache__" not in p.relative_to(paquete).parts and (motivo := motivo_no_admitido(p))]
+if rechazados:
+    for p, motivo in rechazados:
+        say(f"FAIL: {p.relative_to(paquete)} {motivo}")
+    sys.exit("The package holds files that may not be delivered: nothing is copied.")
 if ".." in Path(destino).parts:
     sys.exit(f"{destino}: «..» is not allowed in the destination")
 rama_base = git("symbolic-ref", "-q", "HEAD", check=False).removeprefix("refs/heads/")  # empty when HEAD is detached
@@ -102,9 +114,13 @@ def deshacer():
     return True
 
 
+def sin_copiar(carpeta, nombres):
+    return [n for n in nombres if n.endswith(".png") or n == "__pycache__" or n.lower() in DEL_SISTEMA]
+
+
 try:
     git("checkout", "-q", "-b", rama)
-    shutil.copytree(paquete, repo / destino, ignore=shutil.ignore_patterns("*.png", "__pycache__"))
+    shutil.copytree(paquete, repo / destino, ignore=sin_copiar)
     if ingles:
         (repo / destino / "PROVENANCE.md").write_text(f"""# Provenance of this documentation
 
