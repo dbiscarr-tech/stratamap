@@ -24,7 +24,7 @@ P13 asks for a table with a «Writes» and a «Reads» column, or for the line t
 that every store has a row, that the cells are right or that the reason is good.
 The legend warning of P11 only looks for a line that starts with «Legend:» or «Leyenda:» under each image shown in
 section 5, not what it says; a Mermaid block is not asked for one.
-P12 compares each exported workspace.json (not the .dsl, so a stale export passes; draw.io, Mermaid and deployment nodes
+P12 fails on an exported workspace.json with no elements and compares each one (not the .dsl, so a stale export passes; draw.io, Mermaid and deployment nodes
 are not compared); an element is matched like the ends of an arrow and, if the inventory does not have it, not checked (elements that share
 a name and not a state only get a warning); an arrow whose ends are not found
 in the inventory (nor for what contains them) only warns (renaming an end is enough), `stratamap.id` is trusted even if it
@@ -96,7 +96,11 @@ if not readme.exists(): fail("P01", "missing README.md")
 if not inv_path.exists(): fail("P01", "missing inventory.json (or inventario.json)")
 if fallos: sys.exit(1)
 inv = normalizar(json.loads(inv_path.read_text()))
-capas_md = {p.name[:2]: p for p in d.glob("L[1-6]-*.md")}
+capas_md = {}
+for p in sorted(d.glob("L[1-6]-*.md")):
+    primero = capas_md.setdefault(p.name[:2], p)
+    if primero != p:  # only one of the two would be read by the other checks
+        fail("P01", f"{p.name[:2]} has two files ({primero.name}, {p.name}): keep one")
 for fila in re.findall(r"^\| (L[1-6]) [^|]*\| (sí[^|]*|yes[^|]*|no)\s*\|[^|]*\| ([^|]*)\|", readme.read_text(), re.M):
     capa, aplica, estado = fila[0], fila[1].strip(), fila[2].strip()
     if aplica.startswith("no") and capa in capas_md: fail("P01", f"{capa} marked «no» but has a file")
@@ -318,6 +322,11 @@ POR_REFERENCIA = re.compile(r"(!?)\[([^\[\]]*)\]\[([^\[\]]*)\]")
 
 ABREVIADA = re.compile(r"(!?)\[([^\[\]]+)\](?![\[(:])")
 
+def extension(ruta):
+    """From the last dot of the name: a file called only «.svg» has one too, which Path.suffix does not see."""
+    nombre = ruta.name.lower()
+    return nombre[nombre.rfind("."):] if "." in nombre else ""
+
 def vista(ruta):
     carpeta = ruta.parent.parent if ruta.parent.name in EXPORTADAS else ruta.parent
     return carpeta.resolve(), ruta.stem.lower().removeprefix("structurizr-")
@@ -343,7 +352,7 @@ def destino(f, ruta):
 CARPETAS = [c for c in (d / "diagrams", d / "diagramas") if c.is_dir()]
 versiones = {}
 for g in [*d.glob("*"), *(x for c in CARPETAS for x in c.rglob("*"))]:
-    if g.suffix.lower() in IMAGENES and not g.stem.endswith("-key"):
+    if extension(g) in IMAGENES and not g.stem.endswith("-key"):
         real = resolver(g, f"file that cannot be read: {g.name[:80]}")
         if real:
             versiones.setdefault(vista(g), set()).add(real)
@@ -351,13 +360,13 @@ def clave_fuente(ruta):
     return ruta.relative_to(d).as_posix() if ruta.is_relative_to(d) else ruta.name
 
 FUENTES = {".dsl", ".drawio", ".mmd", ".puml"}
-fuentes = [r for g in [*d.glob("*"), *(x for c in CARPETAS for x in c.rglob("*"))] if g.suffix.lower() in FUENTES
+fuentes = [r for g in [*d.glob("*"), *(x for c in CARPETAS for x in c.rglob("*"))] if extension(g) in FUENTES
            if (r := resolver(g, f"file that cannot be read: {g.name[:80]}"))]
 
 def fuentes_de(clave):
     propias = {g for g in fuentes if vista(g) == clave}
-    escritas = {g for g in propias if not (g.suffix.lower() == ".puml" and g.parent.name in EXPORTADAS)}
-    return escritas or {g for g in fuentes if g.suffix.lower() == ".dsl" and g.parent == clave[0]} or propias
+    escritas = {g for g in propias if not (extension(g) == ".puml" and g.parent.name in EXPORTADAS)}
+    return escritas or {g for g in fuentes if extension(g) == ".dsl" and g.parent == clave[0]} or propias
 
 en_seccion_5 = set()  # views (folder, name) that some section 5 links or shows
 # «Legend: …» or «Leyenda: …» as a line of its own, maybe in a list, a quote or with emphasis; its text may be on that
@@ -408,14 +417,14 @@ for f in capas_md.values():
     sueltas = ENLACE.sub("", IMAGEN.sub("", seccion))
     for ruta in re.findall(r"`([^`\s*?<>{}]+\.(?:dsl|svg|png|jpe?g|gif|webp|drawio|mmd|puml|pdf|vsdx))`", sueltas, re.I):
         fail("P11", f"{f.name}: diagram cited without a link: {ruta}")
-    enlazada = any((destino(f, r) or Path()).suffix.lower() in IMAGENES | {".drawio"} for r in enlaces)
+    enlazada = any(extension(destino(f, r) or Path()) in IMAGENES | {".drawio"} for r in enlaces)
     nombra = re.search(r"(?:diagrams|diagramas)/|\.dsl\b", seccion)
-    hay_imagen = any(g.suffix.lower() in MOSTRABLES for rutas in versiones.values() for g in rutas)
+    hay_imagen = any(extension(g) in MOSTRABLES for rutas in versiones.values() for g in rutas)
     if nombra and hay_imagen and not mostradas and not enlazada and not re.search(r"^[ \t]*(?:```|~~~)[ \t]*mermaid", m.group(1), re.M):
         fail("P11", f"{f.name}: section 5 names the diagrams and shows none")
     for ruta in enlaces:
         a_donde = destino(f, ruta)
-        if a_donde is None or a_donde.suffix.lower() not in MOSTRABLES or not a_donde.is_file():
+        if a_donde is None or extension(a_donde) not in MOSTRABLES or not a_donde.is_file():
             continue
         if a_donde not in mostradas and len(versiones.get(vista(a_donde), ())) <= 1:
             fail("P11", f"{f.name}: image linked but not shown: {ruta}")
@@ -490,6 +499,8 @@ for w in modelos:
     except (ValueError, KeyError, TypeError, AttributeError):
         fail("P12", f"{w.parent.name}/{w.name}: not a readable Structurizr model; export it again")
         continue
+    if not elementos:  # nothing would be compared, and the check would pass
+        fail("P12", f"{w.parent.name}/{w.name}: the model has no elements; export it again")
     dudosos = set()  # names that several elements of the inventory share with different states
     for nombre, propios_, puestas in elementos:
         if len({frozenset(estado_de.get(x, ())) for x in propios_}) > 1:
