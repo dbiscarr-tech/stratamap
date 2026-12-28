@@ -33,7 +33,7 @@ Version in `VERSION`, changes in `CHANGELOG.md`; installation and use in `README
 5. **Export and check**, always with the scripts:
    - `python3 -I <skill>/scripts/export_structurizr.py <folder with workspace.dsl>`: validates, exports, renders and runs the lint.
    - `python3 -I <skill>/scripts/export_drawio.py <file.drawio>`: SVG with the icons embedded.
-   - `python3 -I <skill>/scripts/verify_outputs.py <folder>`: self-contained SVG, Mermaid that parses, image proportion.
+   - `python3 -I <skill>/scripts/verify_outputs.py <folder>`: only documentation file types (rule 10 of `references/diagramas.md`), self-contained SVG, Mermaid that parses, image proportion.
    - `python3 -I <skill>/scripts/verify_package.py <package> --source <deployed source>`: structure, IDs, states and evidence. `<deployed source>` is the system repository if its working folder holds the deployed commit; otherwise, the folder extracted from that commit (see «The source is what is deployed»).
 6. **Look at the result.** Render the image and review it against the reference example before delivering it; the lint measures the shape, not whether it reads well.
 7. **Keep the check in the repository.** If the system has a repository, propose to the system owner a pipeline; it is not added without their approval. Prefer the action, which copies nothing into the repository: `ci/github-uses-action.yml` or `ci/forgejo-uses-action.yml`. Where the runner cannot reach github.com, or for Azure Pipelines and the hook `ci/pre-commit.sh`, the tools must be installed into the repository (`install.sh --repo`).

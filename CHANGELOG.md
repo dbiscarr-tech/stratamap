@@ -3,8 +3,10 @@
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
 ## 1.7.0 · 2026-12-27 · only documentation file types
-- `verify_outputs.py` fails on any file that is not `.md`, `.json`, `.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.pdf`, `.vsdx`, `.dsl`, `.drawio`, `.mmd` or `.puml`; `.DS_Store`, `.gitkeep`, `.gitignore` and `.gitattributes` are left alone. Before, an SVG with a script saved as `.xml` passed.
-- It is partial: only SVG and Mermaid content is read; active content inside another allowed type is not detected.
+- `verify_outputs.py` fails on any file that is not `.md`, `.json`, `.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.pdf`, `.vsdx`, `.dsl`, `.drawio`, `.mmd` or `.puml`; `.DS_Store`, `Thumbs.db`, `desktop.ini`, `.order`, `.gitkeep`, `.gitignore` and `.gitattributes` are accepted by their name, in any capitalization, without reading them; what is inside `.git` is not looked at by type. Before, an SVG with a script saved as `.xml` passed.
+- It also fails on a `.puml`, `.dsl` or `.mmd` that starts with `<`, a `.drawio` that does not start as a draw.io file, and any file with `.svg.`, `.svgz.`, `.html.`, `.htm.`, `.xhtml.`, `.xht.`, `.shtml.` or `.xml.` before its last extension (`x.svg.png` too).
+- `deliver_to_repo.py` rejects the same files before copying anything, and no longer copies `.DS_Store`, `Thumbs.db` or `desktop.ini`.
+- It is partial: only SVG and Mermaid content is read, and of the diagram sources only how they start; active content inside another allowed type (a script inside a valid draw.io file included), behind unusual first characters, or in the files accepted by name, is not detected.
 - The code of the English example moved from `ejemplos/demo-library/source/` to `ejemplos/demo-library-source/`.
 - **A package that passed with 1.6.1 can fail now.** The package format does not change.
 

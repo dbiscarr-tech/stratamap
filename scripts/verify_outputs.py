@@ -14,6 +14,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from safe_print import say
+from file_types import motivo_no_admitido
 
 ROOT = Path(__file__).resolve().parent.parent
 OPCIONES_SIN_MERMAID = ("--no-mermaid", "--sin-mermaid")
@@ -68,14 +69,17 @@ for comprimido in archivos(".svgz"):
     fallos += 1; say(f"FAIL: {rel(comprimido)} is a compressed SVG and is not checked; export it as .svg")
 
 # An allow list of types: a script hides under many extensions (.xml, .xht, .js…), so what is not documentation fails.
-# Only the SVG and Mermaid content is checked; the other allowed types are accepted by their name alone.
-ADMITIDOS = (".md", ".json", ".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf", ".vsdx", ".dsl", ".drawio",
-             ".mmd", ".puml")
-NOMBRES_ADMITIDOS = {".DS_Store", ".gitkeep", ".gitignore", ".gitattributes"}  # left by the system or by git
+# Only the SVG and Mermaid content is checked; of a diagram source only how it starts, the other types by name alone.
 APARTE = (".html", ".htm", ".xhtml", ".svgz")  # reported above with their own message
+def interno_de_git(p):
+    # a folder checked from the root of a clone holds git's own files, which have no documentation type. Only a .git
+    # inside what was asked counts: a target that itself lives under a .git is checked like any other
+    return all(".git" in p.relative_to(base).parts for base in objetivos if p.is_relative_to(base))
+
 for p in todos:
-    if p.name not in NOMBRES_ADMITIDOS and not p.name.lower().endswith(ADMITIDOS + APARTE):
-        fallos += 1; say(f"FAIL: {rel(p)} is not a type of file this documentation allows ({', '.join(ADMITIDOS)})")
+    motivo = None if interno_de_git(p) or p.name.lower().endswith(APARTE) else motivo_no_admitido(p)
+    if motivo:
+        fallos += 1; say(f"FAIL: {rel(p)} {motivo}")
 
 # V01: an SVG must be well formed UTF-8, carry no script and load nothing from outside itself. It is an allow list
 # (what PlantUML, draw.io and Mermaid write): anything else fails, so a new trick does not need a new rule.
