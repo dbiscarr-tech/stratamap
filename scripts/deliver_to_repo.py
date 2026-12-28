@@ -9,7 +9,7 @@ Copies the package under the destination, adds PROVENANCE.md (PROCEDENCIA.md in 
 installed (verify_package.py against the repository itself), creates a branch and commits. It never pushes and never
 opens a pull request: that needs the owner's approval, and the script prints the commands for it.
 """
-import json, shutil, subprocess, sys
+import json, shutil, subprocess, sys, traceback
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
@@ -41,8 +41,15 @@ def fallar(mensaje):
     sys.exit(one_line(mensaje))
 
 
-# errors that nobody catches also quote names (a copy that fails lists them)
-sys.excepthook = lambda tipo, error, *_: print(one_line(f"FAIL: {tipo.__name__}: {error}"), file=sys.stderr)
+def informar(tipo, error, traza):
+    """Errors that nobody catches also quote names (a copy that fails lists them): the trace is kept, neutralized."""
+    print(one_line(f"FAIL: {tipo.__name__}: {error}"), file=sys.stderr)
+    for linea in "".join(traceback.format_exception(tipo, error, traza)).split("\n"):
+        if linea:
+            print(f"trace: {one_line(linea)}", file=sys.stderr)
+
+
+sys.excepthook = informar
 
 
 def git(*a, check=True):
@@ -100,7 +107,7 @@ if git("rev-parse", "-q", "--verify", f"refs/heads/{rama}", check=False):
     fallar(f"The branch {rama} already exists in the repository: nothing is copied.")
 creadas = [p for p in (repo / destino).parents if not p.exists()]  # the only folders an undo may remove
 if dry:
-    print(f"[dry-run] would copy {paquete.name} to {repo.name}/{destino}, create the branch {rama} from {base} and make a local commit.")
+    say(f"[dry-run] would copy {paquete.name} to {repo.name}/{destino}, create the branch {rama} from {base} and make a local commit.")
     sys.exit(0)
 def deshacer():
     """Leave the repository as it was found: it had no changes, and neither the destination nor the branch existed."""
@@ -118,7 +125,7 @@ def deshacer():
         padre.rmdir()
     ahora = git("symbolic-ref", "-q", "HEAD", check=False).removeprefix("refs/heads/") or git("rev-parse", "HEAD", check=False)
     if ahora != base or copia.exists() or git("status", "--porcelain", check=False):
-        print(f"WARNING: the delivery could not be undone completely; check {repo} (it was on {base}).", file=sys.stderr)
+        print(one_line(f"WARNING: the delivery could not be undone completely; check {repo} (it was on {base})."), file=sys.stderr)
         return False
     return True
 
@@ -168,5 +175,5 @@ except BaseException:  # any failure after this point, a failed commit included
     if deshacer():
         print("Nothing was delivered: the repository is as it was.", file=sys.stderr)
     raise
-print(f"Done, local only: branch {rama} with one commit in {repo}.")
-print(f"To publish it (needs the owner's approval): git -C {repo} push -u origin {rama}  and open the pull request.")
+say(f"Done, local only: branch {rama} with one commit in {repo}.")
+say(f"To publish it (needs the owner's approval): git -C {repo} push -u origin {rama}  and open the pull request.")

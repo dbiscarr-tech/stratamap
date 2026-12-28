@@ -117,6 +117,7 @@ with tempfile.TemporaryDirectory() as tmp:
              ("puml/structurizr-v.svg", "puml/structurizr-v.puml", "workspace.dsl"), None),
             ("p11-dsl-sin-enlazar", "![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg", "workspace.dsl"), "no link to the source"),
             ("p11-referencia-abreviada", "![v](diagramas/v.svg) Ver [imagen].\n\n[imagen]: diagramas/v.svg", ("v.svg",), None),
+            ("p11-fuente-solo-extension", "![v](diagramas/v.svg) [imagen](diagramas/v.svg) [fuente](diagramas/.dsl)", ("v.svg", ".dsl"), None),
             ("p11-otra-capa", "El diagrama de contenedores (L2) muestra lo mismo.", (), None)):
         if falla is None:  # a passing case needs a source, linked, for every image
             for a in archivos:
@@ -1031,6 +1032,11 @@ with tempfile.TemporaryDirectory() as tmp:
     def limpia(r):
         salida = r.stdout + r.stderr
         return r.returncode != 0 and "##" not in salida and not any(x.lstrip().startswith("::") for x in salida.splitlines())
+    malo = tmp / inyecta; shutil.copytree(sin_evidencia, malo)
+    r = subprocess.run(ENT + [str(malo), str(repo_nuevo("r-ruta")), "--dry-run"], capture_output=True, text=True, env=GENV)
+    salida = r.stdout + r.stderr
+    caso("deliver_to_repo: la ruta del paquete no abre un comando de CI", r.returncode == 0 and "[dry-run]" in salida and "##" not in salida
+         and not any(x.lstrip().startswith("::") for x in salida.splitlines()), salida)
     malo = tmp / "entrega-enlace"; shutil.copytree(sin_evidencia, malo); os.symlink("README.md", malo / inyecta)
     r = subprocess.run(ENT + [str(malo), str(repo_nuevo("r-enlace"))], capture_output=True, text=True, env=GENV)
     caso("deliver_to_repo: el nombre de un enlace no abre un comando de CI", limpia(r) and "symbolic link" in r.stderr, r.stdout + r.stderr)
@@ -1043,7 +1049,7 @@ with tempfile.TemporaryDirectory() as tmp:
         (malo / f"{inyecta}.pdf").chmod(0)
         r = subprocess.run(ENT + [str(malo), str(repo_nuevo("r-ilegible"))], capture_output=True, text=True, env=GENV)
         (malo / f"{inyecta}.pdf").chmod(0o644)
-        caso("deliver_to_repo: un error no capturado no abre un comando de CI", limpia(r) and "FAIL: Error:" in r.stderr, r.stdout + r.stderr)
+        caso("deliver_to_repo: un error no capturado no abre un comando de CI", limpia(r) and "FAIL: Error:" in r.stderr and "trace: " in r.stderr, r.stdout + r.stderr)
     con_restos = tmp / "entrega-restos"; shutil.copytree(sin_evidencia, con_restos)
     for n in (".DS_Store", "Thumbs.db", "Desktop.ini", ".order"):
         (con_restos / n).write_text("x")

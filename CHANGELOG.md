@@ -8,7 +8,7 @@ Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor
 - P12 fails on an exported `workspace.json` with no elements: nothing was compared with it.
 - The `export` and `lint` steps of `ci/check-package.sh` fail on a `.dsl` file with no `workspace.dsl` in its folder or above, so a renamed model no longer passes as «nothing to check». A fragment for `!include` goes under the folder of its model; in a sibling folder it fails. A model renamed together with its `.json` and with no `.dsl` left is not detected.
 - `deliver_to_repo.py` escapes the names and errors it prints, so a file name of the package cannot open a CI command.
-- **A package that passed with 1.7.0 can fail now.** The package format does not change. A repository that copied the tools must copy `ci/check-package.sh` again.
+- **A package that passed with 1.7.0 can fail now.** The package format does not change. A repository that copied the tools must update all of `tools/stratamap/` (see «Updating» in the README).
 
 ## 1.7.0 · 2026-12-27 · only documentation file types
 - `verify_outputs.py` fails on any file that is not `.md`, `.json`, `.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.pdf`, `.vsdx`, `.dsl`, `.drawio`, `.mmd` or `.puml`; `.DS_Store`, `Thumbs.db`, `desktop.ini`, `.order`, `.gitkeep`, `.gitignore` and `.gitattributes` are accepted by their name, in any capitalization, without reading them; what is inside `.git` is not looked at by type. Before, an SVG with a script saved as `.xml` passed.

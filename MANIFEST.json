@@ -1,7 +1,7 @@
 {
  "version": "1.8.0",
  "archivos": {
-  "CHANGELOG.md": "4257576d6a833fe49453fb1143476ae24ba40f496e339486515b17e47e5b2665",
+  "CHANGELOG.md": "0ffd28d070052f6ba986ac8c8088330f6bffa80c3e3786ba23329a7a3fffe44e",
   "CONTRIBUTING.md": "8e6830cf21549f0a02661e411ae8a087c6681fd0c65bba34ae36ce7d4aba5f11",
   "LICENSE": "a20c633dc18f8c71166ae1138515ebe4a90bce76c03e0af466ec6c6146a8b3c9",
   "README.md": "89814eec8692d5e1d8790ef38314f4470632027137cd369fa3f4165f45733065",
@@ -64,7 +64,7 @@
   "references/metodologia-por-capas.md": "f0cc6e8fe454a6a36faff928225deaf5ae7bfb13701b23c70806da60d051b327",
   "scripts/adaptadores.py": "e9db9c112b84193ae9bdfaa373ec45bfb3718b8d936ee254e53c96d2358f4b80",
   "scripts/adapters.py": "e018741f3c3989b201f78b20001911c076d3a4a04cf26ba534f3e8367ed70fc2",
-  "scripts/deliver_to_repo.py": "ab18219a645d87b843bedd75c733446435c75ca6caa2962b76dce27388a7753c",
+  "scripts/deliver_to_repo.py": "a3b026bf52cbd25b3d41ffa5a4bb539902d5dd19dec4a8d574a67d05996f9c04",
   "scripts/doctor.py": "97570e330b699b30455884a9f3243f7f4deaa1ffb85aaef4c0c9848862733afc",
   "scripts/drawio_desde_json.py": "17ef5fa97444dcadb5fd2e1533cb778a26b22676e36db186d365f72ec3782489",
   "scripts/drawio_from_json.py": "3cf54ef070819b31fb785ab444eed151e37b2be3c258b1c836a5275b7ee47596",
@@ -82,7 +82,7 @@
   "scripts/plantillas/estilos-structurizr.dsl": "ef9ae39b567394cee546ab30449dbbedbb7e5c50d80edab33cf3ddf74c85abdb",
   "scripts/prueba_paquete.py": "f6467881fcc15e00e769356ae5545c192679dc3f95509d658d256951bd205274",
   "scripts/safe_print.py": "441e731041864bb5abd14b9e31ae67f17fffa098e611b354f9a2686f8c10dda0",
-  "scripts/test_package.py": "207c2c968ed18facd18c29ee643584aa80cbf648c3598cfcc8c772809b0de1a0",
+  "scripts/test_package.py": "6680fed1830a35cd2d84a66afecb0c990c657f39192b141f76b558eb01e255a5",
   "scripts/verificar_paquete.py": "5be380a8569937945a06e6d357d17729ca0c00ac0ef4d26674c14e888cab5e6e",
   "scripts/verificar_salidas.py": "3037b37610dc009fd1e432e3126728f2ace8b1a29079b05ae634c9a61c727668",
   "scripts/verify_outputs.py": "5d62d80c4cab33f8c8654cc33511bdb7ee490a372cad57d86ab4fec79e1c1af9",
