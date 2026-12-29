@@ -21,7 +21,9 @@ import xml.etree.ElementTree as ET
 
 sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from safe_print import say
+from safe_print import report_crashes, say
+
+report_crashes()  # a name in a traceback must not start a CI command
 
 VAGAS = {"usa", "uses", "use", "llama", "llamar", "calls", "call", "conecta", "connects", "accede", "invoca",
          "interactúa", "interacts", "utiliza", "se conecta", "depende de", "depends on", "relaciona"}

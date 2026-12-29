@@ -13,8 +13,10 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from safe_print import say
+from safe_print import report_crashes, say
 from file_types import motivo_no_admitido
+
+report_crashes()  # a name in a traceback must not start a CI command
 
 ROOT = Path(__file__).resolve().parent.parent
 OPCIONES_SIN_MERMAID = ("--no-mermaid", "--sin-mermaid")

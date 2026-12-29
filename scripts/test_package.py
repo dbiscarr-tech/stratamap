@@ -117,6 +117,7 @@ with tempfile.TemporaryDirectory() as tmp:
              ("puml/structurizr-v.svg", "puml/structurizr-v.puml", "workspace.dsl"), None),
             ("p11-dsl-sin-enlazar", "![v](diagramas/v.svg) [imagen](diagramas/v.svg)", ("v.svg", "workspace.dsl"), "no link to the source"),
             ("p11-referencia-abreviada", "![v](diagramas/v.svg) Ver [imagen].\n\n[imagen]: diagramas/v.svg", ("v.svg",), None),
+            ("p11-fuente-solo-extension", "![v](diagramas/v.svg) [imagen](diagramas/v.svg) [fuente](diagramas/.dsl)", ("v.svg", ".dsl"), None),
             ("p11-otra-capa", "El diagrama de contenedores (L2) muestra lo mismo.", (), None)):
         if falla is None:  # a passing case needs a source, linked, for every image
             for a in archivos:
@@ -326,6 +327,18 @@ with tempfile.TemporaryDirectory() as tmp:
             (p / "diagramas" / "workspace.json").write_text(modelo)
         r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
         caso(f"P12: {nombre}", aviso in r.stdout and r.returncode == int(falla) and "Traceback" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
+    for nombre, modelo in (("vacio", "{}"), ("sin-elementos", '{"model": {"deploymentNodes": []}}')):
+        p = tmp / ("p12-" + nombre); shutil.copytree(base_es, p); (p / "workspace.json").write_text(modelo)
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P12: un modelo exportado {nombre} FALLA", r.returncode == 1 and "has no elements" in r.stdout, r.stdout[-300:])
+    p = tmp / "p01-doble"; shutil.copytree(base_es, p); (p / "L1-0.md").write_text("password: hunter2secret\n")
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P01: dos archivos para una capa FALLAN", r.returncode == 1 and "FAIL P01 L1 has two files (L1-0.md, L1-funcion.md)" in r.stdout, r.stdout[-300:])
+    for nombre in (".svg", ".pdf", "diagramas/.PNG"):
+        p = tmp / ("p11-nombre-" + Path(nombre).name[1:]); shutil.copytree(base_es, p); (p / "diagramas").mkdir(exist_ok=True)
+        (p / nombre).write_text("<svg/>")
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P11: un diagrama llamado solo «{Path(nombre).name}» también cuenta", r.returncode == 1 and "no section 5 links" in r.stdout, r.stdout[-300:])
     homonimo = tmp / "p12-homonimo"
     con_diagrama("p12-homonimo", "No hay diagrama: prueba.", (), ("propuesto", ""))
     inv = json.loads((homonimo / "inventario.json").read_text())
@@ -720,6 +733,22 @@ with tempfile.TemporaryDirectory() as tmp:
     ci = tmp / "ci-nombres"; mala = ci / "docs/architecture-layers/x\n::error::F ##vso[a]###b"; mala.mkdir(parents=True)
     (mala / "workspace.json").write_text("{}")
     r = subprocess.run(["bash", str(RAIZ / "ci/check-package.sh"), "lint"], cwd=ci, capture_output=True, text=True)
+    def neutralizado(r, *extra):
+        salida = r.stdout + r.stderr
+        return (r.returncode == 1 and "trace: " in r.stderr and "##" not in salida and all(x in salida for x in extra)
+                and not any(x.startswith("::") for x in salida.splitlines()))
+    feo = "x\n::error::F##vso[a]"
+    caida = tmp / "caida-paquete"; shutil.copytree(RAIZ / "desarrollo/fixtures/demo-biblioteca-es", caida)
+    (caida / f"L1-0{feo}.md").mkdir()  # a folder where a file is read: an error nobody catches
+    x = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(caida)])
+    caso("verify_package: un error no capturado no abre un comando de CI", neutralizado(x, "IsADirectoryError"), x.stdout + x.stderr)
+    x = correr(PY + [str(RAIZ / "scripts/lint_diagrams.py"), "structurizr", str(tmp / feo / "workspace.json")])
+    caso("lint_diagrams: un error no capturado no abre un comando de CI", neutralizado(x, "FileNotFoundError"), x.stdout + x.stderr)
+    if os.geteuid():
+        caida = tmp / "caida-salidas"; caida.mkdir(); ilegible = caida / f"{feo}.svg"; ilegible.write_text("<svg/>"); ilegible.chmod(0)
+        x = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(caida), "--no-mermaid"])
+        ilegible.chmod(0o644)
+        caso("verify_outputs: un error no capturado no abre un comando de CI", neutralizado(x, "PermissionError"), x.stdout + x.stderr)
     caso("check-package: una ruta no abre una línea ni un comando de CI",
          r.returncode == 1 and "has no workspace.dsl" in r.stderr and "##" not in r.stderr and "\n::error" not in r.stderr, r.stdout + r.stderr)
     falso = tmp / "ci-diff-tools"; falso.mkdir()
@@ -1015,6 +1044,28 @@ with tempfile.TemporaryDirectory() as tmp:
             caso(f"una entrega con «{nombre}» se rechaza antes de copiar {' '.join(extra)}",
                  r.returncode != 0 and nombre in r.stdout and not (d / "docs").exists() and "architecture-layers" not in ramas
                  and "arquitectura-por-capas" not in ramas, r.stdout + r.stderr)
+    inyecta = "a\n::error::F##vso[b]"
+    def limpia(r):
+        salida = r.stdout + r.stderr
+        return r.returncode != 0 and "##" not in salida and not any(x.lstrip().startswith("::") for x in salida.splitlines())
+    malo = tmp / inyecta; shutil.copytree(sin_evidencia, malo)
+    r = subprocess.run(ENT + [str(malo), str(repo_nuevo("r-ruta")), "--dry-run"], capture_output=True, text=True, env=GENV)
+    salida = r.stdout + r.stderr
+    caso("deliver_to_repo: la ruta del paquete no abre un comando de CI", r.returncode == 0 and "[dry-run]" in salida and "##" not in salida
+         and not any(x.lstrip().startswith("::") for x in salida.splitlines()), salida)
+    malo = tmp / "entrega-enlace"; shutil.copytree(sin_evidencia, malo); os.symlink("README.md", malo / inyecta)
+    r = subprocess.run(ENT + [str(malo), str(repo_nuevo("r-enlace"))], capture_output=True, text=True, env=GENV)
+    caso("deliver_to_repo: el nombre de un enlace no abre un comando de CI", limpia(r) and "symbolic link" in r.stderr, r.stdout + r.stderr)
+    malo = tmp / "entrega-ignorado"; shutil.copytree(sin_evidencia, malo); (malo / f"{inyecta}.json").write_text("{}")
+    d = repo_nuevo("r-ignorado"); (d / ".git/info/exclude").write_text("*.json\n!inventario.json\n!workspace.json\n")
+    r = subprocess.run(ENT + [str(malo), str(d)], capture_output=True, text=True, env=GENV)
+    caso("deliver_to_repo: el nombre de un archivo ignorado no abre un comando de CI", limpia(r) and "ignores" in r.stderr, r.stdout + r.stderr)
+    if os.geteuid():
+        malo = tmp / "entrega-ilegible"; shutil.copytree(sin_evidencia, malo); (malo / f"{inyecta}.pdf").write_text("x")
+        (malo / f"{inyecta}.pdf").chmod(0)
+        r = subprocess.run(ENT + [str(malo), str(repo_nuevo("r-ilegible"))], capture_output=True, text=True, env=GENV)
+        (malo / f"{inyecta}.pdf").chmod(0o644)
+        caso("deliver_to_repo: un error no capturado no abre un comando de CI", limpia(r) and "FAIL: Error:" in r.stderr and "trace: " in r.stderr, r.stdout + r.stderr)
     con_restos = tmp / "entrega-restos"; shutil.copytree(sin_evidencia, con_restos)
     for n in (".DS_Store", "Thumbs.db", "Desktop.ini", ".order"):
         (con_restos / n).write_text("x")
@@ -1079,6 +1130,22 @@ with tempfile.TemporaryDirectory() as tmp:
     caso("CI pasa con los diagramas al día", r.returncode == 0, r.stdout + r.stderr)
     r = ci("ci-huerfano", "export", modelo("diagrams", dsl=False))
     caso("CI falla con un workspace.json sin su modelo", r.returncode != 0 and "no workspace.dsl" in r.stderr, r.stdout + r.stderr)
+    def con_dsl(*rutas):
+        def preparar(d):
+            for ruta in rutas:
+                f = d / "docs/architecture-layers" / ruta; f.parent.mkdir(parents=True, exist_ok=True); f.write_text("workspace {}")
+        return preparar
+    for paso in ("export", "lint"):
+        for i, ruta in enumerate(("diagrams/m/model.dsl", "diagrams/m/Workspace.dsl", "model.DSL")):
+            r = ci(f"ci-renombrado-{paso}-{i}", paso, con_dsl(ruta))
+            caso(f"CI {paso} falla con un modelo renombrado ({ruta})", r.returncode != 0 and "no workspace.dsl in its folder" in r.stderr, r.stdout + r.stderr)
+    r = ci("ci-hermana", "export", con_dsl("diagrams/a/workspace.dsl", "diagrams/shared/styles.dsl"))
+    caso("CI falla con un .dsl de una carpeta sin modelo", r.returncode != 0 and "styles.dsl has no workspace.dsl" in r.stderr, r.stdout + r.stderr)
+    def fragmentos(d):
+        con_dsl("diagrams/a/workspace.dsl", "diagrams/a/styles.dsl", "diagrams/a/parts/x.dsl")(d)
+        (d / "docs/architecture-layers/diagrams/a/context.svg").write_text("new")  # what the stub exporter writes
+    r = ci("ci-fragmento", "export", fragmentos)
+    caso("CI pasa con fragmentos bajo la carpeta de su modelo", r.returncode == 0, r.stdout + r.stderr)
     r = ci("ci-enlace", "export", lambda d: ((d / "docs/architecture-layers").mkdir(parents=True), os.symlink(stub, d / "docs/architecture-layers/diagrams")))
     caso("CI falla con un enlace dentro del paquete", r.returncode != 0 and "symbolic links" in r.stderr, r.stdout + r.stderr)
     r = ci("ci-dos", "verify", lambda d: [(d / "docs" / n).mkdir(parents=True) for n in ("architecture-layers", "arquitectura-por-capas")])

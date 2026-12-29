@@ -2,6 +2,14 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.8.0 · 2026-12-28 · checks that passed without looking
+- P01 fails when a layer has two `L<n>-*.md` files: only one of them was checked.
+- P11 counts an image or a source whose name is only its extension (a file called `.svg`), like any other.
+- P12 fails on an exported `workspace.json` with no elements: nothing was compared with it.
+- The `export` and `lint` steps of `ci/check-package.sh` fail on a `.dsl` file with no `workspace.dsl` in its folder or above, so a model renamed to another `.dsl` name no longer passes as «nothing to check». A fragment for `!include` goes under the folder of its model; in a sibling folder it fails. It is partial: a renamed model under the folder of another `workspace.dsl` passes (by its name it cannot be told from a fragment), and so does one renamed to an extension other than `.dsl` when no file with an exported name (`workspace.json`, `structurizr-*`) is left. The git hook does not run `export` or `lint`.
+- `deliver_to_repo.py` escapes the names and errors it prints, and so do `verify_package.py`, `verify_outputs.py` and `lint_diagrams.py` when they stop on an unexpected error: a file name of the package cannot open a CI command.
+- **A package that passed with 1.7.0 can fail now.** The package format does not change. A repository that copied the tools must update all of `tools/stratamap/` (see «Updating» in the README).
+
 ## 1.7.0 · 2026-12-27 · only documentation file types
 - `verify_outputs.py` fails on any file that is not `.md`, `.json`, `.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.pdf`, `.vsdx`, `.dsl`, `.drawio`, `.mmd` or `.puml`; `.DS_Store`, `Thumbs.db`, `desktop.ini`, `.order`, `.gitkeep`, `.gitignore` and `.gitattributes` are accepted by their name, in any capitalization, without reading them; what is inside `.git` is not looked at by type. Before, an SVG with a script saved as `.xml` passed.
 - It also fails on a `.puml`, `.dsl` or `.mmd` that starts with `<`, a `.drawio` that does not start as a draw.io file, and any file with `.svg.`, `.svgz.`, `.html.`, `.htm.`, `.xhtml.`, `.xht.`, `.shtml.` or `.xml.` before its last extension (`x.svg.png` too).

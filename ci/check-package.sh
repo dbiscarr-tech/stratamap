@@ -47,6 +47,18 @@ for P in docs/architecture-layers docs/arquitectura-por-capas; do
         m="${s%/*}"; case "${m##*/}" in json|puml|mermaid) m="${m%/*}" ;; esac
         [ -f "$m/workspace.dsl" ] || fallar "$s has no workspace.dsl: it cannot be checked against its model"
       done <"$lista"
+      # a .dsl that no workspace.dsl covers would be read by no step: a renamed model would pass. Partial: a fragment
+      # for !include cannot be told from a renamed model by its name, so one under the folder of a workspace.dsl passes,
+      # and a model renamed to another extension is not seen when no file with an exported name is left
+      buscar "$P" -iname '*.dsl' -print0
+      while IFS= read -r -d '' dsl; do
+        m="${dsl%/*}"
+        # find compares the real names, also on a file system that ignores case
+        until [ -n "$(find "$m" -maxdepth 1 -type f -name workspace.dsl)" ]; do
+          [ "$m" != "$P" ] || fallar "$dsl has no workspace.dsl in its folder or above: no step would check it"
+          m="${m%/*}"
+        done
+      done <"$lista"
       # a model is wherever there is a workspace.dsl, whatever the folder is called (diagrams/, diagramas/)
       buscar "$P" -name workspace.dsl -print0
       [ -s "$lista" ] || echo "No diagram model in $P: nothing to $paso."

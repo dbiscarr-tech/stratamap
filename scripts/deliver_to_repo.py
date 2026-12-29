@@ -14,8 +14,10 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from safe_print import say
+from safe_print import one_line, report_crashes, say
 from file_types import DEL_SISTEMA, motivo_no_admitido
+
+report_crashes()  # a name in a traceback must not start a CI command
 
 args = sys.argv[1:]
 dry = "--dry-run" in args
@@ -36,10 +38,16 @@ paquete, repo = Path(args[0]).resolve(), Path(args[1]).resolve()
 AQUI = Path(__file__).resolve().parent
 
 
+def fallar(mensaje):
+    """Exit with a message. Names and errors come from the package or the target repository: they are neutralized."""
+    sys.exit(one_line(mensaje))
+
+
+
 def git(*a, check=True):
     r = subprocess.run(["git", "-C", str(repo), *a], capture_output=True, text=True)
     if check and r.returncode:
-        sys.exit(f"git {' '.join(a)}: {r.stderr.strip()}")
+        fallar(f"git {' '.join(a)}: {r.stderr.strip()}")
     return r.stdout.strip()
 
 
@@ -53,7 +61,7 @@ def inventario(carpeta):
 
 inv_archivo = inventario(paquete)
 if inv_archivo is None:
-    sys.exit(f"{paquete}: not a package (inventory.json is missing)")
+    fallar(f"{paquete}: not a package (inventory.json is missing)")
 inv = json.loads(inv_archivo.read_text())
 ingles = inv.get("language") == "en"
 # read everything that is needed before touching the repository; either vocabulary, whatever the declared language
@@ -66,16 +74,16 @@ if destino is None:
     destino = "docs/architecture-layers" if ingles else "docs/arquitectura-por-capas"
 rama = "docs/architecture-layers" if ingles else "docs/arquitectura-por-capas"
 if not (repo / ".git").exists():
-    sys.exit(f"{repo}: not a git repository")
+    fallar(f"{repo}: not a git repository")
 if git("status", "--porcelain"):
     sys.exit("The repository has unsaved changes: save them or use another copy.")
 if (repo / destino).exists():
-    sys.exit(f"{destino} already exists in the repository: it is not overwritten. Update it by hand or choose another --dest.")
+    fallar(f"{destino} already exists in the repository: it is not overwritten. Update it by hand or choose another --dest.")
 if not (repo / destino).resolve().is_relative_to(repo.resolve()):
-    sys.exit(f"{destino} leaves the repository (there is a symbolic link in the path): nothing is copied.")
+    fallar(f"{destino} leaves the repository (there is a symbolic link in the path): nothing is copied.")
 enlaces = [p for p in paquete.rglob("*") if p.is_symlink()]
 if enlaces:  # a link would copy the content of any file of this machine into the commit
-    sys.exit(f"{enlaces[0]} is a symbolic link: the package may only carry files.")
+    fallar(f"{enlaces[0]} is a symbolic link: the package may only carry files.")
 # the same types verify_outputs.py allows, over what would be copied
 rechazados = [(p, motivo) for p in sorted(paquete.rglob("*"))
               if p.is_file() and "__pycache__" not in p.relative_to(paquete).parts and (motivo := motivo_no_admitido(p))]
@@ -84,14 +92,14 @@ if rechazados:
         say(f"FAIL: {p.relative_to(paquete)} {motivo}")
     sys.exit("The package holds files that may not be delivered: nothing is copied.")
 if ".." in Path(destino).parts:
-    sys.exit(f"{destino}: «..» is not allowed in the destination")
+    fallar(f"{destino}: «..» is not allowed in the destination")
 rama_base = git("symbolic-ref", "-q", "HEAD", check=False).removeprefix("refs/heads/")  # empty when HEAD is detached
 base = rama_base or git("rev-parse", "HEAD")
 if git("rev-parse", "-q", "--verify", f"refs/heads/{rama}", check=False):
-    sys.exit(f"The branch {rama} already exists in the repository: nothing is copied.")
+    fallar(f"The branch {rama} already exists in the repository: nothing is copied.")
 creadas = [p for p in (repo / destino).parents if not p.exists()]  # the only folders an undo may remove
 if dry:
-    print(f"[dry-run] would copy {paquete.name} to {repo.name}/{destino}, create the branch {rama} from {base} and make a local commit.")
+    say(f"[dry-run] would copy {paquete.name} to {repo.name}/{destino}, create the branch {rama} from {base} and make a local commit.")
     sys.exit(0)
 def deshacer():
     """Leave the repository as it was found: it had no changes, and neither the destination nor the branch existed."""
@@ -109,7 +117,7 @@ def deshacer():
         padre.rmdir()
     ahora = git("symbolic-ref", "-q", "HEAD", check=False).removeprefix("refs/heads/") or git("rev-parse", "HEAD", check=False)
     if ahora != base or copia.exists() or git("status", "--porcelain", check=False):
-        print(f"WARNING: the delivery could not be undone completely; check {repo} (it was on {base}).", file=sys.stderr)
+        print(one_line(f"WARNING: the delivery could not be undone completely; check {repo} (it was on {base})."), file=sys.stderr)
         return False
     return True
 
@@ -140,15 +148,17 @@ try:
 - Los hallazgos de seguridad no se versionan aquí: van por separado al responsable.
 """)
     r = subprocess.run([sys.executable, "-I", str(AQUI / "verify_package.py"), str(repo / destino), "--source", str(repo)], capture_output=True, text=True)
-    print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip())
+    # its findings are already one line each; a traceback is not, so every line of it is prefixed
+    errores = "\n".join(f"check: {one_line(x)}" for x in r.stderr.split("\n") if x)
+    print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else errores)
     if r.returncode or "WARN P06" in r.stdout:  # moved citations are not delivered: fix them first
-        print(r.stdout + r.stderr)
+        print(r.stdout + errores)
         sys.exit("The delivery does not pass the check as it would be installed. Fix the package and repeat.")
     git("add", destino)
     en_disco = {p.relative_to(repo).as_posix() for p in (repo / destino).rglob("*") if p.is_file()}
     faltan = sorted(en_disco - set(git("-c", "core.quotePath=false", "ls-files", "-z", "--", destino).split("\0")))
     if faltan:  # ignored by the target repository: the commit would be missing part of the package
-        sys.exit(f"The repository ignores {len(faltan)} file(s) of the package, for example {faltan[0]}: nothing is delivered.")
+        fallar(f"The repository ignores {len(faltan)} file(s) of the package, for example {faltan[0]}: nothing is delivered.")
     if ingles:
         git("commit", "-m", f"docs: architecture documentation by layers (draft, documented commit {commit})")
     else:
@@ -157,5 +167,5 @@ except BaseException:  # any failure after this point, a failed commit included
     if deshacer():
         print("Nothing was delivered: the repository is as it was.", file=sys.stderr)
     raise
-print(f"Done, local only: branch {rama} with one commit in {repo}.")
-print(f"To publish it (needs the owner's approval): git -C {repo} push -u origin {rama}  and open the pull request.")
+say(f"Done, local only: branch {rama} with one commit in {repo}.")
+say(f"To publish it (needs the owner's approval): git -C {repo} push -u origin {rama}  and open the pull request.")
