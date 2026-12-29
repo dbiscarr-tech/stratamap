@@ -39,7 +39,9 @@ from urllib.parse import unquote
 
 sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from safe_print import say
+from safe_print import report_crashes, say
+
+report_crashes()  # a name in a traceback must not start a CI command
 
 args = sys.argv[1:]
 fuente = None

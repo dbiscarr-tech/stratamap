@@ -47,7 +47,9 @@ for P in docs/architecture-layers docs/arquitectura-por-capas; do
         m="${s%/*}"; case "${m##*/}" in json|puml|mermaid) m="${m%/*}" ;; esac
         [ -f "$m/workspace.dsl" ] || fallar "$s has no workspace.dsl: it cannot be checked against its model"
       done <"$lista"
-      # a .dsl that no workspace.dsl covers would be read by no step: a renamed model would pass
+      # a .dsl that no workspace.dsl covers would be read by no step: a renamed model would pass. Partial: a fragment
+      # for !include cannot be told from a renamed model by its name, so one under the folder of a workspace.dsl passes,
+      # and a model renamed to another extension is not seen
       buscar "$P" -iname '*.dsl' -print0
       while IFS= read -r -d '' dsl; do
         m="${dsl%/*}"

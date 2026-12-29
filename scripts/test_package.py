@@ -733,6 +733,22 @@ with tempfile.TemporaryDirectory() as tmp:
     ci = tmp / "ci-nombres"; mala = ci / "docs/architecture-layers/x\n::error::F ##vso[a]###b"; mala.mkdir(parents=True)
     (mala / "workspace.json").write_text("{}")
     r = subprocess.run(["bash", str(RAIZ / "ci/check-package.sh"), "lint"], cwd=ci, capture_output=True, text=True)
+    def neutralizado(r, *extra):
+        salida = r.stdout + r.stderr
+        return (r.returncode == 1 and "trace: " in r.stderr and "##" not in salida and all(x in salida for x in extra)
+                and not any(x.startswith("::") for x in salida.splitlines()))
+    feo = "x\n::error::F##vso[a]"
+    caida = tmp / "caida-paquete"; shutil.copytree(RAIZ / "desarrollo/fixtures/demo-biblioteca-es", caida)
+    (caida / f"L1-0{feo}.md").mkdir()  # a folder where a file is read: an error nobody catches
+    x = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(caida)])
+    caso("verify_package: un error no capturado no abre un comando de CI", neutralizado(x, "IsADirectoryError"), x.stdout + x.stderr)
+    x = correr(PY + [str(RAIZ / "scripts/lint_diagrams.py"), "structurizr", str(tmp / feo / "workspace.json")])
+    caso("lint_diagrams: un error no capturado no abre un comando de CI", neutralizado(x, "FileNotFoundError"), x.stdout + x.stderr)
+    if os.geteuid():
+        caida = tmp / "caida-salidas"; caida.mkdir(); ilegible = caida / f"{feo}.svg"; ilegible.write_text("<svg/>"); ilegible.chmod(0)
+        x = correr(PY + [str(RAIZ / "scripts/verify_outputs.py"), str(caida), "--no-mermaid"])
+        ilegible.chmod(0o644)
+        caso("verify_outputs: un error no capturado no abre un comando de CI", neutralizado(x, "PermissionError"), x.stdout + x.stderr)
     caso("check-package: una ruta no abre una línea ni un comando de CI",
          r.returncode == 1 and "has no workspace.dsl" in r.stderr and "##" not in r.stderr and "\n::error" not in r.stderr, r.stdout + r.stderr)
     falso = tmp / "ci-diff-tools"; falso.mkdir()

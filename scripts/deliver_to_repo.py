@@ -9,13 +9,15 @@ Copies the package under the destination, adds PROVENANCE.md (PROCEDENCIA.md in 
 installed (verify_package.py against the repository itself), creates a branch and commits. It never pushes and never
 opens a pull request: that needs the owner's approval, and the script prints the commands for it.
 """
-import json, shutil, subprocess, sys, traceback
+import json, shutil, subprocess, sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from safe_print import one_line, say
+from safe_print import one_line, report_crashes, say
 from file_types import DEL_SISTEMA, motivo_no_admitido
+
+report_crashes()  # a name in a traceback must not start a CI command
 
 args = sys.argv[1:]
 dry = "--dry-run" in args
@@ -40,16 +42,6 @@ def fallar(mensaje):
     """Exit with a message. Names and errors come from the package or the target repository: they are neutralized."""
     sys.exit(one_line(mensaje))
 
-
-def informar(tipo, error, traza):
-    """Errors that nobody catches also quote names (a copy that fails lists them): the trace is kept, neutralized."""
-    print(one_line(f"FAIL: {tipo.__name__}: {error}"), file=sys.stderr)
-    for linea in "".join(traceback.format_exception(tipo, error, traza)).split("\n"):
-        if linea:
-            print(f"trace: {one_line(linea)}", file=sys.stderr)
-
-
-sys.excepthook = informar
 
 
 def git(*a, check=True):
