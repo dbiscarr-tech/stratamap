@@ -49,7 +49,7 @@ for P in docs/architecture-layers docs/arquitectura-por-capas; do
       done <"$lista"
       # a .dsl that no workspace.dsl covers would be read by no step: a renamed model would pass. Partial: a fragment
       # for !include cannot be told from a renamed model by its name, so one under the folder of a workspace.dsl passes,
-      # and a model renamed to another extension is not seen
+      # and a model renamed to another extension is not seen when no file with an exported name is left
       buscar "$P" -iname '*.dsl' -print0
       while IFS= read -r -d '' dsl; do
         m="${dsl%/*}"
