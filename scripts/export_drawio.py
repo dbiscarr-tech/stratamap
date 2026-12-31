@@ -14,6 +14,9 @@ IMAGEN = os.environ.get("STRATAMAP_IMG_DRAWIO") or os.environ.get("DOCUMENTAR_IM
 sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from drawio_from_json import refuse_links
+from safe_print import one_line, report_crashes, say
+
+report_crashes()  # a name in a traceback must not start a CI command
 
 src = Path(sys.argv[1])
 for p in (src, src.with_suffix(".svg"), src.with_suffix(".png")):
@@ -26,5 +29,5 @@ for ext, extra in (("svg", ["--embed-svg-images"]), ("png", ["-s", "2"])):
 svg = src.with_suffix(".svg").read_text(errors="ignore")
 ext = [u for u in re.findall(r'(?:xlink:)?href="((?:file:|https?:|img/)[^"]*)"', svg) if "drawio.com/doc" not in u]
 if ext:
-    sys.exit(f"FAIL: the SVG still has {len(ext)} external refs, e.g. {ext[0][:70]}")
-print("OK", src.with_suffix(".svg").name, src.with_suffix(".png").name)
+    sys.exit(one_line(f"FAIL: the SVG still has {len(ext)} external refs, e.g. {ext[0][:70]}"))
+say(f"OK {src.with_suffix('.svg').name} {src.with_suffix('.png').name}")

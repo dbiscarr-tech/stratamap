@@ -7,8 +7,8 @@ inventory.json or inventario.json, English or Spanish keys and values, and the d
 With --source, every `file:line` evidence in the inventory must point to an existing line of that file. If the line no
 longer holds its «anchor» but exactly one other line of the same file does, that is a WARN (the code moved), not a FAIL;
 --repair rewrites those line numbers in the inventory and the layer documents.
-P05 reads every `.md` of the package (not inside linked folders; a `.md` that is a link leaving the package fails and
-nothing is read) and the inventory, no other files; text that mixes
+P05 reads every `.md` of the package (not inside linked folders) and the inventory, no other files; a `.md`, an
+inventory or a `workspace.json` that is a link leaving the package fails and nothing is read; text that mixes
 UTF-16 of another byte order or alignment into a file is not seen. P01 fails a `.md` in
 the package folder named `L<digit>` that is not a layer file, unless a letter a-z follows the digit (`L2TP.md`,
 `L1funcion.md`: no layer check reads those); one in a subfolder is only read by P05.
@@ -55,7 +55,10 @@ reparar = any(a in args for a in ("--repair", "--reparar"))
 args = [a for a in args if a not in ("--repair", "--reparar")]
 for nombre in ("--source", "--fuente"):
     if nombre in args:
-        i = args.index(nombre); fuente = Path(args[i + 1]).expanduser(); del args[i:i + 2]
+        i = args.index(nombre)
+        if i + 1 == len(args):
+            sys.exit(f"FAIL: {nombre} needs a folder")
+        fuente = Path(args[i + 1]).expanduser(); del args[i:i + 2]
         break
 sobrantes = [a for a in args if a.startswith("-")]
 if sobrantes or len(args) != 1:  # an option read as nothing would pass without checking what was asked
@@ -84,8 +87,14 @@ ESTADOS = {"verified", "inferred", "unconfirmed", "proposed"}
 SECCIONES = [("Purpose and scope", "Propósito y alcance"), ("Summary", "Resumen"), ("Inventory", "Inventario"),
              ("Relations and flows", "Relaciones y flujos"), ("Diagrams", "Diagramas"),
              ("Gaps and unconfirmed", "Brechas y por confirmar"), ("Risks", "Riesgos")]
+# user:password@ where the password holds «/», which USUARIO_URL takes as the start of the path. A port (digits or a
+# placeholder right before the first «/») is not a password.
+CLAVE_CON_BARRA = re.compile(r"(?<!file)://[^/\s:@`\"'<>|\\]+:(?!(?:\d+|\$\{[^}]*\}|\$\w+|\{[^}]*\}|%\w+%|\*+)/)"
+                             r"[^\s`\"'@<>|\\?#]*/[^\s`\"'@<>|\\?#]*@(?=[\w\[])", re.I)
+
 # A message may quote a link or an anchor: the user part of an address and the tokens of its query are not printed.
 def oculta(texto):
+    texto = CLAVE_CON_BARRA.sub("://***@", texto)
     texto = re.sub(r"://[^/\s]*@", "://***@", texto)
     return re.sub(r"(?i)([?&](?:sig|private_token|access_token|token|api_key|apikey)=)[^&\s)»\"'`]+", r"\1***", texto)
 
@@ -105,7 +114,7 @@ if not inv_path.exists(): fail("P01", "missing inventory.json (or inventario.jso
 # every .md of the package, however deep: what no layer check reads is still delivered
 documentos = sorted(p for p in d.rglob("*") if p.name.lower().endswith(".md") and (p.is_file() or p.is_symlink()))
 # before anything is read: a link would bring the content of another file of this machine into the checks and the log
-for p in documentos:
+for p in [*documentos, d / "inventory.json", d / "inventario.json", *sorted(d.rglob("workspace.json"))]:
     # realpath, not resolve(): before Python 3.13 resolve() raises on a loop of links
     if p.is_symlink() and not Path(os.path.realpath(p)).is_relative_to(d):
         fail("P05", f"{p.relative_to(d).as_posix()}: a link that leaves the package: it is not read")
@@ -114,6 +123,9 @@ documentos = [p for p in documentos if p.is_file()]
 inv = normalizar(json.loads(inv_path.read_text()))
 capas_md = {}
 for p in sorted(d.glob("L[1-6]-*.md")):
+    if not p.is_file():  # a broken link, a loop or a folder: reading it would crash
+        fail("P01", f"{p.name} cannot be read: it is not a file")
+        continue
     primero = capas_md.setdefault(p.name[:2], p)
     if primero != p:  # only one of the two would be read by the other checks
         fail("P01", f"{p.name[:2]} has two files ({primero.name}, {p.name}): keep one")
@@ -169,7 +181,9 @@ def es_comando(texto):
     # one day of slack: the machine that checks may be in an earlier time zone than whoever wrote the date
     return fecha <= datetime.date.today() + datetime.timedelta(days=1)
 
-SECRETO = re.compile(r"(?i)(password|passwd|secret|token)\s*[:=]\s*[^\s`]{6,}|postgres://[^ ]*:[^ ]*@")
+# The keyword may be a quoted key («"password": …»). «pwd» only as a key or before «=», not inside a longer word
+# (OLDPWD) and not for the working folder (PWD=/srv, pwd=$(pwd)).
+SECRETO = re.compile(r"""(?i)(password|passwd|secret|token|(?<![a-z])pwd(?=["']\s*[:=]|\s*=(?!\s*(?:/|\$\())))["']?\s*[:=]\s*[^\s`]{6,}|postgres://[^ ]*:[^ ]*@""")
 def tapa(citado):
     """A quoted link or path without what P05 takes for a credential. Only the quoted value: the tool's own words and
     the ids of the inventory may end in «token» or «password»."""
@@ -182,6 +196,7 @@ CONSULTA_URL = re.compile(r"(?i)[?&](?:sig|private_token|access_token|token|api_
 MARCADOR = re.compile(r"\$\{[^}]*\}|\$[A-Z_][A-Z0-9_]*|\{[^}]*\}|%\w+%|\*+")
 
 def direccion_con_clave(texto):
+    if CLAVE_CON_BARRA.search(texto): return True
     for m in USUARIO_URL.finditer(texto):
         usuario, dos_puntos, clave = m.group(1).partition(":")
         if re.search(r"[?#]", usuario): continue  # the «@» is in a query or a fragment, not before a host
@@ -614,7 +629,7 @@ if sin_donde and "L2" in capas_md:
 elif "L2" in capas_md and any(e.get("type") == "container" for e in inv["elements"]) and not any(c in capas_md["L2"].read_text() for c in ("Dónde corre", "Runs on")):
     decir("WARN P10: the L2 container table has no «Runs on» column (or «Dónde corre»)")
 
-decir(f"{d.name}: {len(ids)} elements, {len(inv['relations'])} relations, {len(capas_md)} layers")
+decir(f"Package {d.name}: {len(ids)} elements, {len(inv['relations'])} relations, {len(capas_md)} layers")
 decir("NOT CHECKED: coverage (code that nobody documented) and the review by the system owner")
 decir("OK" if not fallos else f"{len(fallos)} check(s) failed")
 sys.exit(1 if fallos else 0)

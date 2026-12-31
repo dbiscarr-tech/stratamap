@@ -11,6 +11,10 @@ a file that exists without the marker is never overwritten (shared files such as
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from safe_print import one_line, report_crashes, say
+
 TOOLS = "tools/stratamap"
 PACKAGE = "docs/architecture-layers"
 PACKAGE_OLD = "docs/arquitectura-por-capas"  # packages delivered before 1.0.0 keep this folder
@@ -68,7 +72,7 @@ def seguro(f):
     if real.is_relative_to(RAIZ_REPO) and ".git" not in (p.casefold() for p in real.relative_to(RAIZ_REPO).parts) and (real.is_file() or not real.exists()):
         return True
     OMITIDOS.append(f)
-    print(f"  SKIPPED {f}: it is a link that leaves the repository, enters .git or is not a file")
+    say(f"  SKIPPED {f}: it is a link that leaves the repository, enters .git or is not a file")
     return False
 
 
@@ -76,16 +80,16 @@ def escribir_propio(f, texto, dry):
     if not seguro(f):
         return
     if f.exists() and MARCA not in f.read_text() and MARCA_VIEJA not in f.read_text():
-        print(f"  SKIPPED {f}: it already exists and this package did not generate it")
+        say(f"  SKIPPED {f}: it already exists and this package did not generate it")
         return
     guardar(f, texto, dry, "file")
 
 
 def guardar(f, texto, dry, que):
     if f.exists() and f.read_text() == texto:
-        print(f"  same    {f}")
+        say(f"  same    {f}")
         return
-    print(f"  {'(dry) ' if dry else ''}{'updates' if f.exists() else 'creates'} {f}  [{que}]")
+    say(f"  {'(dry) ' if dry else ''}{'updates' if f.exists() else 'creates'} {f}  [{que}]")
     if not dry:
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(texto)
@@ -107,7 +111,7 @@ def generar(repo, agentes, dry):
     r = Path(repo)
     RAIZ_REPO = r.resolve()
     for a in agentes:
-        print(f"[{a}]")
+        say(f"[{a}]")
         if a == "claude":
             con_alias(r / ".claude/skills/stratamap/SKILL.md", skill_puntero(), dry)
         elif a == "codex":
@@ -129,7 +133,7 @@ def generar(repo, agentes, dry):
             con_alias(r / ".gemini/commands/stratamap.toml",
                             f'# {MARCA}\ndescription = "{DESC[:110]}"\nprompt = """\n{cuerpo}\nSystem and layer to document: {{{{args}}}}\n"""\n', dry)
         else:
-            sys.exit(f"Unknown agent: {a}")
+            sys.exit(one_line(f"Unknown agent: {a}"))
 
 
 def opciones(argv):
@@ -140,11 +144,11 @@ def opciones(argv):
         if x in ("--agent", "--agente"):
             agentes = next(it, None)
             if agentes is None:
-                sys.exit(f"{x} needs a value\n{__doc__}")
+                sys.exit(f"{one_line(x)} needs a value\n{__doc__}")
         elif x == "--dry-run":
             dry = True
         elif x.startswith("--"):
-            sys.exit(f"Unknown option: {x}\n{__doc__}")
+            sys.exit(f"Unknown option: {one_line(x)}\n{__doc__}")
         else:
             pos.append(x)
     if agentes is not None:
@@ -158,6 +162,7 @@ def opciones(argv):
 
 
 if __name__ == "__main__":
+    report_crashes()  # a path in a traceback must not start a CI command
     repo, lista, dry = opciones(sys.argv[1:])
     todos = ["claude", "codex", "cursor", "copilot", "gemini", "agents"]
     ag = todos if lista in ("all", "todos") else [x.strip() for x in lista.split(",") if x.strip()]
