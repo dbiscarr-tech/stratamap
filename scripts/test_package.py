@@ -398,6 +398,17 @@ with tempfile.TemporaryDirectory() as tmp:
         p = tmp / f"p05-forma{i}"; shutil.copytree(base_es, p); (p / "n.md").write_text(linea + "\n")
         r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
         caso(f"P05: «{linea}» {'FALLA' if falla else 'pasa'}", ("FAIL P05 n.md: possible credential" in r.stdout) == falla, r.stdout[-300:])
+    for i, (linea, falla) in enumerate((
+            ('{"password": "${DB_PASSWORD}"}', False), ("password=$DB_PASSWORD", False), ('"token": "<your-token>"', False),
+            ('{"token": "string"}', False), ('"token": string;', False), ('"secret": {"type":"string"}', False),
+            ("password: {password}", False), ("token: {{api_token}}", False), ("password=%DB_PASSWORD%", False),
+            ('"secret": "********"', False), ("token: ${{secrets.API_TOKEN}}", False), ("?password=${PASS}&x=1", False),
+            ("password=${DB}hunter2secret", True), ("password=${DB:-hunter2secret}", True), ("token: <a>hunter2secret", True),
+            ('"password": {"value":"hunter2secret"}', True), ("password: stringhunter2", True), ("password=$ecret2hunter", True),
+            ('"token": "string-hunter2secret"', True))):
+        p = tmp / f"p05-marcador{i}"; shutil.copytree(base_es, p); (p / "n.md").write_text(linea + "\n")
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P05: «{linea}» {'FALLA' if falla else 'pasa'}", ("FAIL P05 n.md: possible credential" in r.stdout) == falla, r.stdout[-300:])
     p = tmp / "p05-coste"; shutil.copytree(base_es, p); (p / "n.md").write_text("://a:x" * 20000 + "\n" + "://a:" + "/" * 40000 + "\n")
     r = subprocess.run(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)], capture_output=True, text=True, timeout=60)
     caso("P05: un texto repetitivo sin espacios no bloquea la comprobación", "Package " in r.stdout, r.stderr[-300:])

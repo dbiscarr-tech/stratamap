@@ -183,9 +183,15 @@ def es_comando(texto):
     # one day of slack: the machine that checks may be in an earlier time zone than whoever wrote the date
     return fecha <= datetime.date.today() + datetime.timedelta(days=1)
 
+# A value that only stands for a secret: a placeholder (${VAR}, $VAR, {name}, {{name}}, <name>, %VAR%, ***) or the name
+# of a type, as in the example of an API. It must be the whole value: what follows it has to end it.
+_EJEMPLO = (r"""["']?(?:\$\{\{\s*[\w.-]+\s*\}\}|\$\{[\w.]+\}|(?-i:\$[A-Z_][A-Z0-9_]*)|\{\{?\s*[\w.-]+\s*\}?\}|<[A-Za-z_][\w .-]*>|%\w+%|\*+"""
+            r"""|(?:string|number|boolean|integer|object|array)(?:\[\])?|\{\s*"type"\s*:\s*"(?:string|number|boolean|integer|object|array)"\s*\})"""
+            r"""(?=$|[\s`,;)\]}|&]|["'](?:$|[\s`,;)\]}|&.])|\.(?:$|\s))""")
 # The keyword may be a quoted key («"password": …»). «pwd» only as a key or before «=», not in OLDPWD, and not for the
 # working folder: a value that is a path, $(…) or a variable followed by «/».
-SECRETO = re.compile(r"""(?i)(password|passwd|secret|token|(?<!(?-i:OLD))pwd(?=["']\s*[:=]|\s*=)(?!["']?\s*[:=]\s*["']?(?:/|\$\(|\$\{?\w+\}?/)))["']?\s*[:=]\s*[^\s`]{6,}|postgres://[^ ]*:[^ ]*@""")
+SECRETO = re.compile(r"""(?i)(password|passwd|secret|token|(?<!(?-i:OLD))pwd(?=["']\s*[:=]|\s*=)(?!["']?\s*[:=]\s*["']?(?:/|\$\(|\$\{?\w+\}?/)))["']?\s*[:=]\s*"""
+                     + f"(?!{_EJEMPLO})" + r"""[^\s`]{6,}|postgres://[^ ]*:[^ ]*@""")
 def tapa(citado):
     """A quoted link or path without what P05 takes for a credential. Only the quoted value: the tool's own words and
     the ids of the inventory may end in «token» or «password»."""
