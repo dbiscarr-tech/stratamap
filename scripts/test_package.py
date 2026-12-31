@@ -405,11 +405,19 @@ with tempfile.TemporaryDirectory() as tmp:
             ('"secret": "********"', False), ("token: ${{secrets.API_TOKEN}}", False), ("?password=${PASS}&x=1", False),
             ("password=${DB}hunter2secret", True), ("password=${DB:-hunter2secret}", True), ("token: <a>hunter2secret", True),
             ('"password": {"value":"hunter2secret"}', True), ("password: stringhunter2", True), ("password=$ecret2hunter", True),
-            ('"token": "string-hunter2secret"', True))):
+            ('"token": "string-hunter2secret"', True),
+            ('const password: string = "hunter2secret"', True), ('token: string | null = "hunter2secret"', True),
+            ('password: string[] = ["hunter2secret"]', True), ('password = $TOKEN ?? "hunter2secret"', True),
+            ("password=$P&hunter2secret", True), ("password=$A,hunter2secret", True), ("password=%ab%;hunter2secret", True),
+            ("password=*&Xy9kQ2mm", True), ("password=${DB},hunter2secret", True), ("password=$SECRET;hunter2x", True),
+            ('password: "${VAR} hunter2secret"', True),
+            ("password: **<password>**", False), ("password: _<password>_", False), ("token: <your-token><br>", False),
+            ("token: <token>:", False), ("¿password: {password}!", False), ("Set `password=${VAR}`, then restart.", False),
+            ('{ "password": "${P}","user":"x" }', False), ("token: string|null", False), ('| "token": "string" | the token |', False))):
         p = tmp / f"p05-marcador{i}"; shutil.copytree(base_es, p); (p / "n.md").write_text(linea + "\n")
         r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
         caso(f"P05: «{linea}» {'FALLA' if falla else 'pasa'}", ("FAIL P05 n.md: possible credential" in r.stdout) == falla, r.stdout[-300:])
-    p = tmp / "p05-coste"; shutil.copytree(base_es, p); (p / "n.md").write_text("://a:x" * 20000 + "\n" + "://a:" + "/" * 40000 + "\n")
+    p = tmp / "p05-coste"; shutil.copytree(base_es, p); (p / "n.md").write_text("://a:x" * 20000 + "\n" + "password=$A " * 20000 + "\npassword=" + "*" * 40000 + "x\n" + "://a:" + "/" * 40000 + "\n")
     r = subprocess.run(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)], capture_output=True, text=True, timeout=60)
     caso("P05: un texto repetitivo sin espacios no bloquea la comprobación", "Package " in r.stdout, r.stderr[-300:])
     p = tmp / "p05-oculta-barra"; shutil.copytree(base_es, p); (p / "n.md").write_text("[x](mysql://u:hun/ter2secret@h) [y](c?pwd=hunter2secret)\n")
