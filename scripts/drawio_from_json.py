@@ -187,7 +187,7 @@ def main(entrada, salida):
            f'<mxCell id="0"/><mxCell id="1" parent="0"/>' + "".join(doc.cells) + "</root></mxGraphModel></diagram></mxfile>")
     refuse_links(salida)
     open(salida, "w", encoding="utf-8").write(xml)
-    say(f"{salida}: {len(d.get('nodos', []))} nodes, {len(d.get('enlaces', []))} links")
+    say(f"OK: {salida}: {len(d.get('nodos', []))} nodes, {len(d.get('enlaces', []))} links")
 
 
 if __name__ == "__main__":

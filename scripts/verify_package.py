@@ -8,7 +8,8 @@ With --source, every `file:line` evidence in the inventory must point to an exis
 longer holds its «anchor» but exactly one other line of the same file does, that is a WARN (the code moved), not a FAIL;
 --repair rewrites those line numbers in the inventory and the layer documents.
 P05 reads every `.md` of the package (not inside linked folders) and the inventory, no other files. P01 fails a `.md` in
-the package folder named `L<digit>` that is not a layer file; one in a subfolder is only read by P05.
+the package folder named `L<digit>` that is not a layer file, unless a letter a-z follows the digit (`L2TP.md`,
+`L1funcion.md`: no layer check reads those); one in a subfolder is only read by P05.
 What this does not cover: an anchor that survives in another line (a comment, say) after the real code is gone only
 warns, and after --repair it passes silently; evidence without an anchor is not checked for moves or content; ranges are
 never relocated; the `file:line` citations written in the documents are not checked (only those in the inventory); in a
@@ -81,8 +82,11 @@ ESTADOS = {"verified", "inferred", "unconfirmed", "proposed"}
 SECCIONES = [("Purpose and scope", "Propósito y alcance"), ("Summary", "Resumen"), ("Inventory", "Inventario"),
              ("Relations and flows", "Relaciones y flujos"), ("Diagrams", "Diagramas"),
              ("Gaps and unconfirmed", "Brechas y por confirmar"), ("Risks", "Riesgos")]
-# A message may quote a link or an anchor: the user part of an address and the tokens of its query are not printed.
+SECRETO = re.compile(r"(?i)(password|passwd|secret|token)\s*[:=]\s*[^\s`]{6,}|postgres://[^ ]*:[^ ]*@")
+# A message may quote a link or an anchor: the user part of an address, the tokens of its query and whatever P05 takes
+# for a credential are not printed.
 def oculta(texto):
+    texto = SECRETO.sub(lambda m: f"{m.group(1)}=***" if m.group(1) else "postgres://***@", texto)
     texto = re.sub(r"://[^/\s]*@", "://***@", texto)
     return re.sub(r"(?i)([?&](?:sig|private_token|access_token|token|api_key|apikey)=)[^&\s)»\"'`]+", r"\1***", texto)
 
@@ -160,7 +164,6 @@ def es_comando(texto):
     # one day of slack: the machine that checks may be in an earlier time zone than whoever wrote the date
     return fecha <= datetime.date.today() + datetime.timedelta(days=1)
 
-SECRETO = re.compile(r"(?i)(password|passwd|secret|token)\s*[:=]\s*[^\s`]{6,}|postgres://[^ ]*:[^ ]*@")
 # A user or token written inside an address: any user in http(s), user:password in another scheme (ssh://git@host is
 # not one), or a token in the query. A placeholder (${VAR}, $VAR, {name}, %VAR%, ***) is not a credential.
 USUARIO_URL = re.compile(r"://([^/\s`\"'@<>|\\]+)@")
@@ -187,10 +190,13 @@ def existe(ruta):
 # P5: relative links resolve; no paths outside the repository; no credential patterns.
 for f in documentos:
     t, nombre = decodificar(f.read_bytes()), f.relative_to(d).as_posix()
+    if "\x00" in t:  # UTF-16 without its mark, UTF-32 or binary: no pattern would match, so it is not taken as read
+        fail("P05", f"{nombre}: cannot be read as UTF-8 or UTF-16 with a byte order mark")
     for m in re.findall(r"\]\(([^)#]+)\)", t):
         if not m.startswith("http") and not existe(f.parent / m): fail("P05", f"{nombre}: broken link {m}")
     for m in re.findall(r"`((?:diagrams|diagramas|puml|\.\./)[^`\s]+\.(?:dsl|svg|md|json|drawio))`", t):
-        if not existe(f.parent / m) and not any(existe(f.parent / c / m) for c in ("diagrams", "diagramas")): fail("P05", f"{nombre}: cited file does not exist {m}")
+        # from the folder of the document or of the package (a document in a subfolder may write either)
+        if not any(existe(base / c / m) for base in (f.parent, d) for c in ("", "diagrams", "diagramas")): fail("P05", f"{nombre}: cited file does not exist {m}")
     # the ficha's «Repositorio» / «Repository» field may give the local path (a system without remote has no other locator)
     sin_repo = "\n".join(l for l in t.splitlines() if not l.startswith(("| Repositorio", "| Repository")))
     if re.search(r"(?:~/|/Users/|/home/)", sin_repo): fail("P05", f"{nombre}: path outside the repository")

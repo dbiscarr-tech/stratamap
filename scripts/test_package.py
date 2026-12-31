@@ -349,6 +349,18 @@ with tempfile.TemporaryDirectory() as tmp:
         r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
         caso(f"P05: una credencial en «{nombre}» FALLA", r.returncode == 1 and f"FAIL P05 {nombre}: possible credential" in r.stdout
              and "hunter2" not in r.stdout, r.stdout[-300:] + r.stderr[-300:])
+    for i, codificacion in enumerate(("utf-16-le", "utf-16-be", "utf-32")):
+        p = tmp / f"p05-codificacion{i}"; shutil.copytree(base_es, p); (p / "n.md").write_bytes("password: hunter2secret\n".encode(codificacion))
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P05: un .md en {codificacion} sin marca UTF-16 FALLA", r.returncode == 1 and "FAIL P05 n.md: cannot be read" in r.stdout, r.stdout[-300:])
+    p = tmp / "p05-oculta"; shutil.copytree(base_es, p); (p / "n.md").write_text("[x](conf?password=hunter2secret) [y](postgres://u:hunter2secret@h)\n")
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P05: un enlace roto no copia la credencial al registro", r.returncode == 1 and "broken link conf?password=***" in r.stdout
+         and "hunter2" not in r.stdout + r.stderr, r.stdout[-400:] + r.stderr[-300:])
+    p = tmp / "p05-desde-raiz"; shutil.copytree(base_es, p); (p / "diagramas").mkdir(exist_ok=True); (p / "diagramas/c4.dsl").write_text("workspace {}")
+    (p / "diagramas/README.md").write_text("ver `diagramas/c4.dsl`\n"); (p / "diagramas/c4.svg").write_text("<svg/>")
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P05: un documento de subcarpeta puede citar desde la raíz del paquete", "cited file does not exist" not in r.stdout, r.stdout[-300:])
     r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(base_es), "--x\n::error::y##vso[z]"])
     caso("una opción desconocida se imprime en una línea escapada", r.returncode == 1 and r.stderr.count("\n") == 1 and "##" not in r.stderr, r.stderr)
     for nombre in (".svg", ".pdf", "diagramas/.PNG"):
@@ -1512,6 +1524,8 @@ if "export" in a:
              and r.stderr.count("\n") == 1 and "##" not in r.stderr, r.stderr)
     r = correr(PY + [str(dibujo), str(dd / "es.json"), str(dd / f"{malo}.drawio")])
     caso("drawio: el nombre de la salida se imprime escapado", r.returncode == 0 and r.stdout.count("\n") == 1 and "##" not in r.stdout, r.stdout + r.stderr)
+    r = correr(PY + [str(dibujo), str(dd / "es.json"), "::error::z.drawio"], cwd=str(dd))
+    caso("drawio: un nombre de salida no puede empezar la línea", r.returncode == 0 and r.stdout.startswith("OK: ::error::z.drawio"), r.stdout + r.stderr)
     r = correr(PY + [str(dibujo), str(dd / malo), str(dd / "no.drawio")])
     caso("drawio: un error no previsto no abre una orden de CI", r.returncode != 0 and not any(x.startswith("::") for x in r.stderr.split("\n"))
          and "##" not in r.stderr, r.stderr)

@@ -138,7 +138,7 @@ Package examples:
 ## 6. Checks
 
 Automatic, before reviewing the content (`scripts/verify_package.py <package> --source <deployed source>`: the system repository if its working folder holds the deployed commit, otherwise the folder extracted from it, as `SKILL.md` says):
-1. `README.md` and `inventory.json` exist; each layer marked "yes" has its file, no layer marked "no" has one and no layer has two. A `.md` in the package folder whose name starts with `L` and a digit must be a layer file (`L1-` to `L6-`): no other layer check reads it.
+1. `README.md` and `inventory.json` exist; each layer marked "yes" has its file, no layer marked "no" has one and no layer has two. A `.md` in the package folder whose name starts with `L` and a digit must be a layer file (`L1-` to `L6-`), unless a letter follows the digit (`L2TP.md`, `L1funcion.md`): no layer check reads the rest.
 2. Each file has the header, the 7 sections in order and a footer with the commit.
 3. Every inventory element has a unique ID, a valid status and, if `verified`, at least one piece of evidence.
 4. Every ID cited in a document or diagram exists in the inventory, and every inventory element appears in some table.
