@@ -82,11 +82,8 @@ ESTADOS = {"verified", "inferred", "unconfirmed", "proposed"}
 SECCIONES = [("Purpose and scope", "Propósito y alcance"), ("Summary", "Resumen"), ("Inventory", "Inventario"),
              ("Relations and flows", "Relaciones y flujos"), ("Diagrams", "Diagramas"),
              ("Gaps and unconfirmed", "Brechas y por confirmar"), ("Risks", "Riesgos")]
-SECRETO = re.compile(r"(?i)(password|passwd|secret|token)\s*[:=]\s*[^\s`]{6,}|postgres://[^ ]*:[^ ]*@")
-# A message may quote a link or an anchor: the user part of an address, the tokens of its query and whatever P05 takes
-# for a credential are not printed.
+# A message may quote a link or an anchor: the user part of an address and the tokens of its query are not printed.
 def oculta(texto):
-    texto = SECRETO.sub(lambda m: f"{m.group(1)}=***" if m.group(1) else "postgres://***@", texto)
     texto = re.sub(r"://[^/\s]*@", "://***@", texto)
     return re.sub(r"(?i)([?&](?:sig|private_token|access_token|token|api_key|apikey)=)[^&\s)»\"'`]+", r"\1***", texto)
 
@@ -164,6 +161,12 @@ def es_comando(texto):
     # one day of slack: the machine that checks may be in an earlier time zone than whoever wrote the date
     return fecha <= datetime.date.today() + datetime.timedelta(days=1)
 
+SECRETO = re.compile(r"(?i)(password|passwd|secret|token)\s*[:=]\s*[^\s`]{6,}|postgres://[^ ]*:[^ ]*@")
+def tapa(citado):
+    """A quoted link or path without what P05 takes for a credential. Only the quoted value: the tool's own words and
+    the ids of the inventory may end in «token» or «password»."""
+    return SECRETO.sub(lambda m: f"{m.group(1)}=***" if m.group(1) else "postgres://***@", citado)
+
 # A user or token written inside an address: any user in http(s), user:password in another scheme (ssh://git@host is
 # not one), or a token in the query. A placeholder (${VAR}, $VAR, {name}, %VAR%, ***) is not a credential.
 USUARIO_URL = re.compile(r"://([^/\s`\"'@<>|\\]+)@")
@@ -189,18 +192,22 @@ def existe(ruta):
 
 # P5: relative links resolve; no paths outside the repository; no credential patterns.
 for f in documentos:
-    t, nombre = decodificar(f.read_bytes()), f.relative_to(d).as_posix()
+    datos = f.read_bytes()
+    t, nombre = decodificar(datos), f.relative_to(d).as_posix()
+    # text appended in ASCII or UTF-8 to a UTF-16 file is garbled when read as UTF-16: it is searched as UTF-8 too
+    vistas = [t, datos.decode("utf-8", errors="replace")] if datos[:2] in (b"\xff\xfe", b"\xfe\xff") else [t]
     if "\x00" in t:  # UTF-16 without its mark, UTF-32 or binary: no pattern would match, so it is not taken as read
         fail("P05", f"{nombre}: cannot be read as UTF-8 or UTF-16 with a byte order mark")
     for m in re.findall(r"\]\(([^)#]+)\)", t):
-        if not m.startswith("http") and not existe(f.parent / m): fail("P05", f"{nombre}: broken link {m}")
+        if not m.startswith("http") and not existe(f.parent / m): fail("P05", f"{nombre}: broken link {tapa(m)}")
     for m in re.findall(r"`((?:diagrams|diagramas|puml|\.\./)[^`\s]+\.(?:dsl|svg|md|json|drawio))`", t):
-        # from the folder of the document or of the package (a document in a subfolder may write either)
-        if not any(existe(base / c / m) for base in (f.parent, d) for c in ("", "diagrams", "diagramas")): fail("P05", f"{nombre}: cited file does not exist {m}")
+        # from the folder of the document or of the package (a document in a subfolder may write either); «../» only
+        # from the document: from the package folder it would leave the package
+        if not any(existe(base / c / m) for base in ((f.parent,) if m.startswith("../") else (f.parent, d)) for c in ("", "diagrams", "diagramas")): fail("P05", f"{nombre}: cited file does not exist {tapa(m)}")
     # the ficha's «Repositorio» / «Repository» field may give the local path (a system without remote has no other locator)
     sin_repo = "\n".join(l for l in t.splitlines() if not l.startswith(("| Repositorio", "| Repository")))
     if re.search(r"(?:~/|/Users/|/home/)", sin_repo): fail("P05", f"{nombre}: path outside the repository")
-    if SECRETO.search(t) or direccion_con_clave(t): fail("P05", f"{nombre}: possible credential")
+    if any(SECRETO.search(x) or direccion_con_clave(x) for x in vistas): fail("P05", f"{nombre}: possible credential")
 # the inventory is delivered whole: both names, as written (a repeated key is dropped on reading) and decoded («\\/»)
 for f in (d / "inventory.json", d / "inventario.json"):
     if not existe(f): continue

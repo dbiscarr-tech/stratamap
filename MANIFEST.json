@@ -1,7 +1,7 @@
 {
  "version": "1.8.1",
  "archivos": {
-  "CHANGELOG.md": "8eae558121d63bf2409b1dd437536b6aaa5f36ecc9010c86c364982cface24b5",
+  "CHANGELOG.md": "4a3b9131e7feedefef793c755e9dc77b42a33608e39bc84814106e8ba01efc34",
   "CONTRIBUTING.md": "8e6830cf21549f0a02661e411ae8a087c6681fd0c65bba34ae36ce7d4aba5f11",
   "LICENSE": "a20c633dc18f8c71166ae1138515ebe4a90bce76c03e0af466ec6c6146a8b3c9",
   "README.md": "1760a5c5393698749986cad7adeef58d153f98704925c0a84663ae410e9e7324",
@@ -82,10 +82,10 @@
   "scripts/plantillas/estilos-structurizr.dsl": "ef9ae39b567394cee546ab30449dbbedbb7e5c50d80edab33cf3ddf74c85abdb",
   "scripts/prueba_paquete.py": "f6467881fcc15e00e769356ae5545c192679dc3f95509d658d256951bd205274",
   "scripts/safe_print.py": "f7b95b16e4520479645920273c01ef49767475512419ab617544ba3bf35c1d81",
-  "scripts/test_package.py": "58043384700ff079884961f69359f9e547ca6d4f281955bde28e308ffe1c2b55",
+  "scripts/test_package.py": "29fac2d29056aeedc672d6cafd2b91bb7bd5332c8fffc87ff32d146c9a5fe375",
   "scripts/verificar_paquete.py": "5be380a8569937945a06e6d357d17729ca0c00ac0ef4d26674c14e888cab5e6e",
   "scripts/verificar_salidas.py": "3037b37610dc009fd1e432e3126728f2ace8b1a29079b05ae634c9a61c727668",
   "scripts/verify_outputs.py": "448f57d10eb67beef5ed588616b5f1e255138be2941edd478906343a309a6bdf",
-  "scripts/verify_package.py": "7ff343c55212680e64d57f89ee74b2adbb83d3fab6d1f77e0238e4b9f6ff9874"
+  "scripts/verify_package.py": "c598eee6e1f05b5120126d15c85920f8a2d6a02cda970e06d0cb0f48df6d93a6"
  }
 }
