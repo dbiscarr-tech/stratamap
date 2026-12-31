@@ -1,13 +1,13 @@
 {
- "version": "1.8.1",
+ "version": "1.9.0",
  "archivos": {
-  "CHANGELOG.md": "aac3bf32c3d2201e0831896b11f52fed5dd3d4fb5511886805505253ced58cb1",
+  "CHANGELOG.md": "f4b91cf68773fc6d9715bb1e469a9801f8ef2ea4fdfb85f8f40bf0a1e23287a3",
   "CONTRIBUTING.md": "8e6830cf21549f0a02661e411ae8a087c6681fd0c65bba34ae36ce7d4aba5f11",
   "LICENSE": "a20c633dc18f8c71166ae1138515ebe4a90bce76c03e0af466ec6c6146a8b3c9",
   "README.md": "1760a5c5393698749986cad7adeef58d153f98704925c0a84663ae410e9e7324",
   "SECURITY.md": "5fd4c69debe474c1ca9c3caee686b0666610bc4265d0dd405093ce3acd818978",
   "SKILL.md": "b45f9842efba9a6d706b5deeb0ca39ab4acd97dd84e827e3e5d212be5cda352b",
-  "VERSION": "25cec9739d3218e48acc5d8c3d4333e1d624121c5b7ab3bcddc71d0fa0134b83",
+  "VERSION": "30f4611383aa30a15753789f40effde81332f2f8714e6d3b2940bf0fc4592377",
   "action.yml": "e13331afb7c1bd5d889851be45123f0081a440b236e6773bba67294970b63521",
   "ci/action.sh": "9a39cd2aa65dda2b93901e8240fb71b350984acf061ad4a8ffa5ebaabf157e25",
   "ci/azure-pipelines.yml": "a28a34587cc26625678c8bd59b4b46dc757cd0e159b7d69287f8c4914541f6e1",
@@ -57,7 +57,7 @@
   "plantillas/paquete/inventory.json": "e2cd802b1e13d46ef3351bde8529cc97f3b8ba27a31c8e10a3795f347e6aa48a",
   "plantillas/workspace-base.dsl": "e194e0ca36418d83323e0a14365d54a6fc33081427b99ad727cb9cc769ea664c",
   "references/diagramas.md": "20261a44531b80f130a43703cf5fb22b855e585a295f9f7d1f20879e9d344996",
-  "references/estandar-documentacion.md": "3ac2f07984c6aec9e0de8bea4fa3f6a6cdedfbfa659baa07e7fc543565ab305b",
+  "references/estandar-documentacion.md": "ef31fe49e001525201324feea8ad9330978bdf89d7024b573472eb09e40f9a11",
   "references/estilo-visual.md": "ffcbe68b4be0ac410de4eecf95e0c0e97cb7717f5a298163ee061a83e3fb30b4",
   "references/herramientas.md": "27757485291ce4b1f3c4cfc281c76931dcfe7993dcec479d1f8f0ad2cc5bb7aa",
   "references/languages.md": "6f2f09c6191e880879abedce7e8aea8f6ecf9c12ac076558978d2eeb6cc1d2f5",
@@ -82,10 +82,10 @@
   "scripts/plantillas/estilos-structurizr.dsl": "ef9ae39b567394cee546ab30449dbbedbb7e5c50d80edab33cf3ddf74c85abdb",
   "scripts/prueba_paquete.py": "f6467881fcc15e00e769356ae5545c192679dc3f95509d658d256951bd205274",
   "scripts/safe_print.py": "f7b95b16e4520479645920273c01ef49767475512419ab617544ba3bf35c1d81",
-  "scripts/test_package.py": "54bacce79a869fca435a11ee7052821f9b3157bea231ca06e6e9255e280a87a6",
+  "scripts/test_package.py": "ec2b89ca26a7f643485d254c269a4d5b5e0da23131f510711f20afe0f1a8fdd0",
   "scripts/verificar_paquete.py": "5be380a8569937945a06e6d357d17729ca0c00ac0ef4d26674c14e888cab5e6e",
   "scripts/verificar_salidas.py": "3037b37610dc009fd1e432e3126728f2ace8b1a29079b05ae634c9a61c727668",
   "scripts/verify_outputs.py": "448f57d10eb67beef5ed588616b5f1e255138be2941edd478906343a309a6bdf",
-  "scripts/verify_package.py": "b0aae8a8e68af31211541d3b5a95ec1934bedff7b498376d8c1802942ebf278d"
+  "scripts/verify_package.py": "98b3783d81d92c39b0fe75cbe0801118ba5bd9cb2c354fb52862d77bc1437b0c"
  }
 }

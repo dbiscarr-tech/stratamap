@@ -5,3 +5,5 @@
 19e912e0ed6a51bd8f14fd483c1a5c3723aac591133fd9308a35bf107e93ad72
 # The same invented password, matched alone by rule generic-credential-uri.
 a3dfaff2b98c15d247a1649b7195994739001cc05c37d279dcb118741c52710d
+# scripts/test_package.py, rule generic-credential-uri: the invented password of a P05 test, not a credential.
+5ccefdc7743291dfc5bb3825925c70d480198650b125db3ef9e7ccdf38a2e016

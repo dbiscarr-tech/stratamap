@@ -548,12 +548,19 @@ with tempfile.TemporaryDirectory() as tmp:
     antes = externo.read_text(); r = correr(args + ["--repair"])
     caso("--repair no escribe a través de un enlace que sale del paquete", r.returncode != 0 and externo.read_text() == antes)
 
-    p, args = paquete_con_cita("enlace-nombre", "// a\nfunction GET\n", "function GET")
-    md = p / "L1-funcion.md"; externo = tmp / "externo-nombre.md"; externo.write_text(md.read_text()); md.unlink()
-    (p / "L1-a\n::error::b##vso.md").symlink_to(externo)
-    r = correr(args + ["--repair"])
-    caso("--repair escapa el nombre del enlace que rechaza", r.returncode != 0 and "does not write through links" in r.stderr
-         and not any(x.startswith("::") for x in r.stderr.split("\n")) and "##" not in r.stderr, r.stderr)
+    for i, nombre in enumerate(("L1-funcion.md", "diagramas/a/n\n::error::b##vso.md", "roto.md")):
+        p = tmp / f"p05-enlace{i}"; shutil.copytree(base_es, p); (p / nombre).parent.mkdir(parents=True, exist_ok=True)
+        fuera_ = tmp / f"fuera-md{i}"
+        if nombre != "roto.md":
+            fuera_.write_text("[a](CONTENIDO-AJENO)\n")
+        (p / nombre).unlink(missing_ok=True); (p / nombre).symlink_to(fuera_)
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P05: un .md enlazado fuera del paquete FALLA sin leerlo ({i})", r.returncode == 1 and "a link that leaves the package" in r.stdout
+             and "CONTENIDO-AJENO" not in r.stdout + r.stderr and not any(x.startswith("::") for x in r.stdout.split("\n"))
+             and "##" not in r.stdout, r.stdout[-400:] + r.stderr[-300:])
+    p = tmp / "p05-enlace-dentro"; shutil.copytree(base_es, p); (p / "copia.md").symlink_to("README.md")
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P05: un .md enlazado dentro del paquete pasa", r.returncode == 0, r.stdout[-300:])
 
     p, args = paquete_con_cita("crlf", "// a\nfunction GET\n", "function GET")
     md = p / "L1-funcion.md"; md.write_bytes(md.read_bytes().replace(b"\n", b"\r\n")); correr(args + ["--repair"])

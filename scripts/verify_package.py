@@ -7,7 +7,8 @@ inventory.json or inventario.json, English or Spanish keys and values, and the d
 With --source, every `file:line` evidence in the inventory must point to an existing line of that file. If the line no
 longer holds its «anchor» but exactly one other line of the same file does, that is a WARN (the code moved), not a FAIL;
 --repair rewrites those line numbers in the inventory and the layer documents.
-P05 reads every `.md` of the package (not inside linked folders) and the inventory, no other files; text that mixes
+P05 reads every `.md` of the package (not inside linked folders; a `.md` that is a link leaving the package fails and
+nothing is read) and the inventory, no other files; text that mixes
 UTF-16 of another byte order or alignment into a file is not seen. P01 fails a `.md` in
 the package folder named `L<digit>` that is not a layer file, unless a letter a-z follows the digit (`L2TP.md`,
 `L1funcion.md`: no layer check reads those); one in a subfolder is only read by P05.
@@ -101,15 +102,20 @@ readme = d / "README.md"
 inv_path = next((p for p in (d / "inventory.json", d / "inventario.json") if p.exists()), d / "inventory.json")
 if not readme.exists(): fail("P01", "missing README.md")
 if not inv_path.exists(): fail("P01", "missing inventory.json (or inventario.json)")
+# every .md of the package, however deep: what no layer check reads is still delivered
+documentos = sorted(p for p in d.rglob("*") if p.name.lower().endswith(".md") and (p.is_file() or p.is_symlink()))
+# before anything is read: a link would bring the content of another file of this machine into the checks and the log
+for p in documentos:
+    if p.is_symlink() and not p.resolve().is_relative_to(d):
+        fail("P05", f"{p.relative_to(d).as_posix()}: a link that leaves the package: it is not read")
 if fallos: sys.exit(1)
+documentos = [p for p in documentos if p.is_file()]
 inv = normalizar(json.loads(inv_path.read_text()))
 capas_md = {}
 for p in sorted(d.glob("L[1-6]-*.md")):
     primero = capas_md.setdefault(p.name[:2], p)
     if primero != p:  # only one of the two would be read by the other checks
         fail("P01", f"{p.name[:2]} has two files ({primero.name}, {p.name}): keep one")
-# every .md of the package, however deep: what no layer check reads is still delivered
-documentos = sorted(p for p in d.rglob("*") if p.name.lower().endswith(".md") and p.is_file())
 for p in documentos:
     if p.parent == d and re.match(r"(?i)l\d(?![a-z])", p.name) and p not in capas_md.values() and not re.match(r"L[1-6]-.*\.md$", p.name):
         fail("P01", f"{p.name} is not read as a layer file: name it L<1-6>-<name>.md, or do not start it with a layer number")
