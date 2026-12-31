@@ -6,7 +6,7 @@ Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor
 - P05 (links, paths outside the repository and credential patterns) reads every `.md` of the package, in subfolders too, not only `README.md` and the layer files. A UTF-16 file with a byte order mark is read like any other; one without it, or UTF-32, fails as unreadable. In a broken link or a missing cited file, what it takes for a credential is hidden up to the first space; a value cut short or a form it does not recognize can still be printed.
 - P01 fails on a `.md` in the package folder whose name starts with `L` and a digit and is not a layer file (`L1_0.md`, `l1-function.md`, `L7-x.md`): no layer check read it. A name with a letter after the digit (`L2TP.md`, `L1funcion.md`) still passes.
 - `verify_package.py` (an unknown option, a link `--repair` refuses) and `drawio_from_json.py` (an icon that is not verified, the output name, unexpected errors) escape the names they print. The last line of `drawio_from_json.py` now starts with `OK: `, so an output name cannot start it.
-- It is partial: files that are neither `.md` nor the inventory are not searched for credentials, nor is what is inside a linked folder.
+- It is partial: files that are neither `.md` nor the inventory are not searched for credentials, nor is what is inside a linked folder, nor UTF-16 of another byte order or alignment mixed into a file.
 - **A package that passed with 1.8.0 can fail now.** The package format does not change. A repository that copied the tools must update all of `tools/stratamap/` (see «Updating» in the README).
 
 ## 1.8.0 · 2026-12-28 · checks that passed without looking

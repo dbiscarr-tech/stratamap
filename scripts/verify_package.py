@@ -7,7 +7,8 @@ inventory.json or inventario.json, English or Spanish keys and values, and the d
 With --source, every `file:line` evidence in the inventory must point to an existing line of that file. If the line no
 longer holds its «anchor» but exactly one other line of the same file does, that is a WARN (the code moved), not a FAIL;
 --repair rewrites those line numbers in the inventory and the layer documents.
-P05 reads every `.md` of the package (not inside linked folders) and the inventory, no other files. P01 fails a `.md` in
+P05 reads every `.md` of the package (not inside linked folders) and the inventory, no other files; text that mixes
+UTF-16 of another byte order or alignment into a file is not seen. P01 fails a `.md` in
 the package folder named `L<digit>` that is not a layer file, unless a letter a-z follows the digit (`L2TP.md`,
 `L1funcion.md`: no layer check reads those); one in a subfolder is only read by P05.
 What this does not cover: an anchor that survives in another line (a comment, say) after the real code is gone only
@@ -194,20 +195,27 @@ def existe(ruta):
 for f in documentos:
     datos = f.read_bytes()
     t, nombre = decodificar(datos), f.relative_to(d).as_posix()
-    # text appended in ASCII or UTF-8 to a UTF-16 file is garbled when read as UTF-16: it is searched as UTF-8 too
+    # text appended in ASCII or UTF-8 to a UTF-16 file is garbled when read as UTF-16: it is checked as UTF-8 too
     vistas = [t, datos.decode("utf-8", errors="replace")] if datos[:2] in (b"\xff\xfe", b"\xfe\xff") else [t]
     if "\x00" in t:  # UTF-16 without its mark, UTF-32 or binary: no pattern would match, so it is not taken as read
         fail("P05", f"{nombre}: cannot be read as UTF-8 or UTF-16 with a byte order mark")
-    for m in re.findall(r"\]\(([^)#]+)\)", t):
-        if not m.startswith("http") and not existe(f.parent / m): fail("P05", f"{nombre}: broken link {tapa(m)}")
-    for m in re.findall(r"`((?:diagrams|diagramas|puml|\.\./)[^`\s]+\.(?:dsl|svg|md|json|drawio))`", t):
-        # from the folder of the document or of the package (a document in a subfolder may write either); «../» only
-        # from the document: from the package folder it would leave the package
-        if not any(existe(base / c / m) for base in ((f.parent,) if m.startswith("../") else (f.parent, d)) for c in ("", "diagrams", "diagramas")): fail("P05", f"{nombre}: cited file does not exist {tapa(m)}")
-    # the ficha's «Repositorio» / «Repository» field may give the local path (a system without remote has no other locator)
-    sin_repo = "\n".join(l for l in t.splitlines() if not l.startswith(("| Repositorio", "| Repository")))
-    if re.search(r"(?:~/|/Users/|/home/)", sin_repo): fail("P05", f"{nombre}: path outside the repository")
-    if any(SECRETO.search(x) or direccion_con_clave(x) for x in vistas): fail("P05", f"{nombre}: possible credential")
+    rotos, ausentes, fuera, credencial = {}, {}, False, False  # dicts: each name once, in order
+    for vista_ in vistas:
+        for m in re.findall(r"\]\(([^)#]+)\)", vista_):
+            if not m.startswith("http") and not existe(f.parent / m): rotos[m] = None
+        for m in re.findall(r"`((?:diagrams|diagramas|puml|\.\./)[^`\s]+\.(?:dsl|svg|md|json|drawio))`", vista_):
+            # from the folder of the document or of the package (a document in a subfolder may write either); with «..»
+            # anywhere, only from the document: from the package folder it would leave the package
+            bases = (f.parent,) if ".." in Path(m).parts else (f.parent, d)
+            if not any(existe(base / c / m) for base in bases for c in ("", "diagrams", "diagramas")): ausentes[m] = None
+        # the ficha's «Repositorio» / «Repository» field may give the local path (a system without remote has no other locator)
+        sin_repo = "\n".join(l for l in vista_.splitlines() if not l.startswith(("| Repositorio", "| Repository")))
+        fuera = fuera or bool(re.search(r"(?:~/|/Users/|/home/)", sin_repo))
+        credencial = credencial or bool(SECRETO.search(vista_)) or direccion_con_clave(vista_)
+    for m in rotos: fail("P05", f"{nombre}: broken link {tapa(m)}")
+    for m in ausentes: fail("P05", f"{nombre}: cited file does not exist {tapa(m)}")
+    if fuera: fail("P05", f"{nombre}: path outside the repository")
+    if credencial: fail("P05", f"{nombre}: possible credential")
 # the inventory is delivered whole: both names, as written (a repeated key is dropped on reading) and decoded («\\/»)
 for f in (d / "inventory.json", d / "inventario.json"):
     if not existe(f): continue

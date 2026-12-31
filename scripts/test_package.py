@@ -361,6 +361,11 @@ with tempfile.TemporaryDirectory() as tmp:
     (p / "n.md").write_bytes("notas\n".encode("utf-16") + b"password: hunter2secret\n")
     r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
     caso("P05: texto añadido en ASCII a un .md UTF-16 se lee", r.returncode == 1 and "FAIL P05 n.md: possible credential" in r.stdout, r.stdout[-300:])
+    p = tmp / "p05-anadido-rutas"; shutil.copytree(base_es, p)
+    (p / "n.md").write_bytes("notas\n".encode("utf-16") + b"ver /Users/ana/x y [a](no.md)\n")
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P05: rutas y enlaces añadidos en ASCII a un .md UTF-16 también se comprueban",
+         "FAIL P05 n.md: path outside the repository" in r.stdout and "FAIL P05 n.md: broken link no.md" in r.stdout, r.stdout[-400:])
     p = tmp / "p03-token"; shutil.copytree(base_es, p)
     inv_ = json.loads((p / "inventario.json").read_text()); inv_["elementos"].append({"id": "L1-refresh-token", "estado": "verificado"})
     (p / "inventario.json").write_text(json.dumps(inv_))
@@ -370,6 +375,10 @@ with tempfile.TemporaryDirectory() as tmp:
     (p / "sub/n.md").write_text("ver `../solo.md`\n")
     r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
     caso("P05: una cita «../» no se busca fuera del paquete", r.returncode == 1 and "sub/n.md: cited file does not exist ../solo.md" in r.stdout, r.stdout[-300:])
+    (p / "sub/n.md").write_text("ver `diagrams/../../solo.md`\n"); (p / "diagrams").mkdir(exist_ok=True)
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P05: una cita con «..» en medio no se busca fuera del paquete",
+         r.returncode == 1 and "sub/n.md: cited file does not exist diagrams/../../solo.md" in r.stdout, r.stdout[-300:])
     p = tmp / "p05-desde-raiz"; shutil.copytree(base_es, p); (p / "diagramas").mkdir(exist_ok=True); (p / "diagramas/c4.dsl").write_text("workspace {}")
     (p / "diagramas/README.md").write_text("ver `diagramas/c4.dsl`\n"); (p / "diagramas/c4.svg").write_text("<svg/>")
     r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
