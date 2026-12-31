@@ -392,7 +392,9 @@ with tempfile.TemporaryDirectory() as tmp:
             ('pwd="$(pwd)"', False), ('pwd="/srv/app"', False), ("PWD='/srv/application'", False), ('"PWD": "/srv/application",', False),
             ("pwd=${PWD}/x", False), ("pwd = $PWD/build", False), ('{"userPwd": "hunter2secret"}', True), ("dbpwd=hunter2secret", True),
             ("redis://:hun/ter2secret@h:6379/0", True), ("mysql://u:hun/ter2secret@${HOST}/db", True),
-            ("http://[::1]:3000/node_modules/@vite/client", False), ("[http://localhost:8080](http://localhost:8080/npm/@scope/x)", False))):
+            ("http://[::1]:3000/node_modules/@vite/client", False), ("[http://localhost:8080](http://localhost:8080/npm/@scope/x)", False),
+            ("mysql://root:hun/ter2secret@<host>/db", True), ("mysql://root:hun/ter2secret@***/db", True),
+            ("http://localhost:{{port}}/@vite/client", False), ('{"oldPwd": "hunter2secret"}', True))):
         p = tmp / f"p05-forma{i}"; shutil.copytree(base_es, p); (p / "n.md").write_text(linea + "\n")
         r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
         caso(f"P05: «{linea}» {'FALLA' if falla else 'pasa'}", ("FAIL P05 n.md: possible credential" in r.stdout) == falla, r.stdout[-300:])

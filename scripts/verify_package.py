@@ -89,10 +89,10 @@ SECCIONES = [("Purpose and scope", "Propósito y alcance"), ("Summary", "Resumen
              ("Gaps and unconfirmed", "Brechas y por confirmar"), ("Risks", "Riesgos")]
 # user:password@ (the user may be empty) where the password holds «/», which USUARIO_URL takes as the start of the path.
 # A port (digits or a placeholder right before the first «/») is not a password. The password stops at «://» and «](»,
-# so that two addresses are not read as one; its first part holds no «/», which keeps the search linear.
+# so that two addresses are not read as one; its first part holds no «/», so a run of «/» is not searched again and again.
 _CLAVE = r"(?:(?!://|\]\()[^\s`\"'@<>|\\?#/])"
-CLAVE_CON_BARRA = re.compile(r"(?<!file)://[^/\s:@`\"'<>|\\\[\]()]*:(?!(?:\d+|\$\{[^}]*\}|\$\w+|\{[^}]*\}|%\w+%|\*+)/)"
-                             + _CLAVE + r"*/(?:(?!://|\]\()[^\s`\"'@<>|\\?#])*@(?=[\w\[${%])", re.I)
+CLAVE_CON_BARRA = re.compile(r"(?<!file)://[^/\s:@`\"'<>|\\\[\]()]*:(?!(?:\d+|\$\{[^}]*\}|\$\w+|\{[^}]*\}+|%\w+%|\*+)/)"
+                             + _CLAVE + r"*/(?:(?!://|\]\()[^\s`\"'@<>|\\?#])*@(?=[\w\[${%<*])", re.I)
 
 # A message may quote a link or an anchor: the user part of an address and the tokens of its query are not printed.
 def oculta(texto):
@@ -185,7 +185,7 @@ def es_comando(texto):
 
 # The keyword may be a quoted key («"password": …»). «pwd» only as a key or before «=», not in OLDPWD, and not for the
 # working folder: a value that is a path, $(…) or a variable followed by «/».
-SECRETO = re.compile(r"""(?i)(password|passwd|secret|token|(?<!old)pwd(?=["']\s*[:=]|\s*=)(?!["']?\s*[:=]\s*["']?(?:/|\$\(|\$\{?\w+\}?/)))["']?\s*[:=]\s*[^\s`]{6,}|postgres://[^ ]*:[^ ]*@""")
+SECRETO = re.compile(r"""(?i)(password|passwd|secret|token|(?<!(?-i:OLD))pwd(?=["']\s*[:=]|\s*=)(?!["']?\s*[:=]\s*["']?(?:/|\$\(|\$\{?\w+\}?/)))["']?\s*[:=]\s*[^\s`]{6,}|postgres://[^ ]*:[^ ]*@""")
 def tapa(citado):
     """A quoted link or path without what P05 takes for a credential. Only the quoted value: the tool's own words and
     the ids of the inventory may end in «token» or «password»."""
