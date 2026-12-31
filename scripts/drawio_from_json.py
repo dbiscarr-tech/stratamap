@@ -17,7 +17,7 @@ from xml.sax.saxutils import quoteattr
 
 sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from safe_print import one_line
+from safe_print import one_line, report_crashes, say
 
 ICONOS = {
     "app_services/API_Management_Services", "app_services/App_Services", "app_services/App_Service_Plans",
@@ -146,12 +146,12 @@ def main(entrada, salida):
         ids[g["id"]] = doc.add(g["etiqueta"], style, g["x"], g["y"], g["w"], g["h"])
         if g.get("icono"):
             if g["icono"] not in ICONOS:
-                sys.exit(f"Icon not verified: {g['icono']}")
+                sys.exit(one_line(f"Icon not verified: {g['icono']}"))
             doc.add("", f"image;aspect=fixed;html=1;image=img/lib/azure2/{g['icono']}.svg;", g["x"] + 8, g["y"] + 6, 28, 28)
 
     for n in d.get("nodos", []):
         if n["icono"] not in ICONOS:
-            sys.exit(f"Icon not verified: {n['icono']}")
+            sys.exit(one_line(f"Icon not verified: {n['icono']}"))
         stroke, fill = COLOR[n.get("estado", "neutro")]
         dash = "dashed=1;" if n.get("estado") == "externo" else ""
         hx, hy = n["x"] - (HALO_W - ICON) // 2, n["y"] - 10
@@ -187,10 +187,11 @@ def main(entrada, salida):
            f'<mxCell id="0"/><mxCell id="1" parent="0"/>' + "".join(doc.cells) + "</root></mxGraphModel></diagram></mxfile>")
     refuse_links(salida)
     open(salida, "w", encoding="utf-8").write(xml)
-    print(f"{salida}: {len(d.get('nodos', []))} nodes, {len(d.get('enlaces', []))} links")
+    say(f"{salida}: {len(d.get('nodos', []))} nodes, {len(d.get('enlaces', []))} links")
 
 
 if __name__ == "__main__":
+    report_crashes()  # a name in a traceback must not start a CI command
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     main(sys.argv[1], sys.argv[2])

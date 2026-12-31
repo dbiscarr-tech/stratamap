@@ -7,6 +7,8 @@ inventory.json or inventario.json, English or Spanish keys and values, and the d
 With --source, every `file:line` evidence in the inventory must point to an existing line of that file. If the line no
 longer holds its «anchor» but exactly one other line of the same file does, that is a WARN (the code moved), not a FAIL;
 --repair rewrites those line numbers in the inventory and the layer documents.
+P05 reads every `.md` of the package (not inside linked folders) and the inventory, no other files. P01 fails a `.md` in
+the package folder named `L<digit>` that is not a layer file; one in a subfolder is only read by P05.
 What this does not cover: an anchor that survives in another line (a comment, say) after the real code is gone only
 warns, and after --repair it passes silently; evidence without an anchor is not checked for moves or content; ranges are
 never relocated; the `file:line` citations written in the documents are not checked (only those in the inventory); in a
@@ -39,7 +41,8 @@ from urllib.parse import unquote
 
 sys.dont_write_bytecode = True  # no __pycache__ inside the repository that holds the tools
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from safe_print import report_crashes, say
+from file_types import decodificar
+from safe_print import one_line, report_crashes, say
 
 report_crashes()  # a name in a traceback must not start a CI command
 
@@ -53,7 +56,7 @@ for nombre in ("--source", "--fuente"):
         break
 sobrantes = [a for a in args if a.startswith("-")]
 if sobrantes or len(args) != 1:  # an option read as nothing would pass without checking what was asked
-    sys.exit(f"FAIL: unknown option {', '.join(sobrantes)}" if sobrantes else "FAIL: give one package folder")
+    sys.exit(one_line(f"FAIL: unknown option {', '.join(sobrantes)}" if sobrantes else "FAIL: give one package folder"))
 d = Path(args[0]).resolve()
 
 # Internal form: English keys and values. Spanish input is translated once, right after json.loads (references/languages.md).
@@ -103,6 +106,11 @@ for p in sorted(d.glob("L[1-6]-*.md")):
     primero = capas_md.setdefault(p.name[:2], p)
     if primero != p:  # only one of the two would be read by the other checks
         fail("P01", f"{p.name[:2]} has two files ({primero.name}, {p.name}): keep one")
+# every .md of the package, however deep: what no layer check reads is still delivered
+documentos = sorted(p for p in d.rglob("*") if p.name.lower().endswith(".md") and p.is_file())
+for p in documentos:
+    if p.parent == d and re.match(r"(?i)l\d(?![a-z])", p.name) and p not in capas_md.values() and not re.match(r"L[1-6]-.*\.md$", p.name):
+        fail("P01", f"{p.name} is not read as a layer file: name it L<1-6>-<name>.md, or do not start it with a layer number")
 for fila in re.findall(r"^\| (L[1-6]) [^|]*\| (sí[^|]*|yes[^|]*|no)\s*\|[^|]*\| ([^|]*)\|", readme.read_text(), re.M):
     capa, aplica, estado = fila[0], fila[1].strip(), fila[2].strip()
     if aplica.startswith("no") and capa in capas_md: fail("P01", f"{capa} marked «no» but has a file")
@@ -177,16 +185,16 @@ def existe(ruta):
         return False
 
 # P5: relative links resolve; no paths outside the repository; no credential patterns.
-for f in [readme, *capas_md.values()]:
-    t = f.read_text()
+for f in documentos:
+    t, nombre = decodificar(f.read_bytes()), f.relative_to(d).as_posix()
     for m in re.findall(r"\]\(([^)#]+)\)", t):
-        if not m.startswith("http") and not existe(f.parent / m): fail("P05", f"{f.name}: broken link {m}")
+        if not m.startswith("http") and not existe(f.parent / m): fail("P05", f"{nombre}: broken link {m}")
     for m in re.findall(r"`((?:diagrams|diagramas|puml|\.\./)[^`\s]+\.(?:dsl|svg|md|json|drawio))`", t):
-        if not existe(f.parent / m) and not any(existe(f.parent / c / m) for c in ("diagrams", "diagramas")): fail("P05", f"{f.name}: cited file does not exist {m}")
+        if not existe(f.parent / m) and not any(existe(f.parent / c / m) for c in ("diagrams", "diagramas")): fail("P05", f"{nombre}: cited file does not exist {m}")
     # the ficha's «Repositorio» / «Repository» field may give the local path (a system without remote has no other locator)
     sin_repo = "\n".join(l for l in t.splitlines() if not l.startswith(("| Repositorio", "| Repository")))
-    if re.search(r"(?:~/|/Users/|/home/)", sin_repo): fail("P05", f"{f.name}: path outside the repository")
-    if SECRETO.search(t) or direccion_con_clave(t): fail("P05", f"{f.name}: possible credential")
+    if re.search(r"(?:~/|/Users/|/home/)", sin_repo): fail("P05", f"{nombre}: path outside the repository")
+    if SECRETO.search(t) or direccion_con_clave(t): fail("P05", f"{nombre}: possible credential")
 # the inventory is delivered whole: both names, as written (a repeated key is dropped on reading) and decoded («\\/»)
 for f in (d / "inventory.json", d / "inventario.json"):
     if not existe(f): continue
@@ -271,7 +279,7 @@ if fuente:
         destinos = [inv_path, readme, *capas_md.values()]
         fuera = [f.name for f in destinos if not f.resolve().is_relative_to(d)]
         if fuera:
-            sys.exit(f"--repair does not write through links that leave the package: {', '.join(fuera)}")
+            sys.exit(one_line(f"--repair does not write through links that leave the package: {', '.join(fuera)}"))
 
         def escribir(f, cambiar):
             with f.open(newline="") as h:  # newline="" keeps CRLF files as they are
