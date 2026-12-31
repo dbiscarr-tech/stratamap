@@ -3,7 +3,7 @@
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
 ## 1.10.0 · 2026-12-31 · findings left over from 1.9.0
-- P05 also takes as a credential a quoted key (`"password": "…"`), `pwd=` (not `PWD=/path`, `pwd=$(pwd)` or `OLDPWD`) and `user:password@` with a `/` in the password; messages hide the latter.
+- P05 also takes as a credential a quoted key (`"password": "…"`), `pwd=` (not a path, `$(…)` or `OLDPWD`) and `user:password@` with a `/` in the password; messages hide the latter. Examples that are not secrets, such as `"password": "${VAR}"`, fail too.
 - An `inventory.json`, `inventario.json` or `workspace.json` that is a link leaving the package fails before anything is read.
 - A layer file that cannot be read (a broken link, a loop, a folder) fails P01 instead of stopping with an error.
 - `--source` without a folder says so. The summary line starts with `Package `, so the folder name cannot start it.

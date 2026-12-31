@@ -388,10 +388,17 @@ with tempfile.TemporaryDirectory() as tmp:
             ("DB_PWD=hunter2secret", True), ('{"pwd": "hunter2secret"}', True), ("mysql://u:hun/ter2secret@h/db", True),
             ("PWD=/srv/application", False), ("OLDPWD=hunter2secret", False), ("pwd=$(pwd)/build", False), ("pwd: imprime la carpeta", False),
             ("http://localhost:8080/npm/@scope/x", False), ("http://localhost:${PORT}/@vite/client", False),
-            ("file://C:/repos/a@b", False), ("mysql://u:${DIR}/@h", False))):
+            ("file://C:/repos/a@b", False), ("mysql://u:${DIR}/@h", False),
+            ('pwd="$(pwd)"', False), ('pwd="/srv/app"', False), ("PWD='/srv/application'", False), ('"PWD": "/srv/application",', False),
+            ("pwd=${PWD}/x", False), ("pwd = $PWD/build", False), ('{"userPwd": "hunter2secret"}', True), ("dbpwd=hunter2secret", True),
+            ("redis://:hun/ter2secret@h:6379/0", True), ("mysql://u:hun/ter2secret@${HOST}/db", True),
+            ("http://[::1]:3000/node_modules/@vite/client", False), ("[http://localhost:8080](http://localhost:8080/npm/@scope/x)", False))):
         p = tmp / f"p05-forma{i}"; shutil.copytree(base_es, p); (p / "n.md").write_text(linea + "\n")
         r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
         caso(f"P05: «{linea}» {'FALLA' if falla else 'pasa'}", ("FAIL P05 n.md: possible credential" in r.stdout) == falla, r.stdout[-300:])
+    p = tmp / "p05-coste"; shutil.copytree(base_es, p); (p / "n.md").write_text("://a:x" * 20000 + "\n" + "://a:" + "/" * 40000 + "\n")
+    r = subprocess.run(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)], capture_output=True, text=True, timeout=60)
+    caso("P05: un texto repetitivo sin espacios no bloquea la comprobación", "Package " in r.stdout, r.stderr[-300:])
     p = tmp / "p05-oculta-barra"; shutil.copytree(base_es, p); (p / "n.md").write_text("[x](mysql://u:hun/ter2secret@h) [y](c?pwd=hunter2secret)\n")
     r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
     caso("P05: un enlace roto no copia la clave con «/» ni «pwd=»", "broken link" in r.stdout and "ter2secret" not in r.stdout and "hunter2" not in r.stdout, r.stdout[-400:])
@@ -854,11 +861,9 @@ with tempfile.TemporaryDirectory() as tmp:
                 and not any(x.startswith("::") for x in salida.splitlines()))
     feo = "x\n::error::F##vso[a]"
     caida = tmp / "caida-paquete"; shutil.copytree(RAIZ / "desarrollo/fixtures/demo-biblioteca-es", caida)
-    if os.geteuid():
-        ilegible = caida / f"L1-0{feo}.md"; ilegible.write_text("x"); ilegible.chmod(0)  # an error nobody catches
-        x = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(caida)])
-        ilegible.chmod(0o644)
-        caso("verify_package: un error no capturado no abre un comando de CI", neutralizado(x, "PermissionError"), x.stdout + x.stderr)
+    (caida / "diagramas" / feo / "workspace.json").mkdir(parents=True)  # a folder where a file is read: nobody catches it
+    x = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(caida)])
+    caso("verify_package: un error no capturado no abre un comando de CI", neutralizado(x, "IsADirectoryError"), x.stdout + x.stderr)
     x = correr(PY + [str(RAIZ / "scripts/lint_diagrams.py"), "structurizr", str(tmp / feo / "workspace.json")])
     caso("lint_diagrams: un error no capturado no abre un comando de CI", neutralizado(x, "FileNotFoundError"), x.stdout + x.stderr)
     if os.geteuid():
