@@ -184,14 +184,13 @@ def es_comando(texto):
     return fecha <= datetime.date.today() + datetime.timedelta(days=1)
 
 # A value that only stands for a secret: a placeholder (${VAR}, $VAR, {name}, {{name}}, <name>, %VAR%, ***) or the name
-# of a type, as in the example of an API. It must be the whole value: a quoted one closes its quote right after it, and
-# what follows may not be text stuck to it, nor an assignment of a quoted text later on the line («: string = "…"»).
-# Every repetition is bounded or cannot give characters back, so a long line stays cheap.
+# of a type, as in the example of an API. It passes only when the line ends with it, closing quotes and punctuation
+# aside: whatever else follows is not guessed at, so the example fails. A quoted one closes its quote right after it.
 _TIPO = r"(?:string|number|boolean|integer|object|array)"
 _MARCA = (r"""(?:\$\{\{\s*[\w.-]+\s*\}\}|\$\{[\w.]+\}|(?-i:\$[A-Z_][A-Z0-9_]*)|\{\{?\s*[\w.-]+\s*\}?\}|<[A-Za-z_][\w .-]{0,80}>|%\w+%|\*+(?!\*)"""
-          + r"""|""" + _TIPO + r"""(?:\[\])?(?:\|(?:null|undefined|""" + _TIPO + r"""))?|\{\s*"type"\s*:\s*\x22""" + _TIPO + r"""\x22\s*\})""")
-_FIN = (r"""(?:["'`)\]}>*_.:?!]{0,8})(?:</?[\w-]+/?>)?(?:[,;]?(?:(?m:$)|\s(?![^\n]{0,200}?(?:=|\?\?|\|\|)\s*\[?\s*["'`]))"""
-        r"""|[,;&|](?=\s*["']?[\w.-]+["']?\s*[:=]))""")
+          + r"""|""" + _TIPO + r"""(?:\[\])?(?:[ \t]*\|[ \t]*(?:null|undefined|""" + _TIPO + r""")){0,3}"""
+          + r"""|\{\s*\x22type\x22\s*:\s*\x22""" + _TIPO + r"""\x22\s*\})""")
+_FIN = r"""(?:[ \t]*(?:[\x22'`)\]}>*_.,;:?!|]|<br[ \t]*/?>|</(?:p|li|td|tr|code|b|i|em|strong|span|div|pre)>)){0,8}[ \t\r]*(?m:$)"""
 _EJEMPLO = r"""(?:(?P<comilla>["'])""" + _MARCA + r"""(?P=comilla)|(?!["'])[*_]{0,3}""" + _MARCA + r""")""" + _FIN
 # The keyword may be a quoted key («"password": …»). «pwd» only as a key or before «=», not in OLDPWD, and not for the
 # working folder: a value that is a path, $(…) or a variable followed by «/».

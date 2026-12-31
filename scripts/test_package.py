@@ -402,7 +402,7 @@ with tempfile.TemporaryDirectory() as tmp:
             ('{"password": "${DB_PASSWORD}"}', False), ("password=$DB_PASSWORD", False), ('"token": "<your-token>"', False),
             ('{"token": "string"}', False), ('"token": string;', False), ('"secret": {"type":"string"}', False),
             ("password: {password}", False), ("token: {{api_token}}", False), ("password=%DB_PASSWORD%", False),
-            ('"secret": "********"', False), ("token: ${{secrets.API_TOKEN}}", False), ("?password=${PASS}&x=1", False),
+            ('"secret": "********"', False), ("token: ${{secrets.API_TOKEN}}", False), ("?password=${PASS}&x=1", True),
             ("password=${DB}hunter2secret", True), ("password=${DB:-hunter2secret}", True), ("token: <a>hunter2secret", True),
             ('"password": {"value":"hunter2secret"}', True), ("password: stringhunter2", True), ("password=$ecret2hunter", True),
             ('"token": "string-hunter2secret"', True),
@@ -412,12 +412,17 @@ with tempfile.TemporaryDirectory() as tmp:
             ("password=*&Xy9kQ2mm", True), ("password=${DB},hunter2secret", True), ("password=$SECRET;hunter2x", True),
             ('password: "${VAR} hunter2secret"', True),
             ("password: **<password>**", False), ("password: _<password>_", False), ("token: <your-token><br>", False),
-            ("token: <token>:", False), ("¿password: {password}!", False), ("Set `password=${VAR}`, then restart.", False),
-            ('{ "password": "${P}","user":"x" }', False), ("token: string|null", False), ('| "token": "string" | the token |', False))):
+            ("token: <token>:", False), ("¿password: {password}!", False), ("Set `password=${VAR}`, then restart.", True),
+            ('{ "password": "${P}","user":"x" }', True), ("token: string|null", False), ('| "token": "string" | the token |', True),
+            ("token: string | null", False), ("| token: <token> |", False), ('"Server=db;Password=${DB_PASSWORD};"', False),
+            ('const password: string|null = "hunter2secret"', True), ('password:string|null="hunter2secret"', True),
+            ("password=$A&Xy9kQ2mm=", True), ("password=$A;hunter2secret:x", True), ("password=<a><hunter2secret>", True),
+            ('password: "$VAR" + "hunter2secret"', True), ('password: string = String("hunter2secret")', True),
+            ('mysql --password=$DB_PASS --user="root"', True))):
         p = tmp / f"p05-marcador{i}"; shutil.copytree(base_es, p); (p / "n.md").write_text(linea + "\n")
         r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
         caso(f"P05: «{linea}» {'FALLA' if falla else 'pasa'}", ("FAIL P05 n.md: possible credential" in r.stdout) == falla, r.stdout[-300:])
-    p = tmp / "p05-coste"; shutil.copytree(base_es, p); (p / "n.md").write_text("://a:x" * 20000 + "\n" + "password=$A " * 20000 + "\npassword=" + "*" * 40000 + "x\n" + "://a:" + "/" * 40000 + "\n")
+    p = tmp / "p05-coste"; shutil.copytree(base_es, p); (p / "n.md").write_text("://a:x" * 20000 + "\n" + "password=$A " * 20000 + "\npassword=" + "*" * 40000 + "x\npassword: string =" + " " * 40000 + "x\npassword: <token>" + " " * 40000 + "x\n" + "://a:" + "/" * 40000 + "\n")
     r = subprocess.run(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)], capture_output=True, text=True, timeout=60)
     caso("P05: un texto repetitivo sin espacios no bloquea la comprobación", "Package " in r.stdout, r.stderr[-300:])
     p = tmp / "p05-oculta-barra"; shutil.copytree(base_es, p); (p / "n.md").write_text("[x](mysql://u:hun/ter2secret@h) [y](c?pwd=hunter2secret)\n")
