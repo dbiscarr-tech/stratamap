@@ -558,6 +558,13 @@ with tempfile.TemporaryDirectory() as tmp:
         caso(f"P05: un .md enlazado fuera del paquete FALLA sin leerlo ({i})", r.returncode == 1 and "a link that leaves the package" in r.stdout
              and "CONTENIDO-AJENO" not in r.stdout + r.stderr and not any(x.startswith("::") for x in r.stdout.split("\n"))
              and "##" not in r.stdout, r.stdout[-400:] + r.stderr[-300:])
+    p = tmp / "p05-enlace-ciclo"; shutil.copytree(base_es, p); (p / "bucle.md").symlink_to("bucle.md")
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P05: un ciclo de enlaces dentro del paquete no rompe la comprobación", r.returncode == 0 and "Traceback" not in r.stderr and "trace:" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
+    p, args = paquete_con_cita("enlace-inventario", "// a\nfunction GET\n", "function GET")
+    iv_ = p / "inventario.json"; externo = tmp / "externo-inventario.json"; externo.write_text(iv_.read_text()); iv_.unlink(); iv_.symlink_to(externo)
+    antes = externo.read_text(); r = correr(args + ["--repair"])
+    caso("--repair no escribe a través del inventario enlazado fuera", r.returncode != 0 and "does not write through links" in r.stderr and externo.read_text() == antes, r.stdout[-300:] + r.stderr[-300:])
     p = tmp / "p05-enlace-dentro"; shutil.copytree(base_es, p); (p / "copia.md").symlink_to("README.md")
     r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
     caso("P05: un .md enlazado dentro del paquete pasa", r.returncode == 0, r.stdout[-300:])

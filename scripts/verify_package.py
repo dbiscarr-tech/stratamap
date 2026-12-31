@@ -38,7 +38,7 @@ source end is read (the one on the target end is ignored),
 and relations of the same pair are not told apart.
 Exit code 1 if any check fails. Standard library only.
 """
-import datetime, json, re, sys
+import datetime, json, os, re, sys
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -106,7 +106,8 @@ if not inv_path.exists(): fail("P01", "missing inventory.json (or inventario.jso
 documentos = sorted(p for p in d.rglob("*") if p.name.lower().endswith(".md") and (p.is_file() or p.is_symlink()))
 # before anything is read: a link would bring the content of another file of this machine into the checks and the log
 for p in documentos:
-    if p.is_symlink() and not p.resolve().is_relative_to(d):
+    # realpath, not resolve(): before Python 3.13 resolve() raises on a loop of links
+    if p.is_symlink() and not Path(os.path.realpath(p)).is_relative_to(d):
         fail("P05", f"{p.relative_to(d).as_posix()}: a link that leaves the package: it is not read")
 if fallos: sys.exit(1)
 documentos = [p for p in documentos if p.is_file()]
