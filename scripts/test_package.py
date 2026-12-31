@@ -334,6 +334,57 @@ with tempfile.TemporaryDirectory() as tmp:
     p = tmp / "p01-doble"; shutil.copytree(base_es, p); (p / "L1-0.md").write_text("password: hunter2secret\n")
     r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
     caso("P01: dos archivos para una capa FALLAN", r.returncode == 1 and "FAIL P01 L1 has two files (L1-0.md, L1-funcion.md)" in r.stdout, r.stdout[-300:])
+    # a name outside the layer pattern is read by no layer check: it fails, instead of passing unread
+    for i, nombre in enumerate(("L1_0.md", "l1-funcion-vieja.md", "L1.md", "L7-otra.MD")):
+        p = tmp / f"p01-suelto{i}"; shutil.copytree(base_es, p); (p / nombre).write_text("nada\n")
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P01: «{nombre}» parece una capa y FALLA", r.returncode == 1 and f"FAIL P01 {nombre} is not read as a layer file" in r.stdout, r.stdout[-300:])
+    p = tmp / "p01-otros"; shutil.copytree(base_es, p); (p / "L2TP-notas.md").write_text("nada\n"); (p / "PROCEDENCIA.md").write_text("nada\n")
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P01: otros documentos .md pasan", r.returncode == 0, r.stdout[-300:])
+    for i, (nombre, datos) in enumerate((("notas.md", b"password: hunter2secret\n"), ("diagramas/.md", b"token=abcdef123456\n"),
+                                         ("diagramas/a/N.MD", "https://ana@example.com/x\n".encode("utf-16")))):
+        p = tmp / f"p05-suelto{i}"; shutil.copytree(base_es, p); (p / nombre).parent.mkdir(parents=True, exist_ok=True)
+        (p / nombre).write_bytes(datos)
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P05: una credencial en «{nombre}» FALLA", r.returncode == 1 and f"FAIL P05 {nombre}: possible credential" in r.stdout
+             and "hunter2" not in r.stdout, r.stdout[-300:] + r.stderr[-300:])
+    for i, codificacion in enumerate(("utf-16-le", "utf-16-be", "utf-32")):
+        p = tmp / f"p05-codificacion{i}"; shutil.copytree(base_es, p); (p / "n.md").write_bytes("password: hunter2secret\n".encode(codificacion))
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P05: un .md en {codificacion} sin marca UTF-16 FALLA", r.returncode == 1 and "FAIL P05 n.md: cannot be read" in r.stdout, r.stdout[-300:])
+    p = tmp / "p05-oculta"; shutil.copytree(base_es, p); (p / "n.md").write_text("[x](conf?password=hunter2secret) [y](postgres://u:hunter2secret@h)\n")
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P05: un enlace roto no copia la credencial al registro", r.returncode == 1 and "broken link conf?password=***" in r.stdout
+         and "hunter2" not in r.stdout + r.stderr, r.stdout[-400:] + r.stderr[-300:])
+    p = tmp / "p05-anadido"; shutil.copytree(base_es, p)
+    (p / "n.md").write_bytes("notas\n".encode("utf-16") + b"password: hunter2secret\n")
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P05: texto añadido en ASCII a un .md UTF-16 se lee", r.returncode == 1 and "FAIL P05 n.md: possible credential" in r.stdout, r.stdout[-300:])
+    p = tmp / "p05-anadido-rutas"; shutil.copytree(base_es, p)
+    (p / "n.md").write_bytes("notas\n".encode("utf-16") + b"ver /Users/ana/x y [a](no.md)\n")
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P05: rutas y enlaces añadidos en ASCII a un .md UTF-16 también se comprueban",
+         "FAIL P05 n.md: path outside the repository" in r.stdout and "FAIL P05 n.md: broken link no.md" in r.stdout, r.stdout[-400:])
+    p = tmp / "p03-token"; shutil.copytree(base_es, p)
+    inv_ = json.loads((p / "inventario.json").read_text()); inv_["elementos"].append({"id": "L1-refresh-token", "estado": "verificado"})
+    (p / "inventario.json").write_text(json.dumps(inv_))
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P03: un id que termina en «token» no pierde el motivo", "FAIL P03 L1-refresh-token: verified without evidence" in r.stdout, r.stdout[-600:])
+    p = tmp / "solo-fuera" / "paquete"; shutil.copytree(base_es, p); (p.parent / "solo.md").write_text("x"); (p / "sub").mkdir()
+    (p / "sub/n.md").write_text("ver `../solo.md`\n")
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P05: una cita «../» no se busca fuera del paquete", r.returncode == 1 and "sub/n.md: cited file does not exist ../solo.md" in r.stdout, r.stdout[-300:])
+    (p / "sub/n.md").write_text("ver `diagrams/../../solo.md`\n"); (p / "diagrams").mkdir(exist_ok=True)
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P05: una cita con «..» en medio no se busca fuera del paquete",
+         r.returncode == 1 and "sub/n.md: cited file does not exist diagrams/../../solo.md" in r.stdout, r.stdout[-300:])
+    p = tmp / "p05-desde-raiz"; shutil.copytree(base_es, p); (p / "diagramas").mkdir(exist_ok=True); (p / "diagramas/c4.dsl").write_text("workspace {}")
+    (p / "diagramas/README.md").write_text("ver `diagramas/c4.dsl`\n"); (p / "diagramas/c4.svg").write_text("<svg/>")
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P05: un documento de subcarpeta puede citar desde la raíz del paquete", "cited file does not exist" not in r.stdout, r.stdout[-300:])
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(base_es), "--x\n::error::y##vso[z]"])
+    caso("una opción desconocida se imprime en una línea escapada", r.returncode == 1 and r.stderr.count("\n") == 1 and "##" not in r.stderr, r.stderr)
     for nombre in (".svg", ".pdf", "diagramas/.PNG"):
         p = tmp / ("p11-nombre-" + Path(nombre).name[1:]); shutil.copytree(base_es, p); (p / "diagramas").mkdir(exist_ok=True)
         (p / nombre).write_text("<svg/>")
@@ -496,6 +547,27 @@ with tempfile.TemporaryDirectory() as tmp:
     md = p / "L1-funcion.md"; externo = tmp / "externo.md"; externo.write_text(md.read_text()); md.unlink(); md.symlink_to(externo)
     antes = externo.read_text(); r = correr(args + ["--repair"])
     caso("--repair no escribe a través de un enlace que sale del paquete", r.returncode != 0 and externo.read_text() == antes)
+
+    for i, nombre in enumerate(("L1-funcion.md", "diagramas/a/n\n::error::b##vso.md", "roto.md")):
+        p = tmp / f"p05-enlace{i}"; shutil.copytree(base_es, p); (p / nombre).parent.mkdir(parents=True, exist_ok=True)
+        fuera_ = tmp / f"fuera-md{i}"
+        if nombre != "roto.md":
+            fuera_.write_text("[a](CONTENIDO-AJENO)\n")
+        (p / nombre).unlink(missing_ok=True); (p / nombre).symlink_to(fuera_)
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P05: un .md enlazado fuera del paquete FALLA sin leerlo ({i})", r.returncode == 1 and "a link that leaves the package" in r.stdout
+             and "CONTENIDO-AJENO" not in r.stdout + r.stderr and not any(x.startswith("::") for x in r.stdout.split("\n"))
+             and "##" not in r.stdout, r.stdout[-400:] + r.stderr[-300:])
+    p = tmp / "p05-enlace-ciclo"; shutil.copytree(base_es, p); (p / "bucle.md").symlink_to("bucle.md")
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P05: un ciclo de enlaces dentro del paquete no rompe la comprobación", r.returncode == 0 and "Traceback" not in r.stderr and "trace:" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
+    p, args = paquete_con_cita("enlace-inventario", "// a\nfunction GET\n", "function GET")
+    iv_ = p / "inventario.json"; externo = tmp / "externo-inventario.json"; externo.write_text(iv_.read_text()); iv_.unlink(); iv_.symlink_to(externo)
+    antes = externo.read_text(); r = correr(args + ["--repair"])
+    caso("--repair no escribe a través del inventario enlazado fuera", r.returncode != 0 and "does not write through links" in r.stderr and externo.read_text() == antes, r.stdout[-300:] + r.stderr[-300:])
+    p = tmp / "p05-enlace-dentro"; shutil.copytree(base_es, p); (p / "copia.md").symlink_to("README.md")
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P05: un .md enlazado dentro del paquete pasa", r.returncode == 0, r.stdout[-300:])
 
     p, args = paquete_con_cita("crlf", "// a\nfunction GET\n", "function GET")
     md = p / "L1-funcion.md"; md.write_bytes(md.read_bytes().replace(b"\n", b"\r\n")); correr(args + ["--repair"])
@@ -1478,6 +1550,21 @@ if "export" in a:
     en_txt = (dd / "en-idioma.drawio").read_text(encoding="utf-8") if (dd / "en-idioma.drawio").exists() else ""
     caso("drawio: con language en el encabezado y la leyenda van en inglés",
          "Purpose: P" in en_txt and "Legend" in en_txt and "Propósito" not in en_txt, en_txt[:300])
+    # names from the JSON and from the command line are printed on one neutralized line
+    malo = "x\n::error::y##vso[z]"
+    for nombre, clave in (("un nodo", "nodos"), ("un grupo", "grupos")):
+        datos = json.loads(json.dumps(es_json)); datos[clave][0]["icono"] = malo
+        (dd / "icono.json").write_text(json.dumps(datos), encoding="utf-8")
+        r = correr(PY + [str(dibujo), str(dd / "icono.json"), str(dd / "icono.drawio")])
+        caso(f"drawio: el icono no verificado de {nombre} se imprime escapado", r.returncode != 0 and "Icon not verified" in r.stderr
+             and r.stderr.count("\n") == 1 and "##" not in r.stderr, r.stderr)
+    r = correr(PY + [str(dibujo), str(dd / "es.json"), str(dd / f"{malo}.drawio")])
+    caso("drawio: el nombre de la salida se imprime escapado", r.returncode == 0 and r.stdout.count("\n") == 1 and "##" not in r.stdout, r.stdout + r.stderr)
+    r = correr(PY + [str(dibujo), str(dd / "es.json"), "::error::z.drawio"], cwd=str(dd))
+    caso("drawio: un nombre de salida no puede empezar la línea", r.returncode == 0 and r.stdout.startswith("OK: ::error::z.drawio"), r.stdout + r.stderr)
+    r = correr(PY + [str(dibujo), str(dd / malo), str(dd / "no.drawio")])
+    caso("drawio: un error no previsto no abre una orden de CI", r.returncode != 0 and not any(x.startswith("::") for x in r.stderr.split("\n"))
+         and "##" not in r.stderr, r.stderr)
     # draw.io never writes through a link: not the output, not a folder on the way, not through a linked source
     fuera = tmp / "fuera-dibujo"; fuera.mkdir(); (fuera / "victima").write_text("intacto\n"); shutil.copy(dd / "es.drawio", fuera / "real.drawio")
     en = tmp / "dibujo-enlaces"; en.mkdir(); os.symlink(fuera / "victima", en / "a.drawio"); os.symlink(fuera, en / "carpeta")
