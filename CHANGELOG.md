@@ -2,6 +2,14 @@
 
 Formato: versión, fecha, qué cambió. Versionado semántico: la versión mayor cambia cuando cambia el formato del paquete de documentación (`inventario.json` o las secciones de las capas); la menor, cuando se agrega una comprobación o una capacidad; la parche, cuando se corrige algo.
 
+## 1.10.0 · 2026-12-31 · findings left over from 1.9.0
+- P05 also takes as a credential a quoted key (`"password": "…"`), `pwd=` (not a path, `$(…)` or `OLDPWD`) and `user:password@` with a `/` in the password; messages hide the latter. A value that is only a placeholder (`${VAR}`, `<your-token>`) or a type name (`"token": "string"`) passes when the line ends with it, also without quotes, where 1.9.0 failed it; with more text after it, it fails.
+- An `inventory.json`, `inventario.json` or `workspace.json` that is a link leaving the package fails before anything is read.
+- A layer file that cannot be read (a broken link, a loop, a folder) fails P01 instead of stopping with an error.
+- `--source` without a folder says so. The summary line starts with `Package `, so the folder name cannot start it.
+- `adapters.py` and `export_drawio.py` escape the names they print.
+- **A package that passed with 1.9.0 can fail now.** The package format does not change. A repository that copied the tools must update all of `tools/stratamap/` (see «Updating» in the README).
+
 ## 1.9.0 · 2026-12-30 · documents no check read
 - P05 (links, paths outside the repository and credential patterns) reads every `.md` of the package, in subfolders too, not only `README.md` and the layer files. A UTF-16 file with a byte order mark is read like any other; one without it, or UTF-32, fails as unreadable. In a broken link or a missing cited file, what it takes for a credential is hidden up to the first space; a value cut short or a form it does not recognize can still be printed.
 - A `.md` that is a link leaving the package fails before anything is read.

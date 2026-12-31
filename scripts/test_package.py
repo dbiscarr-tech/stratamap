@@ -383,6 +383,82 @@ with tempfile.TemporaryDirectory() as tmp:
     (p / "diagramas/README.md").write_text("ver `diagramas/c4.dsl`\n"); (p / "diagramas/c4.svg").write_text("<svg/>")
     r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
     caso("P05: un documento de subcarpeta puede citar desde la raíz del paquete", "cited file does not exist" not in r.stdout, r.stdout[-300:])
+    for i, (linea, falla) in enumerate((
+            ('{"password": "hunter2secret"}', True), ("'token': 'hunter2secret'", True), ("Server=x;Uid=a;Pwd=hunter2secret", True),
+            ("DB_PWD=hunter2secret", True), ('{"pwd": "hunter2secret"}', True), ("mysql://u:hun/ter2secret@h/db", True),
+            ("PWD=/srv/application", False), ("OLDPWD=hunter2secret", False), ("pwd=$(pwd)/build", False), ("pwd: imprime la carpeta", False),
+            ("http://localhost:8080/npm/@scope/x", False), ("http://localhost:${PORT}/@vite/client", False),
+            ("file://C:/repos/a@b", False), ("mysql://u:${DIR}/@h", False),
+            ('pwd="$(pwd)"', False), ('pwd="/srv/app"', False), ("PWD='/srv/application'", False), ('"PWD": "/srv/application",', False),
+            ("pwd=${PWD}/x", False), ("pwd = $PWD/build", False), ('{"userPwd": "hunter2secret"}', True), ("dbpwd=hunter2secret", True),
+            ("redis://:hun/ter2secret@h:6379/0", True), ("mysql://u:hun/ter2secret@${HOST}/db", True),
+            ("http://[::1]:3000/node_modules/@vite/client", False), ("[http://localhost:8080](http://localhost:8080/npm/@scope/x)", False),
+            ("mysql://root:hun/ter2secret@<host>/db", True), ("mysql://root:hun/ter2secret@***/db", True),
+            ("http://localhost:{{port}}/@vite/client", False), ('{"oldPwd": "hunter2secret"}', True))):
+        p = tmp / f"p05-forma{i}"; shutil.copytree(base_es, p); (p / "n.md").write_text(linea + "\n")
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P05: «{linea}» {'FALLA' if falla else 'pasa'}", ("FAIL P05 n.md: possible credential" in r.stdout) == falla, r.stdout[-300:])
+    for i, (linea, falla) in enumerate((
+            ('{"password": "${DB_PASSWORD}"}', False), ("password=$DB_PASSWORD", False), ('"token": "<your-token>"', False),
+            ('{"token": "string"}', False), ('"token": string;', False), ('"secret": {"type":"string"}', False),
+            ("password: {password}", False), ("token: {{api_token}}", False), ("password=%DB_PASSWORD%", False),
+            ('"secret": "********"', False), ("token: ${{secrets.API_TOKEN}}", False), ("?password=${PASS}&x=1", True),
+            ("password=${DB}hunter2secret", True), ("password=${DB:-hunter2secret}", True), ("token: <a>hunter2secret", True),
+            ('"password": {"value":"hunter2secret"}', True), ("password: stringhunter2", True), ("password=$ecret2hunter", True),
+            ('"token": "string-hunter2secret"', True),
+            ('const password: string = "hunter2secret"', True), ('token: string | null = "hunter2secret"', True),
+            ('password: string[] = ["hunter2secret"]', True), ('password = $TOKEN ?? "hunter2secret"', True),
+            ("password=$P&hunter2secret", True), ("password=$A,hunter2secret", True), ("password=%ab%;hunter2secret", True),
+            ("password=*&Xy9kQ2mm", True), ("password=${DB},hunter2secret", True), ("password=$SECRET;hunter2x", True),
+            ('password: "${VAR} hunter2secret"', True),
+            ("password: **<password>**", False), ("password: _<password>_", False), ("token: <your-token><br>", False),
+            ("token: <token>:", False), ("¿password: {password}!", False), ("Set `password=${VAR}`, then restart.", True),
+            ('{ "password": "${P}","user":"x" }', True), ("token: string|null", False), ('| "token": "string" | the token |', True),
+            ("token: string | null", False), ("| token: <token> |", False), ('"Server=db;Password=${DB_PASSWORD};"', False),
+            ('const password: string|null = "hunter2secret"', True), ('password:string|null="hunter2secret"', True),
+            ("password=$A&Xy9kQ2mm=", True), ("password=$A;hunter2secret:x", True), ("password=<a><hunter2secret>", True),
+            ('password: "$VAR" + "hunter2secret"', True), ('password: string = String("hunter2secret")', True),
+            ('mysql --password=$DB_PASS --user="root"', True))):
+        p = tmp / f"p05-marcador{i}"; shutil.copytree(base_es, p); (p / "n.md").write_text(linea + "\n")
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P05: «{linea}» {'FALLA' if falla else 'pasa'}", ("FAIL P05 n.md: possible credential" in r.stdout) == falla, r.stdout[-300:])
+    p = tmp / "p05-coste"; shutil.copytree(base_es, p); (p / "n.md").write_text("://a:x" * 20000 + "\n" + "password=$A " * 20000 + "\npassword=" + "*" * 40000 + "x\npassword: string =" + " " * 40000 + "x\npassword: <token>" + " " * 40000 + "x\n" + "://a:" + "/" * 40000 + "\n")
+    r = subprocess.run(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)], capture_output=True, text=True, timeout=60)
+    caso("P05: un texto repetitivo sin espacios no bloquea la comprobación", "Package " in r.stdout, r.stderr[-300:])
+    p = tmp / "p05-oculta-barra"; shutil.copytree(base_es, p); (p / "n.md").write_text("[x](mysql://u:hun/ter2secret@h) [y](c?pwd=hunter2secret)\n")
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("P05: un enlace roto no copia la clave con «/» ni «pwd=»", "broken link" in r.stdout and "ter2secret" not in r.stdout and "hunter2" not in r.stdout, r.stdout[-400:])
+    for i, relativo in enumerate(("inventario.json", "diagramas/workspace.json")):
+        p = tmp / f"p05-json-fuera{i}"; shutil.copytree(base_es, p); destino_ = p / relativo; destino_.parent.mkdir(exist_ok=True)
+        ajeno = tmp / f"ajeno{i}.json"; ajeno.write_bytes(destino_.read_bytes() if destino_.exists() else b"{}"); destino_.unlink(missing_ok=True)
+        os.symlink(ajeno, destino_)
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P05: {relativo} enlazado fuera del paquete FALLA sin leerlo",
+             r.returncode == 1 and f"FAIL P05 {relativo}: a link that leaves the package" in r.stdout and "elements" not in r.stdout, r.stdout[-400:])
+    for i, destino_ in enumerate(("no-existe.md", "L1-rota.md")):
+        p = tmp / f"p01-capa-rota{i}"; shutil.copytree(base_es, p); [x.unlink() for x in p.glob("L1-*.md")]; os.symlink(destino_, p / "L1-rota.md")
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+        caso(f"P01: una capa enlazada a {destino_} FALLA sin romper", r.returncode == 1 and "FAIL P01 L1-rota.md cannot be read" in r.stdout
+             and "trace:" not in r.stderr, r.stdout[-300:] + r.stderr[-300:])
+    for opcion in ("--source", "--fuente"):
+        r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(base_es), opcion])
+        caso(f"{opcion} sin valor se explica sin traza", r.returncode == 1 and r.stderr == f"FAIL: {opcion} needs a folder\n", r.stderr)
+    p = tmp / "::error::carpeta"; shutil.copytree(base_es, p)
+    r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
+    caso("el resumen no empieza con el nombre de la carpeta", "\nPackage ::error::carpeta: " in r.stdout and "\n::error::" not in r.stdout, r.stdout[-300:])
+    malo = "x\n::error::y##vso[z]"
+    r = correr(PY + [str(RAIZ / "scripts/adapters.py"), str(tmp / malo), "claude", "--dry-run"])
+    caso("adapters: una ruta no abre una orden de CI", r.returncode == 0 and "\n::error::" not in r.stdout and "##" not in r.stdout, r.stdout[:300] + r.stderr[-300:])
+    r = correr(PY + [str(RAIZ / "scripts/adapters.py"), str(tmp), malo])
+    caso("adapters: un agente desconocido sale escapado", r.returncode == 1 and "\n::error::" not in r.stderr and "##" not in r.stderr, r.stderr)
+    r = correr(PY + [str(RAIZ / "scripts/adapters.py"), str(tmp), "claude", "--" + malo])
+    caso("adapters: una opción desconocida sale escapada", r.returncode == 1 and "\n::error::" not in r.stderr and "##" not in r.stderr, r.stderr)
+    d_ = tmp / "dibujo-hostil"; d_.mkdir(); os.symlink("x", d_ / "a\n::error::y##vso.drawio")
+    r = correr(PY + [str(RAIZ / "scripts/export_drawio.py"), str(d_ / "a\n::error::y##vso.drawio")])
+    caso("export_drawio: un nombre enlazado sale escapado", r.returncode == 1 and "\n::error::" not in r.stderr and "##" not in r.stderr, r.stderr)
+    stub = tmp / "docker-falso"; stub.mkdir(); (stub / "docker").write_text("#!/bin/sh\nexit 1\n"); (stub / "docker").chmod(0o755)
+    r = correr(PY + [str(RAIZ / "scripts/export_drawio.py"), str(d_ / "b\n::error::y##vso.drawio")], env={**os.environ, "PATH": f"{stub}{os.pathsep}{os.environ['PATH']}"})
+    caso("export_drawio: un fallo de Docker no abre una orden de CI", r.returncode != 0 and not any(l.startswith("::") for l in r.stderr.split("\n")) and "trace:" in r.stderr, r.stderr[-400:])
     r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(base_es), "--x\n::error::y##vso[z]"])
     caso("una opción desconocida se imprime en una línea escapada", r.returncode == 1 and r.stderr.count("\n") == 1 and "##" not in r.stderr, r.stderr)
     for nombre in (".svg", ".pdf", "diagramas/.PNG"):
@@ -564,7 +640,7 @@ with tempfile.TemporaryDirectory() as tmp:
     p, args = paquete_con_cita("enlace-inventario", "// a\nfunction GET\n", "function GET")
     iv_ = p / "inventario.json"; externo = tmp / "externo-inventario.json"; externo.write_text(iv_.read_text()); iv_.unlink(); iv_.symlink_to(externo)
     antes = externo.read_text(); r = correr(args + ["--repair"])
-    caso("--repair no escribe a través del inventario enlazado fuera", r.returncode != 0 and "does not write through links" in r.stderr and externo.read_text() == antes, r.stdout[-300:] + r.stderr[-300:])
+    caso("--repair no escribe a través del inventario enlazado fuera", r.returncode != 0 and "inventario.json: a link that leaves" in r.stdout and externo.read_text() == antes, r.stdout[-300:] + r.stderr[-300:])
     p = tmp / "p05-enlace-dentro"; shutil.copytree(base_es, p); (p / "copia.md").symlink_to("README.md")
     r = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(p)])
     caso("P05: un .md enlazado dentro del paquete pasa", r.returncode == 0, r.stdout[-300:])
@@ -811,7 +887,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 and not any(x.startswith("::") for x in salida.splitlines()))
     feo = "x\n::error::F##vso[a]"
     caida = tmp / "caida-paquete"; shutil.copytree(RAIZ / "desarrollo/fixtures/demo-biblioteca-es", caida)
-    (caida / f"L1-0{feo}.md").mkdir()  # a folder where a file is read: an error nobody catches
+    (caida / "diagramas" / feo / "workspace.json").mkdir(parents=True)  # a folder where a file is read: nobody catches it
     x = correr(PY + [str(RAIZ / "scripts/verify_package.py"), str(caida)])
     caso("verify_package: un error no capturado no abre un comando de CI", neutralizado(x, "IsADirectoryError"), x.stdout + x.stderr)
     x = correr(PY + [str(RAIZ / "scripts/lint_diagrams.py"), "structurizr", str(tmp / feo / "workspace.json")])
